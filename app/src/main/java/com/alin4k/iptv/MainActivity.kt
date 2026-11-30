@@ -522,7 +522,7 @@ fun HomeScreen(
                         iconSizeDp = 0
                     )
                     Spacer(Modifier.weight(1f))
-                    if (uiPrefs.showFilmsRow && (displayedFilmsItems.isNotEmpty() || subscription != null)) {
+                    if (uiPrefs.showFilmsRow) {
                         CircularMediaRow(
                             title = "À LA UNE",
                             items = displayedFilmsItems.take(2),
