@@ -866,7 +866,7 @@ private fun SettingsDialog(
     val scope = rememberCoroutineScope()
     var isTesting by remember { mutableStateOf(false) }
     var testMessage by remember { mutableStateOf<String?>(null) }
-    var selectedType by remember { mutableStateOf(currentSub?.type ?: "Xtream") }
+    var selectedType by remember { mutableStateOf(currentSub?.type?.takeIf { it == "M3U" || it == "Xtream" } ?: "Xtream") }
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
     var username by remember { mutableStateOf(currentSub?.username ?: "") }
