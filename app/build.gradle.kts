@@ -59,6 +59,7 @@ dependencies {
     // تحميل الصور والشعارات
     implementation("io.coil-kt:coil-compose:2.5.0")
 
-    // توليد QR Code
+    // توليد ومسح QR Code بالكاميرا
     implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }
