@@ -354,6 +354,28 @@ fun HomeScreen(
     )
     var bgIndex by remember { mutableStateOf(Math.floorMod(themeIndex, backgrounds.size)) }
 
+    // Natural full-screen hero backgrounds for the home screen.
+    val natureWallpaperUrls = remember {
+        listOf(
+            "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1920&q=85",
+            "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1920&q=85",
+            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&q=85",
+            "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1920&q=85",
+            "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&q=85",
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85"
+        )
+    }
+    var natureWallpaperIndex by remember { mutableStateOf(0) }
+
+    LaunchedEffect(uiPrefs.wallpaperUrl) {
+        if (uiPrefs.wallpaperUrl.isBlank()) {
+            while (true) {
+                delay(30_000L)
+                natureWallpaperIndex = (natureWallpaperIndex + 1) % natureWallpaperUrls.size
+            }
+        }
+    }
+
     LaunchedEffect(themeIndex) {
         bgIndex = Math.floorMod(themeIndex, backgrounds.size)
         while (true) {
@@ -378,7 +400,29 @@ fun HomeScreen(
             }
     ) {
         if (uiPrefs.wallpaperUrl.isBlank()) {
-            Alin4kBackdrop(modifier = Modifier.fillMaxSize())
+            Crossfade(
+                targetState = natureWallpaperIndex,
+                animationSpec = tween(durationMillis = 1400),
+                label = "natural-home-wallpaper"
+            ) { index ->
+                AsyncImage(
+                    model = natureWallpaperUrls[index],
+                    contentDescription = "Fond naturel ALIN4K",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x55020817),
+                            Color(0x30020817),
+                            Color(0x88020817)
+                        )
+                    )
+                )
+            )
         } else {
             Box(Modifier.fillMaxSize()) {
                 AsyncImage(
