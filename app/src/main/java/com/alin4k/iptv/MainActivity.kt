@@ -903,6 +903,7 @@ private fun CategoryOverlay(
     onSelect: (MediaItem) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val compactCategory = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
     var selectedGroup by remember(title) { mutableStateOf("Tous") }
     var searchQuery by remember(title) { mutableStateOf("") }
     val groups = remember(items) {
@@ -921,7 +922,7 @@ private fun CategoryOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.94f))
-            .padding(22.dp)
+            .padding(if (compactCategory) 10.dp else 22.dp)
     ) {
         Column(Modifier.fillMaxSize()) {
             Row(
@@ -929,7 +930,7 @@ private fun CategoryOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = title, color = palette.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(text = if (title == "LIVE TV") "$title  •  ${items.size} chaînes" else title, color = palette.accent, fontSize = if (compactCategory) 17.sp else 22.sp, fontWeight = FontWeight.Bold)
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, contentDescription = "Fermer", tint = palette.primary)
                 }
@@ -964,7 +965,7 @@ private fun CategoryOverlay(
             } else {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     LazyColumn(
-                        modifier = Modifier.width(190.dp).fillMaxHeight()
+                        modifier = Modifier.width(if (compactCategory) 112.dp else 190.dp).fillMaxHeight()
                             .background(Color.White.copy(alpha = 0.045f), RoundedCornerShape(14.dp))
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
