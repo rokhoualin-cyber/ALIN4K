@@ -31,6 +31,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +40,7 @@ import coil.compose.AsyncImage
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -599,6 +602,7 @@ fun HomeScreen(
 
         if (showSettings) {
             SettingsDialog(
+                manager = manager,
                 currentSub = subscription,
                 currentTheme = themeIndex,
                 currentUiPrefs = uiPrefs,
@@ -796,8 +800,10 @@ private fun ClearInputField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    palette: TextPalette
+    palette: TextPalette,
+    isPassword: Boolean = false
 ) {
+    var passwordVisible by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -810,6 +816,18 @@ private fun ClearInputField(
             )
         },
         singleLine = true,
+        visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+        trailingIcon = if (isPassword) {
+            {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (passwordVisible) "Masquer le mot de passe" else "Afficher le mot de passe",
+                        tint = palette.accent
+                    )
+                }
+            }
+        } else null,
         textStyle = LocalTextStyle.current.copy(
             color = palette.fieldText,
             fontSize = 14.sp,
@@ -835,6 +853,7 @@ private fun ClearInputField(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsDialog(
+    manager: SubscriptionManager,
     currentSub: SubscriptionProfile?,
     currentTheme: Int,
     currentUiPrefs: AppUiPrefs,
@@ -844,6 +863,9 @@ private fun SettingsDialog(
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isTesting by remember { mutableStateOf(false) }
+    var testMessage by remember { mutableStateOf<String?>(null) }
     var selectedType by remember { mutableStateOf(currentSub?.type ?: "Xtream") }
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
@@ -904,30 +926,44 @@ private fun SettingsDialog(
             ) {
                 Text("PLAYLIST", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Xtream", "M3U", "Stalker").forEach { type ->
+                    listOf("Xtream", "M3U").forEach { type ->
                         FilterChip(
                             selected = selectedType == type,
-                            onClick = { selectedType = type },
+                            onClick = { selectedType = type; testMessage = null },
                             label = { Text(type) }
                         )
                     }
+                    FilterChip(
+                        selected = selectedType == "Stalker",
+                        onClick = { selectedType = "Stalker"; testMessage = null },
+                        enabled = false,
+                        label = { Text("Stalker (bientôt)") }
+                    )
                 }
                 ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
-                ClearInputField(serverUrl, { serverUrl = it }, "URL du serveur / M3U", activeDialogPalette)
+                ClearInputField(
+                    serverUrl,
+                    { serverUrl = it; testMessage = null },
+                    if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
+                    activeDialogPalette
+                )
                 if (selectedType == "Xtream") {
                     ClearInputField(username, { username = it }, "Username", activeDialogPalette)
-                    ClearInputField(password, { password = it }, "Password", activeDialogPalette)
+                    ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
                 }
                 if (selectedType == "Stalker") {
                     ClearInputField(macAddr, { macAddr = it }, "Adresse MAC", activeDialogPalette)
                     Text(
-                        "Stalker Portal : la sauvegarde est disponible, mais la connexion au portail doit encore être implémentée.",
+                        "La connexion Stalker Portal n’est pas encore intégrée dans cette version. Les profils M3U et Xtream sont disponibles.",
                         color = activeDialogPalette.secondary,
                         fontSize = 11.sp
                     )
                 }
 
                 Spacer(Modifier.height(6.dp))
+                if (testMessage != null) {
+                    Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
+                }
                 Text("APPARENCE", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
                 ClearInputField(brandTitle, { brandTitle = it }, "Nom affiché", activeDialogPalette)
                 Text("Thème", color = activeDialogPalette.secondary, fontSize = 12.sp)
@@ -973,10 +1009,35 @@ private fun SettingsDialog(
             }
         },
         confirmButton = {
-            Button(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    enabled = !isTesting && selectedType != "Stalker",
+                    onClick = {
+                        val candidate = SubscriptionProfile(
+                            name = subName.trim().ifBlank { "ALIN4K" },
+                            type = selectedType,
+                            serverUrl = serverUrl.trim(),
+                            username = username.trim(),
+                            password = password,
+                            macAddress = macAddr.trim()
+                        )
+                        scope.launch {
+                            isTesting = true
+                            testMessage = null
+                            testMessage = runCatching { "OK — " + manager.testConnection(candidate) }
+                                .getOrElse { "Échec — " + (it.message ?: "Connexion impossible") }
+                            isTesting = false
+                        }
+                    }
+                ) {
+                    if (isTesting) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    else Text("Tester")
+                }
+                Button(
                 onClick = {
-                    if (serverUrl.isBlank()) {
-                        Toast.makeText(context, "أدخل رابط الخادم أو ملف M3U", Toast.LENGTH_SHORT).show()
+                    val parsedUrl = runCatching { android.net.Uri.parse(serverUrl.trim()) }.getOrNull()
+                    if (parsedUrl?.scheme !in setOf("http", "https") || parsedUrl.host.isNullOrBlank()) {
+                        Toast.makeText(context, "أدخل رابط HTTP أو HTTPS صحيح", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
                     if (selectedType == "Xtream" &&
@@ -986,11 +1047,7 @@ private fun SettingsDialog(
                         return@Button
                     }
                     if (selectedType == "Stalker") {
-                        Toast.makeText(
-                            context,
-                            "اتصال Stalker Portal غير جاهز بعد. اختر M3U أو Xtream حالياً.",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        Toast.makeText(context, "Stalker Portal غير مدعوم في هذا الإصدار. اختر M3U أو Xtream.", Toast.LENGTH_LONG).show()
                         return@Button
                     }
                     val profile = SubscriptionProfile(
@@ -1013,8 +1070,9 @@ private fun SettingsDialog(
                     onSaveSubAndPrefs(profile, prefs, themeChoice)
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = activeDialogPalette.accent)
-            ) {
-                Text("Enregistrer", color = Color.Black, fontWeight = FontWeight.Bold)
+                ) {
+                    Text("Enregistrer", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
             }
         },
         dismissButton = {
