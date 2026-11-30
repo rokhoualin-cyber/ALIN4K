@@ -274,15 +274,18 @@ fun HomeScreen(
         if (filmsList.isEmpty()) emptyList()
         else {
             val safeOffset = filmShiftOffset % filmsList.size
-            filmsList.drop(safeOffset) + filmsList.take(safeOffset)
-        }
-    }
-
-    val displayedFilmsItems = remember(rotatedFilms, seriesList, filmsWithSeriesActive) {
+        val displayedFilmsItems = remember(rotatedFilms, seriesList, filmsWithSeriesActive) {
         if (filmsWithSeriesActive && seriesList.isNotEmpty()) {
             val mixed = mutableListOf<MediaItem>()
             val filmsTake = rotatedFilms.take(6)
             val seriesTake = seriesList.take(8)
             val maxLen = maxOf(filmsTake.size, seriesTake.size)
             for (i in 0 until maxLen) {
-                if (i < filmsTake.size)
+                if (i < filmsTake.size) mixed.add(filmsTake[i])
+                if (i < seriesTake.size) mixed.add(seriesTake[i])
+            }
+            mixed.take(12)
+        } else {
+            rotatedFilms.take(8)
+        }
+    }
