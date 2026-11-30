@@ -246,18 +246,42 @@ fun HomeScreen(
     var liveList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var filmsList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var seriesList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var isLoadingContent by remember { mutableStateOf(false) }
 
     var filmsWithSeriesActive by remember { mutableStateOf(false) }
     var filmShiftOffset by remember { mutableStateOf(0) }
 
     LaunchedEffect(subscription) {
-        subscription?.let { sub ->
-            val (live, films, series) = manager.fetchContent(sub)
-            liveList = live
-            filmsList = films
-            seriesList = series
-            filmShiftOffset = 0
-            filmsWithSeriesActive = false
+        val sub = subscription
+        if (sub == null) {
+            liveList = emptyList()
+            filmsList = emptyList()
+            seriesList = emptyList()
+            isLoadingContent = false
+        } else {
+            isLoadingContent = true
+            try {
+                val (live, films, series) = manager.fetchContent(sub)
+                liveList = live
+                filmsList = films
+                seriesList = series
+                filmShiftOffset = 0
+                filmsWithSeriesActive = false
+                if (live.isEmpty() && films.isEmpty() && series.isEmpty()) {
+                    Toast.makeText(context, "لم يتم العثور على محتوى في الاشتراك", Toast.LENGTH_LONG).show()
+                }
+            } catch (error: Exception) {
+                liveList = emptyList()
+                filmsList = emptyList()
+                seriesList = emptyList()
+                Toast.makeText(
+                    context,
+                    error.message ?: "تعذر تحميل الاشتراك. تحقق من الرابط وبيانات الدخول.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                isLoadingContent = false
+            }
         }
     }
 
@@ -924,6 +948,24 @@ private fun SettingsDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    if (serverUrl.isBlank()) {
+                        Toast.makeText(context, "أدخل رابط الخادم أو ملف M3U", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    if (selectedType == "Xtream" &&
+                        (username.isBlank() || password.isBlank())
+                    ) {
+                        Toast.makeText(context, "أدخل اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    if (selectedType == "Stalker") {
+                        Toast.makeText(
+                            context,
+                            "اتصال Stalker Portal غير جاهز بعد. اختر M3U أو Xtream حالياً.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@Button
+                    }
                     val profile = SubscriptionProfile(
                         name = subName.trim().ifBlank { "ALIN4K" },
                         type = selectedType,
