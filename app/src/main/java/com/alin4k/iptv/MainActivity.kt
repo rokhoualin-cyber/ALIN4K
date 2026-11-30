@@ -49,6 +49,10 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.os.Handler
+import android.os.Looper
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -1150,7 +1154,7 @@ private fun SettingsDialog(
     var selectedType by remember { mutableStateOf(currentSub?.type?.takeIf { it == "M3U" || it == "Xtream" } ?: "Xtream") }
     var savedProfiles by remember { mutableStateOf(manager.getSubscriptions()) }
     var expiryPreview by remember { mutableStateOf("—") }
-    var isNewProfile by remember { mutableStateOf(false) }
+    var isNewProfile by remember { mutableStateOf(false) }\n    val localPairing = remember { LocalPairing(context, manager) }\n    var pairingCode by remember { mutableStateOf("") }\n    var pairingPinInput by remember { mutableStateOf("") }\n    var pairingStatus by remember { mutableStateOf("يجب أن يكون الهاتف والتلفاز على شبكة Wi-Fi نفسها.") }\n    var isSendingPair by remember { mutableStateOf(false) }\n    DisposableEffect(localPairing) { onDispose { localPairing.stop() } }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
@@ -1253,7 +1257,7 @@ private fun SettingsDialog(
     val cardBlue = Color(0xFF102744)
     val gold = Color(0xFFFFC94A)
     val sections = listOf(
-        Triple("PLAYLIST", "Abonnement M3U / Xtream", Icons.Default.PlaylistPlay),
+        Triple("PLAYLIST", "Abonnement M3U / Xtream", Icons.Default.PlaylistPlay),\n        Triple("TRANSFERT", "ربط الهاتف بالتلفاز برقم", Icons.Default.Smartphone),
         Triple("APPARENCE", "Couleurs et thème", Icons.Default.Palette),
         Triple("HEURE", "Horloge et date", Icons.Default.Schedule),
         Triple("ACCUEIL", "Éléments de l'écran principal", Icons.Default.Home),
