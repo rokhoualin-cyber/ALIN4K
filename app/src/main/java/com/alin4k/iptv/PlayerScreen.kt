@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem as ExoMediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
@@ -25,6 +27,8 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
     val context = LocalContext.current
 
     BackHandler { onClose() }
+    var playerError by remember(item.streamUrl) { mutableStateOf<String?>(null) }
+    var isBuffering by remember(item.streamUrl) { mutableStateOf(true) }
 
     val exoPlayer = remember(item.streamUrl) {
         ExoPlayer.Builder(context).build().apply {
@@ -35,7 +39,22 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
     }
 
     DisposableEffect(exoPlayer) {
-        onDispose { exoPlayer.release() }
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                isBuffering = playbackState == Player.STATE_BUFFERING
+                if (playbackState == Player.STATE_READY) playerError = null
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                isBuffering = false
+                playerError = error.errorCodeName + ": " + (error.message ?: "تعذر تشغيل هذا البث")
+            }
+        }
+        exoPlayer.addListener(listener)
+        onDispose {
+            exoPlayer.removeListener(listener)
+            exoPlayer.release()
+        }
     }
 
     Box(
@@ -52,6 +71,37 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
             },
             modifier = Modifier.fillMaxSize()
         )
+
+        if (isBuffering && playerError == null) {
+            CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center),
+                color = Color.White
+            )
+        }
+
+        playerError?.let { message ->
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth(0.82f)
+                    .background(Color(0xDD171717), RoundedCornerShape(14.dp))
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("تعذر تشغيل القناة", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(message, color = Color.LightGray, fontSize = 12.sp)
+                Button(onClick = {
+                    playerError = null
+                    isBuffering = true
+                    exoPlayer.setMediaItem(ExoMediaItem.fromUri(Uri.parse(item.streamUrl)))
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = true
+                }) {
+                    Text("إعادة المحاولة")
+                }
+            }
+        }
 
         Row(
             modifier = Modifier
