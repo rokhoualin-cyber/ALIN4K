@@ -235,7 +235,7 @@ fun HomeScreen(
     onUpdateUiPrefs: (AppUiPrefs) -> Unit
 ) {
     val context = LocalContext.current
-    val palette = textPalettes[uiPrefs.textColorPreset % textPalettes.size]
+    val palette = textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)]
 
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
     var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
@@ -345,10 +345,10 @@ fun HomeScreen(
         listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)),
         listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
     )
-    var bgIndex by remember { mutableStateOf(themeIndex % backgrounds.size) }
+    var bgIndex by remember { mutableStateOf(Math.floorMod(themeIndex, backgrounds.size)) }
 
     LaunchedEffect(themeIndex) {
-        bgIndex = themeIndex % backgrounds.size
+        bgIndex = Math.floorMod(themeIndex, backgrounds.size)
         while (true) {
             delay(15 * 60 * 1000L)
             bgIndex = (bgIndex + 1) % backgrounds.size
