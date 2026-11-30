@@ -484,38 +484,8 @@ fun HomeScreen(
                         onItemClick = { playingItem = it }
                     )
 
-                    if (uiPrefs.showFilmsRow) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        CircularMediaRow(
-                            title = if (filmsWithSeriesActive) "Films + Séries" else "Derniers Films",
-                            items = displayedFilmsItems,
-                            titleColor = if (filmsWithSeriesActive) Color(0xFFFFD740) else palette.primary,
-                            itemTextColor = palette.secondary,
-                            accentColor = palette.accent,
-                            highlightBorder = filmsWithSeriesActive,
-                            onTitleClick = {
-                                filmsWithSeriesActive = !filmsWithSeriesActive
-                            },
-                            onRowFocused = { focused ->
-                                if (focused) {
-                                    filmsWithSeriesActive = true
-                                }
-                            },
-                            onItemClick = { playingItem = it }
-                        )
-                    }
-
-                    if (uiPrefs.showSeriesRow && !filmsWithSeriesActive) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        CircularMediaRow(
-                            title = "Dernières Séries",
-                            items = seriesList.take(10),
-                            titleColor = palette.primary,
-                            itemTextColor = palette.secondary,
-                            accentColor = palette.accent,
-                            onItemClick = { playingItem = it }
-                        )
-                    }
+                    // Films and series are intentionally kept out of the home screen.
+                    // They remain available from their dedicated navigation sections.
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -766,27 +736,57 @@ private fun CategoryOverlay(
                     fontSize = 14.sp
                 )
             } else {
+                val organizedItems = remember(items) {
+                    items.sortedWith(
+                        compareBy<MediaItem> { it.category.uppercase() }
+                            .thenBy { it.title.trim().lowercase(Locale.ROOT) }
+                    )
+                }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(items) { item ->
+                    items(organizedItems, key = { it.id }) { item ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
+                                .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                                .border(1.dp, palette.accent.copy(alpha = 0.18f), RoundedCornerShape(12.dp))
                                 .clickable { onSelect(item) }
-                                .padding(10.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AsyncImage(
-                                model = item.iconUrl,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
+                            Box(
                                 modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Gray)
-                            )
+                                    .size(36.dp)
+                                    .background(palette.accent.copy(alpha = 0.14f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = "Lire",
+                                    tint = palette.accent,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text(text = item.title, color = palette.primary, fontSize = 14.sp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    color = palette.primary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = item.category,
+                                    color = palette.secondary.copy(alpha = 0.72f),
+                                    fontSize = 10.sp
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = palette.secondary.copy(alpha = 0.65f)
+                            )
                         }
                     }
                 }
