@@ -472,6 +472,7 @@ fun HomeScreen(
                     Triple("SÉRIES", Icons.Default.Tv, Color(0xFF8A5CFF)),
                     Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFF42D96B)),
                     Triple("KIDS", Icons.Default.ChildCare, Color(0xFFFF4FA3)),
+                    Triple("ISLAM", Icons.Default.Book, Color(0xFFFFC94A)),
                     Triple("RÉGLAGES", Icons.Default.Settings, Color(0xFF21C8E8))
                 )
 
@@ -543,7 +544,9 @@ fun HomeScreen(
             }
         }
 
-        if (selectedMenu != null) {
+        if (selectedMenu == "ISLAM") {
+            IslamicSection(onBack = { selectedMenu = null })
+        } else if (selectedMenu != null) {
             val filtered = when (selectedMenu) {
                 "LIVE TV" -> liveList
                 "FILMS" -> if (filmsWithSeriesActive) filmsList + seriesList else filmsList
