@@ -403,57 +403,60 @@ fun HomeScreen(
                 if (filmsWithSeriesActive) filmsWithSeriesActive = false
             }
     ) {
-        if (uiPrefs.wallpaperUrl.isBlank()) {
-            Crossfade(
-                targetState = natureWallpaperIndex,
-                animationSpec = tween(durationMillis = 2200),
-                label = "natural-home-wallpaper"
-            ) { index ->
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            // Keep the scenic image compact on phones and slightly wider on TV.
+            val heroFraction = if (maxWidth < 600.dp) 0.22f else 0.28f
+            if (uiPrefs.wallpaperUrl.isBlank()) {
+                Crossfade(
+                    targetState = natureWallpaperIndex,
+                    animationSpec = tween(durationMillis = 2200),
+                    label = "natural-home-wallpaper"
+                ) { index ->
+                    AsyncImage(
+                        model = natureWallpaperUrls[index],
+                        contentDescription = "Fond naturel ALIN4K",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(heroFraction)
+                            .align(Alignment.TopCenter)
+                    )
+                }
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color(0x22020817),
+                                (heroFraction * 0.65f) to Color(0x88020817),
+                                heroFraction to Color(0xFF020817),
+                                1.0f to Color(0xFF020817)
+                            )
+                        )
+                    )
+                )
+            } else {
                 AsyncImage(
-                    model = natureWallpaperUrls[index],
-                    contentDescription = "Fond naturel ALIN4K",
+                    model = uiPrefs.wallpaperUrl,
+                    contentDescription = "Fond d'écran ALIN4K",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight(0.40f)
+                        .fillMaxHeight(heroFraction)
                         .align(Alignment.TopCenter)
                 )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color(0x33020A18),
+                                (heroFraction * 0.75f) to Color(0xCC020A18),
+                                heroFraction to Color(0xFF020817),
+                                1.0f to Color(0xFF020817)
+                            )
+                        )
+                    )
+                )
             }
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color(0x22020817),
-                            0.22f to Color(0x66020817),
-                            0.40f to Color(0xDD020817),
-                            0.55f to Color(0xFF020817),
-                            1.0f to Color(0xFF020817)
-                        )
-                    )
-                )
-            )
-        } else {
-            AsyncImage(
-                model = uiPrefs.wallpaperUrl,
-                contentDescription = "Fond d'écran ALIN4K",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.40f)
-                    .align(Alignment.TopCenter)
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color(0x33020A18),
-                            0.30f to Color(0xBB020A18),
-                            0.43f to Color(0xFF020817),
-                            1.0f to Color(0xFF020817)
-                        )
-                    )
-                )
-            )
         }
 
         Column(
