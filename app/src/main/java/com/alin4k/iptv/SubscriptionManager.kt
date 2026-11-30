@@ -23,7 +23,8 @@ data class MediaItem(
     val streamUrl: String,
     val iconUrl: String,
     val category: String,
-    val groupName: String = ""
+    val groupName: String = "",
+    val httpHeaders: Map<String, String> = emptyMap()
 )
 
 data class ContentLoadResult(
@@ -331,6 +332,7 @@ class SubscriptionManager(context: Context) {
         var logo = ""
         var group = ""
         var pendingEntry = false
+        var streamHeaders = linkedMapOf<String, String>()
 
         for (rawLine in lines) {
             val line = rawLine.trim()
@@ -340,32 +342,51 @@ class SubscriptionManager(context: Context) {
                     val comma = line.indexOf(',')
                     val attributes = if (comma >= 0) line.substring(0, comma) else line
                     title = if (comma >= 0) line.substring(comma + 1).trim() else ""
-                    val tvgName = Regex("tvg-name=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
+                    val tvgName = Regex("tvg-name=\\"([^\\"]*)\\"", RegexOption.IGNORE_CASE)
                         .find(attributes)?.groupValues?.get(1).orEmpty()
                     if (title.isBlank()) title = tvgName.ifBlank { "قناة ${result.size + 1}" }
-                    logo = Regex("tvg-logo=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
+                    logo = Regex("tvg-logo=\\"([^\\"]*)\\"", RegexOption.IGNORE_CASE)
                         .find(attributes)?.groupValues?.get(1).orEmpty()
-                    group = Regex("group-title=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
+                    group = Regex("group-title=\\"([^\\"]*)\\"", RegexOption.IGNORE_CASE)
                         .find(attributes)?.groupValues?.get(1).orEmpty()
+                    streamHeaders = linkedMapOf()
                 }
-                line.startsWith("#EXTGRP:", true) -> {
-                    group = line.substringAfter(':').trim()
+                line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim()
+                line.startsWith("#EXTVLCOPT:", true) -> {
+                    val option = line.substringAfter(':')
+                    val key = option.substringBefore('=').trim().lowercase()
+                    val value = option.substringAfter('=', "").trim()
+                    when (key) {
+                        "http-user-agent" -> if (value.isNotBlank()) streamHeaders["User-Agent"] = value
+                        "http-referrer", "http-referer" -> if (value.isNotBlank()) streamHeaders["Referer"] = value
+                    }
+                }
+                line.startsWith("#EXTHTTP:", true) -> runCatching {
+                    val json = JSONObject(line.substringAfter(':').trim())
+                    val keys = json.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = json.optString(key)
+                        if (key.isNotBlank() && value.isNotBlank()) streamHeaders[key] = value
+                    }
                 }
                 line.startsWith("#") || line.isBlank() -> Unit
-                pendingEntry && isPlayableUrl(line) -> {
-                    val category = detectM3uCategory(group, title)
-                    result.add(
-                        MediaItem(
+                pendingEntry -> {
+                    val resolvedUrl = runCatching { URL(URL(m3uUrl), line).toString() }.getOrDefault(line)
+                    if (isPlayableUrl(resolvedUrl)) {
+                        val category = detectM3uCategory(group, title)
+                        result.add(MediaItem(
                             id = "m3u_${result.size}",
                             title = title.ifBlank { "قناة ${result.size + 1}" },
-                            streamUrl = line,
+                            streamUrl = resolvedUrl,
                             iconUrl = logo,
                             category = category,
-                            groupName = group.ifBlank { category }
-                        )
-                    )
-                    pendingEntry = false
-                    if (result.size >= 5000) break
+                            groupName = group.ifBlank { category },
+                            httpHeaders = streamHeaders.toMap()
+                        ))
+                        pendingEntry = false
+                        if (result.size >= 5000) break
+                    }
                 }
             }
         }
