@@ -137,7 +137,7 @@ class LocalPairing(
                                     val bytes = payload.toByteArray(StandardCharsets.UTF_8)
                                     val out = BufferedOutputStream(socket.getOutputStream())
                                     val path = "/send?pin=$pin"
-                                    val header = "POST $path HTTP/1.1\\r\\nHost: ${service.host.hostAddress}\\r\\nContent-Type: application/json; charset=utf-8\\r\\nContent-Length: ${bytes.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                                    val header = "POST $path HTTP/1.1\r\nHost: ${service.host.hostAddress}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
                                     out.write(header.toByteArray(StandardCharsets.UTF_8))
                                     out.write(bytes)
                                     out.flush()
@@ -204,7 +204,7 @@ class LocalPairing(
             }
         }
         val header = String(headerBytes.toByteArray(), StandardCharsets.ISO_8859_1)
-        val lines = header.split("\\r\\n")
+        val lines = header.split("\r\n")
         val first = lines.firstOrNull().orEmpty().split(" ")
         val length = lines.firstOrNull { it.startsWith("Content-Length:", true) }
             ?.substringAfter(":")?.trim()?.toIntOrNull()?.coerceIn(0, 65536) ?: 0
@@ -222,7 +222,7 @@ class LocalPairing(
         val body = message.toByteArray(StandardCharsets.UTF_8)
         val statusText = if (status == 200) "OK" else if (status == 403) "Forbidden" else "Bad Request"
         val out = BufferedOutputStream(socket.getOutputStream())
-        out.write("HTTP/1.1 $status $statusText\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Length: ${body.size}\\r\\nConnection: close\\r\\n\\r\\n".toByteArray(StandardCharsets.UTF_8))
+        out.write("HTTP/1.1 $status $statusText\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray(StandardCharsets.UTF_8))
         out.write(body)
         out.flush()
     }
