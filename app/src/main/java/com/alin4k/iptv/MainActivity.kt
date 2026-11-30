@@ -721,13 +721,23 @@ private fun CategoryOverlay(
     onSelect: (MediaItem) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var selectedGroup by remember(title) { mutableStateOf("Tous") }
+    val groups = remember(items) {
+        listOf("Tous") + items.map { it.groupName.trim().ifBlank { "Autres" } }
+            .distinct().sortedBy { it.lowercase(Locale.ROOT) }
+    }
+    val visibleItems = remember(items, selectedGroup) {
+        val selected = if (selectedGroup == "Tous") items else
+            items.filter { it.groupName.trim().ifBlank { "Autres" } == selectedGroup }
+        selected.sortedBy { it.title.trim().lowercase(Locale.ROOT) }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.9f))
-            .padding(24.dp)
+            .background(Color.Black.copy(alpha = 0.94f))
+            .padding(22.dp)
     ) {
-        Column {
+        Column(Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -741,72 +751,63 @@ private fun CategoryOverlay(
             Spacer(modifier = Modifier.height(12.dp))
             if (items.isEmpty() && isLoading) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = palette.accent,
-                        strokeWidth = 2.dp
-                    )
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = palette.accent, strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text("Chargement du contenu...", color = palette.secondary, fontSize = 14.sp)
                 }
             } else if (items.isEmpty()) {
-                Text(
-                    text = "Aucun contenu. Ajoutez votre abonnement dans Paramètres (⚙️).",
-                    color = palette.secondary,
-                    fontSize = 14.sp
-                )
+                Text("Aucun contenu. Ajoutez votre abonnement dans Paramètres (⚙️).", color = palette.secondary, fontSize = 14.sp)
             } else {
-                val organizedItems = remember(items) {
-                    items.sortedWith(
-                        compareBy<MediaItem> { it.category.uppercase() }
-                            .thenBy { it.title.trim().lowercase(Locale.ROOT) }
-                    )
-                }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(organizedItems, key = { it.id }) { item ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
-                                .border(1.dp, palette.accent.copy(alpha = 0.18f), RoundedCornerShape(12.dp))
-                                .clickable { onSelect(item) }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(palette.accent.copy(alpha = 0.14f), CircleShape),
-                                contentAlignment = Alignment.Center
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LazyColumn(
+                        modifier = Modifier.width(190.dp).fillMaxHeight()
+                            .background(Color.White.copy(alpha = 0.045f), RoundedCornerShape(14.dp))
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        items(groups, key = { it }) { group ->
+                            val count = if (group == "Tous") items.size else items.count {
+                                it.groupName.trim().ifBlank { "Autres" } == group
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .background(if (selectedGroup == group) palette.accent.copy(alpha = 0.20f) else Color.Transparent, RoundedCornerShape(9.dp))
+                                    .border(if (selectedGroup == group) 1.dp else 0.dp, palette.accent.copy(alpha = if (selectedGroup == group) 0.7f else 0f), RoundedCornerShape(9.dp))
+                                    .clickable { selectedGroup = group }
+                                    .padding(horizontal = 10.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Lire",
-                                    tint = palette.accent,
-                                    modifier = Modifier.size(21.dp)
-                                )
+                                Text(group, color = if (selectedGroup == group) palette.accent else palette.primary,
+                                    fontSize = 12.sp, fontWeight = if (selectedGroup == group) FontWeight.Bold else FontWeight.Medium,
+                                    modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(count.toString(), color = palette.secondary.copy(alpha = 0.7f), fontSize = 10.sp)
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.title,
-                                    color = palette.primary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = item.category,
-                                    color = palette.secondary.copy(alpha = 0.72f),
-                                    fontSize = 10.sp
-                                )
+                        }
+                    }
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(visibleItems, key = { it.id }) { item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                                    .border(1.dp, palette.accent.copy(alpha = 0.18f), RoundedCornerShape(12.dp))
+                                    .clickable { onSelect(item) }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(Modifier.size(36.dp).background(palette.accent.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = "Lire", tint = palette.accent, modifier = Modifier.size(21.dp))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, color = palette.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(item.groupName.ifBlank { item.category }, color = palette.secondary.copy(alpha = 0.72f), fontSize = 10.sp)
+                                }
+                                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = palette.secondary.copy(alpha = 0.65f))
                             }
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = palette.secondary.copy(alpha = 0.65f)
-                            )
                         }
                     }
                 }
