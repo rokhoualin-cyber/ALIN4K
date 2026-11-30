@@ -30,10 +30,10 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Rename APK to ALIN4K.apk
-        run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K-Update-04.apk
 
       - name: Upload ALIN4K.apk
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN4K-APK
-          path: ALIN4K.apk
+          name: ALIN4K-Update-04
+          path: ALIN4K-Update-04.apk
