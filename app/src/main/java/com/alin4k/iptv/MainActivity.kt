@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -373,145 +374,191 @@ fun HomeScreen(
                 if (filmsWithSeriesActive) filmsWithSeriesActive = false
             }
     ) {
-        Crossfade(targetState = bgIndex, animationSpec = tween(1500), label = "bg") { idx ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(backgrounds[idx]))
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.25f))
-        )
+        Alin4kBackdrop(modifier = Modifier.fillMaxSize())
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 14.dp)
+                .padding(horizontal = 30.dp, vertical = 18.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                BrandLogo(
-                    brandTitle = uiPrefs.brandTitle,
-                    accentColor = palette.accent,
-                    primaryColor = palette.primary,
-                    fontSizeSp = 26,
-                    iconSizeDp = 24
+                Icon(
+                    imageVector = Icons.Default.Wifi,
+                    contentDescription = "Wi-Fi",
+                    tint = Color.White,
+                    modifier = Modifier.size(23.dp)
                 )
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val timeDateLabel = buildString {
-                            if (uiPrefs.showClock && timeText.isNotEmpty()) append(timeText)
-                            if (uiPrefs.showClock && uiPrefs.showDate && timeText.isNotEmpty() && dateText.isNotEmpty()) append(" | ")
-                            if (uiPrefs.showDate && dateText.isNotEmpty()) append(dateText)
-                        }
-                        if (isLoadingContent) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = palette.accent,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        if (timeDateLabel.isNotEmpty()) {
-                            Text(
-                                text = timeDateLabel,
-                                color = palette.secondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                        }
-                        IconButton(
-                            onClick = { showSettings = true },
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(Color.White.copy(alpha = 0.14f), CircleShape)
-                                .border(1.dp, palette.accent.copy(alpha = 0.6f), CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "الإعدادات",
-                                tint = palette.accent,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                            .border(1.dp, palette.accent.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = subscription?.let { "${it.name} (${it.type})" } ?: "Aucun abonnement",
-                            color = palette.accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                Spacer(Modifier.width(14.dp))
+                if (uiPrefs.showClock && timeText.isNotEmpty()) {
+                    Text(
+                        text = timeText,
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.width(18.dp))
+                }
+                if (isLoadingContent) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = Color(0xFFFFC94A),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
+                IconButton(
+                    onClick = { showSettings = true },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                        .border(1.dp, Color(0xFF4CA9FF).copy(alpha = 0.7f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "الإعدادات",
+                        tint = Color.White,
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
             }
 
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 6.dp),
-                verticalAlignment = Alignment.Bottom
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    verticalArrangement = Arrangement.Bottom
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.Start
                 ) {
-                    CircularMediaRow(
-                        title = "Dernières Chaînes",
-                        items = liveList.take(10),
-                        titleColor = palette.primary,
-                        itemTextColor = palette.secondary,
-                        accentColor = palette.accent,
-                        showImages = false,
-                        onItemClick = { playingItem = it }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .background(Color(0xFFFFC94A).copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+                                .border(2.dp, Color(0xFFFFC94A), RoundedCornerShape(18.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = Color(0xFFFFC94A),
+                                modifier = Modifier.size(48.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            BrandLogo(
+                                brandTitle = uiPrefs.brandTitle,
+                                accentColor = Color(0xFFFFC94A),
+                                primaryColor = Color.White,
+                                fontSizeSp = 43,
+                                iconSizeDp = 0
+                            )
+                            Text(
+                                text = "IPTV Premium",
+                                color = Color(0xFFFFD76A),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(38.dp))
+                    Text(
+                        text = "Bienvenue sur",
+                        color = Color.White,
+                        fontSize = 31.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = uiPrefs.brandTitle,
+                        color = Color(0xFFFFC94A),
+                        fontSize = 39.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Votre IPTV en toute simplicité",
+                        color = Color(0xFFE4EEFF),
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Medium
                     )
 
-                    // Films and series are intentionally kept out of the home screen.
-                    // They remain available from their dedicated navigation sections.
+                    Spacer(Modifier.height(34.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
+                            .border(1.dp, Color(0xFF3B8DDF).copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = subscription?.let { "${it.name} • ${it.type}" } ?: "Aucun abonnement",
+                            color = Color(0xFFB9D9FF),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    Text(
+                        text = "4K  ULTRA HD",
+                        color = Color(0xFFFFD15A),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp
+                    )
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(Modifier.width(28.dp))
 
                 val menuItems = listOf(
-                    Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFF5252)),
-                    Triple("FILMS", Icons.Default.Movie, Color(0xFFFFD740)),
-                    Triple("SÉRIES", Icons.Default.Tv, Color(0xFF40C4FF)),
-                    Triple("KIDS", Icons.Default.ChildCare, Color(0xFF69F0AE)),
-                    Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFFE040FB)),
-                    Triple("RÉGLAGES", Icons.Default.Settings, palette.accent)
+                    Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFFC94A)),
+                    Triple("FILMS", Icons.Default.Movie, Color(0xFF299BFF)),
+                    Triple("SÉRIES", Icons.Default.Tv, Color(0xFF8A5CFF)),
+                    Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFF42D96B)),
+                    Triple("KIDS", Icons.Default.ChildCare, Color(0xFFFF4FA3)),
+                    Triple("RÉGLAGES", Icons.Default.Settings, Color(0xFF21C8E8))
                 )
 
                 Column(
                     modifier = Modifier
-                        .width(135.dp)
+                        .width(226.dp)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.Start
+                    horizontalAlignment = Alignment.End
                 ) {
                     menuItems.forEach { (label, icon, tint) ->
+                        var focused by remember(label) { mutableStateOf(false) }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .height(55.dp)
+                                .onFocusChanged { focused = it.isFocused }
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            tint.copy(alpha = if (focused) 0.30f else 0.16f),
+                                            Color(0xFF07152D).copy(alpha = 0.94f)
+                                        )
+                                    )
+                                )
+                                .border(
+                                    width = if (focused) 2.dp else 1.dp,
+                                    color = tint.copy(alpha = if (focused) 1f else 0.72f),
+                                    shape = RoundedCornerShape(15.dp)
+                                )
                                 .clickable {
                                     if (label == "RÉGLAGES") {
                                         showSettings = true
@@ -522,31 +569,31 @@ fun HomeScreen(
                                         selectedMenu = label
                                     }
                                 }
-                                .padding(vertical = 6.dp, horizontal = 6.dp),
+                                .padding(horizontal = 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .background(tint.copy(alpha = 0.18f), CircleShape)
-                                    .border(1.dp, tint.copy(alpha = 0.6f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = tint,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = label,
+                                tint = Color.White,
+                                modifier = Modifier.size(25.dp)
+                            )
+                            Spacer(Modifier.width(13.dp))
                             Text(
                                 text = label,
-                                color = palette.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }
@@ -592,6 +639,44 @@ fun HomeScreen(
         }
     }
 }@Composable
+private fun Alin4kBackdrop(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF020817), Color(0xFF061638), Color(0xFF020612))
+            )
+        )
+        val topWave = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(size.width, 0f)
+            cubicTo(size.width * 0.78f, size.height * 0.20f, size.width * 0.52f, size.height * 0.28f, size.width * 0.30f, size.height * 0.17f)
+            cubicTo(size.width * 0.16f, size.height * 0.10f, size.width * 0.08f, size.height * 0.12f, 0f, size.height * 0.28f)
+            close()
+        }
+        drawPath(topWave, Brush.linearGradient(listOf(Color(0xFF064DBB), Color(0xFF071B46), Color(0xFF020817))))
+        val lowerWave = Path().apply {
+            moveTo(0f, size.height * 0.76f)
+            cubicTo(size.width * 0.22f, size.height * 0.62f, size.width * 0.38f, size.height * 0.91f, size.width * 0.60f, size.height * 0.83f)
+            cubicTo(size.width * 0.79f, size.height * 0.77f, size.width * 0.90f, size.height * 0.66f, size.width, size.height * 0.60f)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(lowerWave, Brush.linearGradient(listOf(Color(0xFF032B79), Color(0xFF087BEE), Color(0xFF06102B))))
+        val goldWave = Path().apply {
+            moveTo(0f, size.height * 0.79f)
+            cubicTo(size.width * 0.25f, size.height * 0.68f, size.width * 0.39f, size.height * 0.94f, size.width * 0.62f, size.height * 0.86f)
+            cubicTo(size.width * 0.82f, size.height * 0.79f, size.width * 0.92f, size.height * 0.69f, size.width, size.height * 0.64f)
+        }
+        drawPath(
+            path = goldWave,
+            color = Color(0xFFFFC94A).copy(alpha = 0.78f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+        )
+    }
+}
+
+@Composable
 fun CircularMediaRow(
     title: String,
     items: List<MediaItem>,
