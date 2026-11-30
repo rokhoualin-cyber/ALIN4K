@@ -880,6 +880,20 @@ private fun SettingsDialog(
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
     var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
     val activeDialogPalette = textPalettes[colorPreset]
+    var clockPreview by remember { mutableStateOf("") }
+    var datePreview by remember { mutableStateOf("") }
+
+    LaunchedEffect(use24Hour) {
+        val timePattern = if (use24Hour) "HH:mm:ss" else "hh:mm:ss a"
+        val timeFormatter = SimpleDateFormat(timePattern, Locale.getDefault())
+        val dateFormatter = SimpleDateFormat("EEEE dd MMMM yyyy", Locale.FRENCH)
+        while (true) {
+            val now = Date()
+            clockPreview = timeFormatter.format(now)
+            datePreview = dateFormatter.format(now)
+            delay(1000L)
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -968,6 +982,20 @@ private fun SettingsDialog(
                             label = { Text(item.name, fontSize = 10.sp) }
                         )
                     }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text("HEURE ET DATE", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(activeDialogPalette.fieldBg, RoundedCornerShape(12.dp))
+                        .border(1.dp, activeDialogPalette.fieldBorder.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(clockPreview, color = activeDialogPalette.primary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text(datePreview, color = activeDialogPalette.secondary, fontSize = 12.sp)
+                    Text("Fuseau horaire automatique", color = activeDialogPalette.fieldLabel, fontSize = 10.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Format 24 heures", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
