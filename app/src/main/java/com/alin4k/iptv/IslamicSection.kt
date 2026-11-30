@@ -124,18 +124,18 @@ fun IslamicSection(onBack: () -> Unit) {
     val softGold = Color(0xFFE7C477)
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF031F1D), Color(0xFF07120F), Color(0xFF020B0A))))
-            .padding(horizontal = 10.dp, vertical = 7.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF061B19), Color(0xFF081512), Color(0xFF030A09))))
+            .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Box(
-            Modifier.fillMaxWidth().height(62.dp)
+            .fillMaxWidth().height(54.dp)
                 .background(Brush.horizontalGradient(listOf(Color(0xFF0B4036), Color(0xFF092A27))), RoundedCornerShape(14.dp))
                 .border(1.dp, softGold.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
         ) {
-            ArabesquePattern(Modifier.fillMaxSize(), softGold.copy(alpha = 0.42f))
+            ArabesquePattern(Modifier.fillMaxSize(), softGold.copy(alpha = 0.16f))
             Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else onBack() }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.ArrowBack, "رجوع", tint = Color.White, modifier = Modifier.size(18.dp))
+                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else onBack() }, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Default.ArrowBack, "رجوع", tint = Color.White, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Column {
@@ -143,9 +143,9 @@ fun IslamicSection(onBack: () -> Unit) {
                     Text("نورٌ وطمأنينة", color = softGold, fontSize = 10.sp)
                 }
                 Spacer(Modifier.weight(1f))
-                if (loading) CircularProgressIndicator(Modifier.size(19.dp), color = softGold, strokeWidth = 2.dp)
+                if (loading) CircularProgressIndicator(Modifier.size(15.dp), color = softGold, strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("۞", color = softGold, fontSize = 23.sp)
+                Text("۞", color = softGold, fontSize = 18.sp)
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -178,7 +178,7 @@ fun IslamicSection(onBack: () -> Unit) {
                     )
                 )
                 IconButton(onClick = { fetchTimes() }, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Default.Refresh, "تحديث", tint = softGold, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Refresh, "تحديث", tint = softGold, modifier = Modifier.size(16.dp))
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -228,7 +228,7 @@ fun IslamicSection(onBack: () -> Unit) {
                 shape = RoundedCornerShape(17.dp),
                 border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
             ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(34.dp).background(Color(0xFF285B48), RoundedCornerShape(11.dp)),
                         contentAlignment = Alignment.Center
@@ -265,10 +265,10 @@ fun IslamicSection(onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(46.dp).background(Color(0xFF1B5544), RoundedCornerShape(12.dp)),
+                            Modifier.size(38.dp).background(Color(0xFF1B5544), RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Book, contentDescription = "القرآن الكريم", tint = softGold, modifier = Modifier.size(25.dp))
+                            Icon(Icons.Default.Book, contentDescription = "القرآن الكريم", tint = softGold, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(13.dp))
                         Column(Modifier.weight(1f)) {
@@ -330,7 +330,7 @@ fun IslamicSection(onBack: () -> Unit) {
                     ) {
                         Text(a.text, color = Color.White, fontSize = 17.sp, modifier = Modifier.weight(1f))
                         IconButton(onClick = { if (a.audio.isNotBlank()) play(a.audio) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Default.PlayArrow, "استماع", tint = softGold, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.PlayArrow, "استماع", tint = softGold, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -343,8 +343,8 @@ fun IslamicSection(onBack: () -> Unit) {
 @Composable
 private fun ArabesquePattern(modifier: Modifier = Modifier, color: Color) {
     Canvas(modifier) {
-        val spacing = 42.dp.toPx()
-        val radius = 12.dp.toPx()
+        val spacing = 30.dp.toPx()
+        val radius = 8.dp.toPx()
         var x = spacing / 2f
         while (x < size.width + spacing) {
             var y = spacing / 2f
@@ -359,12 +359,12 @@ private fun ArabesquePattern(modifier: Modifier = Modifier, color: Color) {
                 }
                 path.close()
                 drawPath(path, color, style = Stroke(width = 1.dp.toPx()))
-                drawCircle(color, radius = 2.dp.toPx(), center = Offset(x, y))
+                drawCircle(color, radius = 1.3.dp.toPx(), center = Offset(x, y))
                 y += spacing
             }
             x += spacing
         }
-        drawLine(color.copy(alpha = 0.8f), Offset(0f, 5.dp.toPx()), Offset(size.width, 5.dp.toPx()), strokeWidth = 1.dp.toPx())
-        drawLine(color.copy(alpha = 0.8f), Offset(0f, size.height - 5.dp.toPx()), Offset(size.width, size.height - 5.dp.toPx()), strokeWidth = 1.dp.toPx())
+        drawLine(color.copy(alpha = 0.8f), Offset(0f, 5.dp.toPx()), Offset(size.width, 5.dp.toPx()), strokeWidth = 0.7.dp.toPx())
+        drawLine(color.copy(alpha = 0.8f), Offset(0f, size.height - 5.dp.toPx()), Offset(size.width, size.height - 5.dp.toPx()), strokeWidth = 0.7.dp.toPx())
     }
 }
