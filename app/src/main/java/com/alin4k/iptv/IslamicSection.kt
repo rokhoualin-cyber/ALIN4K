@@ -87,7 +87,7 @@ fun IslamicSection(onBack: () -> Unit) {
         scope.launch {
             loading = true; error = ""
             try {
-                val a = islamicJson("https://api.alquran.cloud/v1/surah").getJSONObject("data").getJSONArray("data")
+                val a = islamicJson("https://api.alquran.cloud/v1/surah").getJSONArray("data")
                 surahs = (0 until a.length()).map { val x = a.getJSONObject(it); IslamicSurah(x.getInt("number"), x.getString("name"), x.getString("englishName")) }
             } catch (_: Exception) { error = "تعذر تحميل فهرس القرآن." }
             loading = false
