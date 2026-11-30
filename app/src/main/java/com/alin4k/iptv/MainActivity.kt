@@ -363,7 +363,10 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                BrandLogo(
+              BrandLogo(
                     brandTitle = uiPrefs.brandTitle,
                     accentColor = palette.accent,
-                    primaryColor = palette
+                    primaryColor = palette.primary,
+                    fontSizeSp = 26,
+                    iconSizeDp = 24
+                ) 
