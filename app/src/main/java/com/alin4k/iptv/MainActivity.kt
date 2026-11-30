@@ -979,6 +979,21 @@ private fun SettingsDialog(
     var isTesting by remember { mutableStateOf(false) }
     var testMessage by remember { mutableStateOf<String?>(null) }
     var selectedType by remember { mutableStateOf(currentSub?.type?.takeIf { it == "M3U" || it == "Xtream" } ?: "Xtream") }
+    var savedProfiles by remember { mutableStateOf(manager.getSubscriptions()) }
+    var expiryPreview by remember { mutableStateOf("—") }
+    var isNewProfile by remember { mutableStateOf(false) }
+
+    LaunchedEffect(selectedType, serverUrl, username, password) {
+        expiryPreview = if (selectedType == "M3U") "غير متاح في M3U" else "جاري جلب تاريخ الانتهاء…"
+        if (selectedType == "Xtream" && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+            expiryPreview = runCatching {
+                manager.getSubscriptionExpiry(SubscriptionProfile(
+                    name = subName, type = selectedType, serverUrl = serverUrl,
+                    username = username, password = password
+                ))
+            }.getOrElse { "تعذر جلب التاريخ" }
+        }
+    }
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
     var username by remember { mutableStateOf(currentSub?.username ?: "") }
@@ -1159,6 +1174,55 @@ private fun SettingsDialog(
                     )
                 } else when (selectedSection) {
                     "PLAYLIST" -> {
+                        Text("MES ABONNEMENTS  •  ${savedProfiles.size}", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        if (savedProfiles.isEmpty()) {
+                            Text("Aucun abonnement enregistré", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                savedProfiles.forEach { profile ->
+                                    val active = profile.serverUrl == serverUrl && profile.username == username && profile.type == selectedType
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                            .background(if (active) gold.copy(alpha = 0.16f) else Color(0xFF102744))
+                                            .border(1.dp, if (active) gold else Color(0xFF37618B), RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                subName = profile.name
+                                                selectedType = profile.type
+                                                serverUrl = profile.serverUrl
+                                                username = profile.username
+                                                password = profile.password
+                                                isNewProfile = false
+                                                testMessage = null
+                                            }.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.PlaylistPlay, null, tint = if (active) gold else Color.White)
+                                        Spacer(Modifier.width(8.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(profile.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                            Text(profile.type, color = Color(0xFFB5C9DE), fontSize = 10.sp)
+                                        }
+                                        if (active) Text("CHOISI", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                isNewProfile = true
+                                subName = "Nouvel abonnement"
+                                selectedType = "Xtream"
+                                serverUrl = ""
+                                username = ""
+                                password = ""
+                                testMessage = null
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                        ) {
+                            Icon(Icons.Default.Add, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Ajouter un abonnement")
+                        }
                         Text("TYPE DE CONNEXION", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("Xtream", "M3U").forEach { type ->
@@ -1183,6 +1247,11 @@ private fun SettingsDialog(
                         if (selectedType == "Xtream") {
                             ClearInputField(username, { username = it }, "Username", activeDialogPalette)
                             ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Event, contentDescription = null, tint = gold, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Date d'expiration : $expiryPreview", color = Color(0xFFB5C9DE), fontSize = 11.sp)
                         }
                         if (testMessage != null) {
                             Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
