@@ -3,6 +3,7 @@ package com.alin4k.iptv
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
@@ -81,6 +83,7 @@ private suspend fun loadArabicStationsFallback(): List<RadioStation> = withConte
 fun RadioScreen(onBack: () -> Unit, onSelect: (MediaItem) -> Unit) {
     val navy = Color(0xFF061326)
     val gold = Color(0xFFD9B45F)
+    val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var stations by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -124,7 +127,7 @@ fun RadioScreen(onBack: () -> Unit, onSelect: (MediaItem) -> Unit) {
             label = { Text("Rechercher une station", color = gold) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = gold) },
             trailingIcon = {
-                TextButton(onClick = { kotlinx.coroutines.MainScope().launch { refresh(query) } }) {
+                TextButton(onClick = { scope.launch { refresh(query) } }) {
                     Text("بحث", color = gold)
                 }
             },
