@@ -173,7 +173,7 @@ class SubscriptionManager(context: Context) {
                 val userInfo = response.optJSONObject("user_info")
                 if (userInfo != null) {
                     require(userInfo.optInt("auth", 1) != 0) { "Identifiants Xtream refusés." }
-                    val status = userInfo.optString("status")
+                    val status = userInfo.optString("status").orEmpty()
                     require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
                 }
                 "Serveur Xtream accessible."
