@@ -18,9 +18,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem as ExoMediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 
 @Composable
@@ -31,12 +35,16 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
     var playerError by remember(item.streamUrl) { mutableStateOf<String?>(null) }
     var isBuffering by remember(item.streamUrl) { mutableStateOf(true) }
 
-    val exoPlayer = remember(item.streamUrl) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(ExoMediaItem.fromUri(Uri.parse(item.streamUrl)))
-            prepare()
-            playWhenReady = true
-        }
+    val exoPlayer = remember {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("ALIN4K/1.0 (Android TV)")
+            .setConnectTimeoutMs(20000)
+            .setReadTimeoutMs(30000)
+            .setAllowCrossProtocolRedirects(true)
+        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .build()
     }
 
     DisposableEffect(exoPlayer) {
@@ -48,7 +56,7 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
 
             override fun onPlayerError(error: PlaybackException) {
                 isBuffering = false
-                playerError = error.errorCodeName + ": " + (error.message ?: "تعذر تشغيل هذا البث")
+                playerError = "${error.errorCodeName}: ${error.message ?: "تعذر تشغيل هذا البث"}"
             }
         }
         exoPlayer.addListener(listener)
@@ -56,6 +64,25 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
             exoPlayer.removeListener(listener)
             exoPlayer.release()
         }
+    }
+
+    LaunchedEffect(item.streamUrl) {
+        playerError = null
+        isBuffering = true
+        val uri = Uri.parse(item.streamUrl.trim())
+        val path = uri.lastPathSegment.orEmpty().lowercase()
+        val mimeType = when {
+            path.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
+            path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+            else -> null
+        }
+        val mediaItem = ExoMediaItem.Builder()
+            .setUri(uri)
+            .apply { if (mimeType != null) setMimeType(mimeType) }
+            .build()
+        exoPlayer.setMediaItem(mediaItem)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = true
     }
 
     Box(
@@ -68,8 +95,10 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
                 PlayerView(ctx).apply {
                     player = exoPlayer
                     useController = true
+                    keepScreenOn = true
                 }
             },
+            update = { it.player = exoPlayer },
             modifier = Modifier.fillMaxSize()
         )
 
@@ -90,12 +119,12 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("تعذر تشغيل القناة", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("تعذر تشغيل القناة أو الفيلم", color = Color.White, fontWeight = FontWeight.Bold)
                 Text(message, color = Color.LightGray, fontSize = 12.sp)
                 Button(onClick = {
                     playerError = null
                     isBuffering = true
-                    exoPlayer.setMediaItem(ExoMediaItem.fromUri(Uri.parse(item.streamUrl)))
+                    exoPlayer.seekTo(0)
                     exoPlayer.prepare()
                     exoPlayer.playWhenReady = true
                 }) {
