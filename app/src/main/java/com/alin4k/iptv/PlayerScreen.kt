@@ -24,6 +24,8 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 
@@ -34,6 +36,7 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
     BackHandler { onClose() }
     var playerError by remember(item.streamUrl) { mutableStateOf<String?>(null) }
     var isBuffering by remember(item.streamUrl) { mutableStateOf(true) }
+    var retryCount by remember(item.streamUrl) { mutableIntStateOf(0) }
 
     val exoPlayer = remember(item.streamUrl, item.httpHeaders) {
         val requestHeaders = linkedMapOf(
@@ -46,8 +49,12 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
             .setReadTimeoutMs(30000)
             .setAllowCrossProtocolRedirects(true)
         val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        val loadControl = DefaultLoadControl.Builder().setBufferDurationsMs(15000, 50000, 1500, 3000).build()
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+            .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(4))
         ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setLoadControl(loadControl)
+            .setMediaSourceFactory(mediaSourceFactory)
             .build()
     }
 
@@ -60,7 +67,16 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
 
             override fun onPlayerError(error: PlaybackException) {
                 isBuffering = false
-                playerError = "${error.errorCodeName}: ${error.message ?: "تعذر تشغيل هذا البث"}"
+                playerError = when (error.errorCode) {
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "تعذر الاتصال بالخادم. تحقق من الإنترنت أو جرّب لاحقاً."
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "الخادم رفض طلب القناة (HTTP). قد يكون الرابط منتهياً أو يحتاج صلاحية أو Headers."
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+                    PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> "صيغة البث أو ملف M3U8 غير صالح أو غير مدعوم."
+                    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+                    PlaybackException.ERROR_CODE_DECODING_FAILED -> "ترميز الصوت أو الفيديو غير مدعوم على هذا الجهاز."
+                    else -> "${error.errorCodeName}: ${error.message ?: "تعذر تشغيل هذا البث"}"
+                }
             }
         }
         exoPlayer.addListener(listener)
@@ -74,10 +90,12 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
         playerError = null
         isBuffering = true
         val uri = Uri.parse(item.streamUrl.trim())
-        val path = uri.lastPathSegment.orEmpty().lowercase()
+        val path = (uri.path ?: uri.lastPathSegment.orEmpty()).lowercase()
         val mimeType = when {
-            path.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
+            path.endsWith(".m3u8") || path.endsWith(".m3u") -> MimeTypes.APPLICATION_M3U8
             path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+            path.endsWith(".mp4") || path.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
+            path.endsWith(".ts") || path.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
             else -> null
         }
         val mediaItem = ExoMediaItem.Builder()
@@ -128,11 +146,23 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
                 Button(onClick = {
                     playerError = null
                     isBuffering = true
-                    exoPlayer.seekTo(0)
+                    val retryUri = Uri.parse(item.streamUrl.trim())
+                    val retryPath = (retryUri.path ?: retryUri.lastPathSegment.orEmpty()).lowercase()
+                    val retryMime = when {
+                        retryPath.endsWith(".m3u8") || retryPath.endsWith(".m3u") -> MimeTypes.APPLICATION_M3U8
+                        retryPath.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+                        retryPath.endsWith(".mp4") || retryPath.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
+                        retryPath.endsWith(".ts") || retryPath.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
+                        else -> null
+                    }
+                    val retryItem = ExoMediaItem.Builder().setUri(retryUri)
+                        .apply { if (retryMime != null) setMimeType(retryMime) }.build()
+                    retryCount++
+                    exoPlayer.setMediaItem(retryItem)
                     exoPlayer.prepare()
                     exoPlayer.playWhenReady = true
                 }) {
-                    Text("إعادة المحاولة")
+                    Text("إعادة المحاولة ($retryCount)")
                 }
             }
         }
