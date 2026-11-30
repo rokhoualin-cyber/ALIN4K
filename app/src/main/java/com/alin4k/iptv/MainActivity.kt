@@ -395,6 +395,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFF020817))
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
@@ -412,30 +413,47 @@ fun HomeScreen(
                     model = natureWallpaperUrls[index],
                     contentDescription = "Fond naturel ALIN4K",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.40f)
+                        .align(Alignment.TopCenter)
                 )
             }
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0x55020817),
-                            Color(0x30020817),
-                            Color(0x88020817)
+                        colorStops = arrayOf(
+                            0.0f to Color(0x22020817),
+                            0.22f to Color(0x66020817),
+                            0.40f to Color(0xDD020817),
+                            0.55f to Color(0xFF020817),
+                            1.0f to Color(0xFF020817)
                         )
                     )
                 )
             )
         } else {
-            Box(Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = uiPrefs.wallpaperUrl,
-                    contentDescription = "Fond d'écran ALIN4K",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+            AsyncImage(
+                model = uiPrefs.wallpaperUrl,
+                contentDescription = "Fond d'écran ALIN4K",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.40f)
+                    .align(Alignment.TopCenter)
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0x33020A18),
+                            0.30f to Color(0xBB020A18),
+                            0.43f to Color(0xFF020817),
+                            1.0f to Color(0xFF020817)
+                        )
+                    )
                 )
-                Box(Modifier.fillMaxSize().background(Color(0x99020A18)))
-            }
+            )
         }
 
         Column(
@@ -509,6 +527,18 @@ fun HomeScreen(
                         fontSizeSp = 22,
                         iconSizeDp = 0
                     )
+                    Spacer(Modifier.weight(1f))
+                    if (uiPrefs.showFilmsRow && (displayedFilmsItems.isNotEmpty() || subscription != null)) {
+                        CircularMediaRow(
+                            title = "À LA UNE",
+                            items = displayedFilmsItems,
+                            titleColor = Color.White,
+                            itemTextColor = Color(0xFFEAF2FF),
+                            accentColor = Color(0xFFFFC94A),
+                            showImages = true,
+                            onItemClick = { playingItem = it }
+                        )
+                    }
                 }
 
                 Spacer(Modifier.width(28.dp))
@@ -710,13 +740,14 @@ fun CircularMediaRow(
                 items(6) { idx ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(56.dp)
+                        modifier = Modifier.width(88.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .background(Color.White.copy(alpha = 0.1f), CircleShape)
-                                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+                                .size(82.dp, 116.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(Color.White.copy(alpha = 0.1f))
+                                .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(9.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -746,7 +777,7 @@ fun CircularMediaRow(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(56.dp)
+                            .width(88.dp)
                             .clickable { onItemClick(item) }
                     ) {
                         if (showImages) {
@@ -755,18 +786,18 @@ fun CircularMediaRow(
                                 contentDescription = item.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
+                                    .size(82.dp, 116.dp)
+                                    .clip(RoundedCornerShape(9.dp))
                                     .background(Color.DarkGray)
-                                    .border(1.5.dp, ringColor, CircleShape)
+                                    .border(1.5.dp, ringColor, RoundedCornerShape(9.dp))
                             )
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
+                                    .size(82.dp, 116.dp)
+                                    .clip(RoundedCornerShape(9.dp))
                                     .background(Color.White.copy(alpha = 0.10f))
-                                    .border(1.5.dp, ringColor, CircleShape),
+                                    .border(1.5.dp, ringColor, RoundedCornerShape(9.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
