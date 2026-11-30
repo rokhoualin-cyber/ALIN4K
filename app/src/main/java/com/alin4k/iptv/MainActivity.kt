@@ -983,6 +983,10 @@ private fun SettingsDialog(
     var expiryPreview by remember { mutableStateOf("—") }
     var isNewProfile by remember { mutableStateOf(false) }
 
+    var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
+    var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
+    var username by remember { mutableStateOf(currentSub?.username ?: "") }
+    var password by remember { mutableStateOf(currentSub?.password ?: "") }
     LaunchedEffect(selectedType, serverUrl, username, password) {
         expiryPreview = if (selectedType == "M3U") "غير متاح في M3U" else "جاري جلب تاريخ الانتهاء…"
         if (selectedType == "Xtream" && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
@@ -994,10 +998,6 @@ private fun SettingsDialog(
             }.getOrElse { "تعذر جلب التاريخ" }
         }
     }
-    var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
-    var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
-    var username by remember { mutableStateOf(currentSub?.username ?: "") }
-    var password by remember { mutableStateOf(currentSub?.password ?: "") }
     var themeChoice by remember { mutableStateOf(currentTheme) }
     var brandTitle by remember { mutableStateOf(currentUiPrefs.brandTitle) }
     var use24Hour by remember { mutableStateOf(currentUiPrefs.use24HourFormat) }
