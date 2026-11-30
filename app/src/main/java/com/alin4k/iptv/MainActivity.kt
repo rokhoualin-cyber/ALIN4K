@@ -566,6 +566,7 @@ fun HomeScreen(
                 ) {
                     menuItems.forEach { (label, icon, tint) ->
                         var focused by remember(label) { mutableStateOf(false) }
+                        val iconOnRight = label in setOf("FILMS", "SÉRIES", "SPORT", "KIDS", "ISLAM", "RÉGLAGES")
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -598,26 +599,50 @@ fun HomeScreen(
                                 .padding(horizontal = if (compactHome) 8.dp else 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                tint = Color.White,
-                                modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
-                            )
-                            Spacer(Modifier.width(if (compactHome) 7.dp else 13.dp))
-                            Text(
-                                text = label,
-                                color = Color.White,
-                                fontSize = if (compactHome) 11.sp else 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
-                            )
+                            if (iconOnRight) {
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
+                                )
+                                Spacer(Modifier.width(if (compactHome) 5.dp else 9.dp))
+                                Text(
+                                    text = label,
+                                    color = Color.White,
+                                    fontSize = if (compactHome) 11.sp else 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(if (compactHome) 5.dp else 9.dp))
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
+                                )
+                                Spacer(Modifier.width(if (compactHome) 7.dp else 13.dp))
+                                Text(
+                                    text = label,
+                                    color = Color.White,
+                                    fontSize = if (compactHome) 11.sp else 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
+                                )
+                            }
                         }
                         Spacer(Modifier.height(if (compactHome) 5.dp else 8.dp))
                     }
