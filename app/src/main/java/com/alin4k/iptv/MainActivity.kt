@@ -792,14 +792,12 @@ private fun SettingsDialog(
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
-
     var selectedType by remember { mutableStateOf(currentSub?.type ?: "Xtream") }
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
     var username by remember { mutableStateOf(currentSub?.username ?: "") }
     var password by remember { mutableStateOf(currentSub?.password ?: "") }
     var macAddr by remember { mutableStateOf(currentSub?.macAddress ?: "") }
-
     var themeChoice by remember { mutableStateOf(currentTheme) }
     var brandTitle by remember { mutableStateOf(currentUiPrefs.brandTitle) }
     var use24Hour by remember { mutableStateOf(currentUiPrefs.use24HourFormat) }
@@ -807,9 +805,8 @@ private fun SettingsDialog(
     var showDate by remember { mutableStateOf(currentUiPrefs.showDate) }
     var showFilmsRow by remember { mutableStateOf(currentUiPrefs.showFilmsRow) }
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
-    var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset) }
-
-    val activeDialogPalette = textPalettes[colorPreset % textPalettes.size]
+    var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
+    val activeDialogPalette = textPalettes[colorPreset]
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -821,55 +818,139 @@ private fun SettingsDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "الإعدادات (البلاي ليست، الشعار، الوقت، التغيير)",
+                    text = "Paramètres ALIN4K",
                     color = activeDialogPalette.primary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = {
-                        val pasted = clipboard.getText()?.text ?: ""
-                        if (pasted.isNotBlank()) {
-                            val parsed = SubscriptionManager(context).parsePastedText(pasted, subName)
-                            selectedType = parsed.type
-                            subName = parsed.name
-                            serverUrl = parsed.serverUrl
-                            username = parsed.username
-                            password = parsed.password
-                            macAddr = parsed.macAddress
-                            Toast.makeText(context, "تم اللصق (${parsed.type})", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = activeDialogPalette.accent)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentPaste,
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("لصق", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                TextButton(onClick = {
+                    val pasted = clipboard.getText()?.text.orEmpty()
+                    if (pasted.isNotBlank()) {
+                        val parsed = SubscriptionManager(context).parsePastedText(pasted, subName)
+                        selectedType = parsed.type
+                        subName = parsed.name
+                        serverUrl = parsed.serverUrl
+                        username = parsed.username
+                        password = parsed.password
+                        macAddr = parsed.macAddress
+                        Toast.makeText(context, "Playlist détectée : ${parsed.type}", Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Icon(Icons.Default.ContentPaste, contentDescription = null, tint = activeDialogPalette.accent)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Coller", color = activeDialogPalette.accent)
                 }
             }
         },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = "1. البلاي ليست (M3U / Xtream)",
-                    color = activeDialogPalette.accent,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("PLAYLIST", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Xtream", "M3U", "Stalker", "QR Code").forEach { type ->
-                        val isSelected = selectedType == type
+                    listOf("Xtream", "M3U", "Stalker").forEach { type ->
                         FilterChip(
-                            selected = isSelected,
+                            selected = selectedType == type,
                             onClick = { selectedType = type },
-                            label = {
-                                Text(
-                                    text = type
+                            label = { Text(type) }
+                        )
+                    }
+                }
+                ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
+                ClearInputField(serverUrl, { serverUrl = it }, "URL du serveur / M3U", activeDialogPalette)
+                if (selectedType == "Xtream") {
+                    ClearInputField(username, { username = it }, "Username", activeDialogPalette)
+                    ClearInputField(password, { password = it }, "Password", activeDialogPalette)
+                }
+                if (selectedType == "Stalker") {
+                    ClearInputField(macAddr, { macAddr = it }, "Adresse MAC", activeDialogPalette)
+                    Text(
+                        "Stalker Portal : la sauvegarde est disponible, mais la connexion au portail doit encore être implémentée.",
+                        color = activeDialogPalette.secondary,
+                        fontSize = 11.sp
+                    )
+                }
+
+                Spacer(Modifier.height(6.dp))
+                Text("APPARENCE", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
+                ClearInputField(brandTitle, { brandTitle = it }, "Nom affiché", activeDialogPalette)
+                Text("Thème", color = activeDialogPalette.secondary, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Émeraude", "Cinéma", "Royal", "Carbone").forEachIndexed { index, name ->
+                        FilterChip(
+                            selected = themeChoice == index,
+                            onClick = { themeChoice = index },
+                            label = { Text(name, fontSize = 10.sp) }
+                        )
+                    }
+                }
+                Text("Couleur du texte", color = activeDialogPalette.secondary, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    textPalettes.forEachIndexed { index, item ->
+                        FilterChip(
+                            selected = colorPreset == index,
+                            onClick = { colorPreset = index },
+                            label = { Text(item.name, fontSize = 10.sp) }
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Format 24 heures", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
+                    Switch(checked = use24Hour, onCheckedChange = { use24Hour = it })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Afficher l'heure", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
+                    Switch(checked = showClock, onCheckedChange = { showClock = it })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Afficher la date", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
+                    Switch(checked = showDate, onCheckedChange = { showDate = it })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ligne Films", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
+                    Switch(checked = showFilmsRow, onCheckedChange = { showFilmsRow = it })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ligne Séries", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
+                    Switch(checked = showSeriesRow, onCheckedChange = { showSeriesRow = it })
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val profile = SubscriptionProfile(
+                        name = subName.trim().ifBlank { "ALIN4K" },
+                        type = selectedType,
+                        serverUrl = serverUrl.trim(),
+                        username = username.trim(),
+                        password = password,
+                        macAddress = macAddr.trim()
+                    )
+                    val prefs = AppUiPrefs(
+                        brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                        use24HourFormat = use24Hour,
+                        showClock = showClock,
+                        showDate = showDate,
+                        showFilmsRow = showFilmsRow,
+                        showSeriesRow = showSeriesRow,
+                        textColorPreset = colorPreset
+                    )
+                    onSaveSubAndPrefs(profile, prefs, themeChoice)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = activeDialogPalette.accent)
+            ) {
+                Text("Enregistrer", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Fermer", color = activeDialogPalette.secondary)
+            }
+        }
+    )
+}
