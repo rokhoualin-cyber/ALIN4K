@@ -363,10 +363,157 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-              BrandLogo(
+                BrandLogo(
                     brandTitle = uiPrefs.brandTitle,
                     accentColor = palette.accent,
                     primaryColor = palette.primary,
                     fontSizeSp = 26,
                     iconSizeDp = 24
-                ) 
+                )
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val timeDateLabel = buildString {
+                            if (uiPrefs.showClock && timeText.isNotEmpty()) append(timeText)
+                            if (uiPrefs.showClock && uiPrefs.showDate && timeText.isNotEmpty() && dateText.isNotEmpty()) append(" | ")
+                            if (uiPrefs.showDate && dateText.isNotEmpty()) append(dateText)
+                        }
+                        if (timeDateLabel.isNotEmpty()) {
+                            Text(
+                                text = timeDateLabel,
+                                color = palette.secondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                        }
+                        IconButton(
+                            onClick = { showSettings = true },
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(Color.White.copy(alpha = 0.14f), CircleShape)
+                                .border(1.dp, palette.accent.copy(alpha = 0.6f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "الإعدادات",
+                                tint = palette.accent,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                            .border(1.dp, palette.accent.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = subscription?.let { "${it.name} (${it.type})" } ?: "Aucun abonnement",
+                            color = palette.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 6.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    CircularMediaRow(
+                        title = "Dernières Chaînes",
+                        items = liveList.take(10),
+                        titleColor = palette.primary,
+                        itemTextColor = palette.secondary,
+                        accentColor = palette.accent,
+                        onItemClick = { playingItem = it }
+                    )
+
+                    if (uiPrefs.showFilmsRow) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CircularMediaRow(
+                            title = if (filmsWithSeriesActive) "Films + Séries" else "Derniers Films",
+                            items = displayedFilmsItems,
+                            titleColor = if (filmsWithSeriesActive) Color(0xFFFFD740) else palette.primary,
+                            itemTextColor = palette.secondary,
+                            accentColor = palette.accent,
+                            highlightBorder = filmsWithSeriesActive,
+                            onTitleClick = {
+                                filmsWithSeriesActive = !filmsWithSeriesActive
+                            },
+                            onRowFocused = { focused ->
+                                if (focused) {
+                                    filmsWithSeriesActive = true
+                                }
+                            },
+                            onItemClick = { playingItem = it }
+                        )
+                    }
+
+                    if (uiPrefs.showSeriesRow && !filmsWithSeriesActive) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CircularMediaRow(
+                            title = "Dernières Séries",
+                            items = seriesList.take(10),
+                            titleColor = palette.primary,
+                            itemTextColor = palette.secondary,
+                            accentColor = palette.accent,
+                            onItemClick = { playingItem = it }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                val menuItems = listOf(
+                    Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFF5252)),
+                    Triple("FILMS", Icons.Default.Movie, Color(0xFFFFD740)),
+                    Triple("SÉRIES", Icons.Default.Tv, Color(0xFF40C4FF)),
+                    Triple("KIDS", Icons.Default.ChildCare, Color(0xFF69F0AE)),
+                    Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFFE040FB)),
+                    Triple("RÉGLAGES", Icons.Default.Settings, palette.accent)
+                )
+
+                Column(
+                    modifier = Modifier
+                        .width(135.dp)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    menuItems.forEach { (label, icon, tint) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    if (label == "RÉGLAGES") {
+                                        showSettings = true
+                                    } else if (label == "FILMS") {
+                                        filmsWithSeriesActive = true
+                                        selectedMenu = label
+                                    } else {
+                                        selectedMenu = label
+                                    }
+                                }
+                                .padding(vertical = 6.dp, horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .background(tint.copy(alpha = 0.18f), CircleShape)
+                                    .border(1.dp, tint.copy(alpha = 0.6f), CircleShape),
