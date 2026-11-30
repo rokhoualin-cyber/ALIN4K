@@ -357,12 +357,15 @@ fun HomeScreen(
     // Natural full-screen hero backgrounds for the home screen.
     val natureWallpaperUrls = remember {
         listOf(
-            "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1920&q=85",
-            "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1920&q=85",
-            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&q=85",
-            "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1920&q=85",
-            "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&q=85",
-            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85"
+            // Calm lakes, mountains, forests and warm sunsets.
+            "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1920&q=88",
+            "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1920&q=88",
+            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&q=88",
+            "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1920&q=88",
+            "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&q=88",
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=88",
+            "https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1920&q=88",
+            "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1920&q=88"
         )
     }
     var natureWallpaperIndex by remember { mutableStateOf(0) }
@@ -370,7 +373,7 @@ fun HomeScreen(
     LaunchedEffect(uiPrefs.wallpaperUrl) {
         if (uiPrefs.wallpaperUrl.isBlank()) {
             while (true) {
-                delay(30_000L)
+                delay(45_000L)
                 natureWallpaperIndex = (natureWallpaperIndex + 1) % natureWallpaperUrls.size
             }
         }
@@ -402,7 +405,7 @@ fun HomeScreen(
         if (uiPrefs.wallpaperUrl.isBlank()) {
             Crossfade(
                 targetState = natureWallpaperIndex,
-                animationSpec = tween(durationMillis = 1400),
+                animationSpec = tween(durationMillis = 2200),
                 label = "natural-home-wallpaper"
             ) { index ->
                 AsyncImage(
