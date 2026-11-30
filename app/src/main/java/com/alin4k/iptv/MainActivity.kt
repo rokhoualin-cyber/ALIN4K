@@ -1,5 +1,7 @@
 package com.alin4k.iptv
 
+// ALIN4K cinematic home refresh v2
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
