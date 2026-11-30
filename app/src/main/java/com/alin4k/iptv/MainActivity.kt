@@ -1401,6 +1401,41 @@ private fun SettingsDialog(
                         fontSize = 10.sp
                     )
                 } else when (selectedSection) {
+                    "TRANSFERT" -> {
+                        Text("ربط الهاتف بالتلفاز برقم", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("افتح هذه الصفحة على التلفاز واعرض الرقم، ثم افتحها على الهاتف وأدخل الرقم لإرسال الاشتراك. يجب أن يكون الجهازان على شبكة Wi-Fi نفسها.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("على التلفاز", color = gold, fontWeight = FontWeight.Bold)
+                            Button(onClick = {
+                                pairingCode = ""
+                                pairingStatus = "جاري إنشاء رقم الربط..."
+                                localPairing.startReceiver(
+                                    onCode = { code -> Handler(Looper.getMainLooper()).post { pairingCode = code; pairingStatus = "أدخل هذا الرقم في الهاتف. صالح لعملية إرسال واحدة." } },
+                                    onReceived = { profile -> Handler(Looper.getMainLooper()).post { savedProfiles = manager.getSubscriptions(); selectedType = profile.type; subName = profile.name; serverUrl = profile.serverUrl; username = profile.username; password = profile.password; pairingCode = ""; pairingStatus = "تم استلام الاشتراك وحفظه في التلفاز." } },
+                                    onError = { message -> Handler(Looper.getMainLooper()).post { pairingStatus = message; pairingCode = "" } }
+                                )
+                            }, colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy), modifier = Modifier.fillMaxWidth()) { Text("اعرض رقم الربط على التلفاز") }
+                            if (pairingCode.isNotBlank()) Text(pairingCode, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp)
+                        }
+                        Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("على الهاتف", color = gold, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(value = pairingPinInput, onValueChange = { pairingPinInput = it.filter(Char::isDigit).take(6) }, label = { Text("رقم التلفاز المكوّن من 6 أرقام") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Button(onClick = {
+                                val profile = SubscriptionProfile(name = subName.ifBlank { "ALIN4K" }, type = selectedType, serverUrl = serverUrl.trim(), username = username.trim(), password = password)
+                                if (profile.serverUrl.isBlank() || (profile.type == "Xtream" && (profile.username.isBlank() || profile.password.isBlank()))) {
+                                    pairingStatus = "أدخل بيانات الاشتراك أولاً في قسم الاشتراك."
+                                    return@Button
+                                }
+                                isSendingPair = true
+                                pairingStatus = "جاري البحث عن التلفاز وإرسال الاشتراك..."
+                                scope.launch(Dispatchers.IO) {
+                                    val result = runCatching { localPairing.sendToTv(pairingPinInput, profile) }.getOrElse { it.message ?: "تعذر الإرسال" }
+                                    withContext(Dispatchers.Main) { pairingStatus = result; isSendingPair = false }
+                                }
+                            }, enabled = !isSendingPair && pairingPinInput.length == 6, colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy), modifier = Modifier.fillMaxWidth()) { Text(if (isSendingPair) "جاري الإرسال..." else "إرسال الاشتراك إلى التلفاز") }
+                        }
+                        Text(pairingStatus, color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                    }
                     "PLAYLIST" -> {
                         Text("MES ABONNEMENTS  •  ${savedProfiles.size}", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         if (savedProfiles.isEmpty()) {
