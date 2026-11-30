@@ -309,4 +309,470 @@ fun HomeScreen(
 
     val backgrounds = listOf(
         listOf(Color(0xFF0B2E2B), Color(0xFF06151C), Color(0xFF03080D)),
-        listOf(Color(0xFF102542), Color(0x
+        listOf(Color(0xFF102542), Color(0xFF0B132B), Color(0xFF050811)),
+        listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)),
+        listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
+    )
+    var bgIndex by remember { mutableStateOf(themeIndex % backgrounds.size) }
+
+    LaunchedEffect(themeIndex) {
+        bgIndex = themeIndex % backgrounds.size
+        while (true) {
+            delay(15 * 60 * 1000L)
+            bgIndex = (bgIndex + 1) % backgrounds.size
+        }
+    }
+
+    if (playingItem != null) {
+        PlayerScreen(item = playingItem!!, onClose = { playingItem = null })
+        return
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(
+                indication = null,
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            ) {
+                if (filmsWithSeriesActive) filmsWithSeriesActive = false
+            }
+    ) {
+        Crossfade(targetState = bgIndex, animationSpec = tween(1500), label = "bg") { idx ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(backgrounds[idx]))
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.25f))
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                BrandLogo(
+                    brandTitle = uiPrefs.brandTitle,
+                    accentColor = palette.accent,
+                    primaryColor = palette.primary,
+                    fontSizeSp = 26,
+                    iconSizeDp = 24
+                )
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val timeDateLabel = buildString {
+                            if (uiPrefs.showClock && timeText.isNotEmpty()) append(timeText)
+                            if (uiPrefs.showClock && uiPrefs.showDate && timeText.isNotEmpty() && dateText.isNotEmpty()) append(" | ")
+                            if (uiPrefs.showDate && dateText.isNotEmpty()) append(dateText)
+                        }
+                        if (timeDateLabel.isNotEmpty()) {
+                            Text(
+                                text = timeDateLabel,
+                                color = palette.secondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                        }
+                        IconButton(
+                            onClick = { showSettings = true },
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(Color.White.copy(alpha = 0.14f), CircleShape)
+                                .border(1.dp, palette.accent.copy(alpha = 0.6f), CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "الإعدادات",
+                                tint = palette.accent,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                            .border(1.dp, palette.accent.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = subscription?.let { "${it.name} (${it.type})" } ?: "Aucun abonnement",
+                            color = palette.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 6.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    CircularMediaRow(
+                        title = "Dernières Chaînes",
+                        items = liveList.take(10),
+                        titleColor = palette.primary,
+                        itemTextColor = palette.secondary,
+                        accentColor = palette.accent,
+                        onItemClick = { playingItem = it }
+                    )
+
+                    if (uiPrefs.showFilmsRow) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CircularMediaRow(
+                            title = if (filmsWithSeriesActive) "Films + Séries" else "Derniers Films",
+                            items = displayedFilmsItems,
+                            titleColor = if (filmsWithSeriesActive) Color(0xFFFFD740) else palette.primary,
+                            itemTextColor = palette.secondary,
+                            accentColor = palette.accent,
+                            highlightBorder = filmsWithSeriesActive,
+                            onTitleClick = {
+                                filmsWithSeriesActive = !filmsWithSeriesActive
+                            },
+                            onRowFocused = { focused ->
+                                if (focused) {
+                                    filmsWithSeriesActive = true
+                                }
+                            },
+                            onItemClick = { playingItem = it }
+                        )
+                    }
+
+                    if (uiPrefs.showSeriesRow && !filmsWithSeriesActive) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CircularMediaRow(
+                            title = "Dernières Séries",
+                            items = seriesList.take(10),
+                            titleColor = palette.primary,
+                            itemTextColor = palette.secondary,
+                            accentColor = palette.accent,
+                            onItemClick = { playingItem = it }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                val menuItems = listOf(
+                    Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFF5252)),
+                    Triple("FILMS", Icons.Default.Movie, Color(0xFFFFD740)),
+                    Triple("SÉRIES", Icons.Default.Tv, Color(0xFF40C4FF)),
+                    Triple("KIDS", Icons.Default.ChildCare, Color(0xFF69F0AE)),
+                    Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFFE040FB)),
+                    Triple("RÉGLAGES", Icons.Default.Settings, palette.accent)
+                )
+
+                Column(
+                    modifier = Modifier
+                        .width(135.dp)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    menuItems.forEach { (label, icon, tint) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    if (label == "RÉGLAGES") {
+                                        showSettings = true
+                                    } else if (label == "FILMS") {
+                                        filmsWithSeriesActive = true
+                                        selectedMenu = label
+                                    } else {
+                                        selectedMenu = label
+                                    }
+                                }
+                                .padding(vertical = 6.dp, horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .background(tint.copy(alpha = 0.18f), CircleShape)
+                                    .border(1.dp, tint.copy(alpha = 0.6f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = tint,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = label,
+                                color = palette.primary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selectedMenu != null) {
+            val filtered = when (selectedMenu) {
+                "LIVE TV" -> liveList
+                "FILMS" -> if (filmsWithSeriesActive) filmsList + seriesList else filmsList
+                "SÉRIES" -> seriesList
+                "KIDS" -> (liveList + filmsList).filter { it.category == "KIDS" }
+                "SPORT" -> liveList.filter { it.category == "SPORT" }
+                else -> liveList
+            }
+            CategoryOverlay(
+                title = selectedMenu!!,
+                items = filtered,
+                palette = palette,
+                onSelect = { playingItem = it },
+                onDismiss = { selectedMenu = null }
+            )
+        }
+
+        if (showSettings) {
+            SettingsDialog(
+                currentSub = subscription,
+                currentTheme = themeIndex,
+                currentUiPrefs = uiPrefs,
+                palette = palette,
+                onSaveSubAndPrefs = { newSub, newPrefs, newTheme ->
+                    manager.saveSubscription(newSub)
+                    subscription = newSub
+                    manager.saveThemeIndex(newTheme)
+                    themeIndex = newTheme
+                    onUpdateUiPrefs(newPrefs)
+                    showSettings = false
+                    Toast.makeText(context, "تم حفظ الإعدادات", Toast.LENGTH_SHORT).show()
+                },
+                onDismiss = { showSettings = false }
+            )
+        }
+    }
+}
+
+@Composable
+fun CircularMediaRow(
+    title: String,
+    items: List<MediaItem>,
+    titleColor: Color = Color.White,
+    itemTextColor: Color = Color.White,
+    accentColor: Color = Color(0xFF00E5FF),
+    highlightBorder: Boolean = false,
+    onTitleClick: (() -> Unit)? = null,
+    onRowFocused: ((Boolean) -> Unit)? = null,
+    onItemClick: (MediaItem) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { focusState ->
+                onRowFocused?.invoke(focusState.hasFocus)
+            }
+    ) {
+        Text(
+            text = title,
+            color = titleColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .padding(bottom = 4.dp)
+                .then(
+                    if (onTitleClick != null) {
+                        Modifier.clickable { onTitleClick() }
+                    } else {
+                        Modifier
+                    }
+                )
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (items.isEmpty()) {
+                items(6) { idx ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(56.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = itemTextColor.copy(alpha = 0.65f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Text(
+                            text = "Item ${idx + 1}",
+                            color = itemTextColor.copy(alpha = 0.8f),
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            } else {
+                items(items) { item ->
+                    val isSeriesItem = item.category == "SERIES"
+                    val ringColor = when {
+                        highlightBorder && isSeriesItem -> Color(0xFF40C4FF)
+                        highlightBorder -> Color(0xFFFFD740)
+                        else -> accentColor.copy(alpha = 0.7f)
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .width(56.dp)
+                            .clickable { onItemClick(item) }
+                    ) {
+                        AsyncImage(
+                            model = item.iconUrl,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color.DarkGray)
+                                .border(1.5.dp, ringColor, CircleShape)
+                        )
+                        Text(
+                            text = item.title,
+                            color = itemTextColor,
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryOverlay(
+    title: String,
+    items: List<MediaItem>,
+    palette: TextPalette,
+    onSelect: (MediaItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.9f))
+            .padding(24.dp)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = title, color = palette.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = "Fermer", tint = palette.primary)
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            if (items.isEmpty()) {
+                Text(
+                    text = "Aucun contenu. Ajoutez votre abonnement dans Paramètres (⚙️).",
+                    color = palette.secondary,
+                    fontSize = 14.sp
+                )
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(items) { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
+                                .clickable { onSelect(item) }
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AsyncImage(
+                                model = item.iconUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Gray)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(text = item.title, color = palette.primary, fontSize = 14.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClearInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    palette: TextPalette
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = {
+            Text(
+                text = label,
+                color = palette.fieldLabel,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        singleLine = true,
+        textStyle = LocalTextStyle.current.copy(
+            color = palette.fieldText,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
+        ),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = palette.fieldText,
+            unfocusedTextColor = palette.fieldText,
+            focusedContainerColor = palette.fieldBg,
+            unfocusedContainerColor = palette.fieldBg,
+            focusedBorderColor = palette.fieldBorder,
+            unfocusedBorderColor = palette.fieldBorder.copy(alpha = 0.65f),
+            focusedLabelColor = palette.fieldLabel,
+            unfocusedLabelColor = palette.fieldLabel,
+            cursorColor = palette.accent
+        ),
