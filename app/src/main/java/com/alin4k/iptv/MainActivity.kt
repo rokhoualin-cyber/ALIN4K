@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -333,7 +334,7 @@ fun HomeScreen(
             .fillMaxSize()
             .clickable(
                 indication = null,
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                interactionSource = remember { MutableInteractionSource() }
             ) {
                 if (filmsWithSeriesActive) filmsWithSeriesActive = false
             }
@@ -776,3 +777,411 @@ private fun ClearInputField(
             unfocusedLabelColor = palette.fieldLabel,
             cursorColor = palette.accent
         ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+    )
+}
+
+@Composable
+private fun SettingsDialog(
+    currentSub: SubscriptionProfile?,
+    currentTheme: Int,
+    currentUiPrefs: AppUiPrefs,
+    palette: TextPalette,
+    onSaveSubAndPrefs: (SubscriptionProfile, AppUiPrefs, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
+    var selectedType by remember { mutableStateOf(currentSub?.type ?: "Xtream") }
+    var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
+    var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
+    var username by remember { mutableStateOf(currentSub?.username ?: "") }
+    var password by remember { mutableStateOf(currentSub?.password ?: "") }
+    var macAddr by remember { mutableStateOf(currentSub?.macAddress ?: "") }
+
+    var themeChoice by remember { mutableStateOf(currentTheme) }
+    var brandTitle by remember { mutableStateOf(currentUiPrefs.brandTitle) }
+    var use24Hour by remember { mutableStateOf(currentUiPrefs.use24HourFormat) }
+    var showClock by remember { mutableStateOf(currentUiPrefs.showClock) }
+    var showDate by remember { mutableStateOf(currentUiPrefs.showDate) }
+    var showFilmsRow by remember { mutableStateOf(currentUiPrefs.showFilmsRow) }
+    var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
+    var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset) }
+
+    val activeDialogPalette = textPalettes[colorPreset % textPalettes.size]
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF0E1726),
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "الإعدادات (البلاي ليست، الشعار، الوقت، التغيير)",
+                    color = activeDialogPalette.primary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        val pasted = clipboard.getText()?.text ?: ""
+                        if (pasted.isNotBlank()) {
+                            val parsed = SubscriptionManager(context).parsePastedText(pasted, subName)
+                            selectedType = parsed.type
+                            subName = parsed.name
+                            serverUrl = parsed.serverUrl
+                            username = parsed.username
+                            password = parsed.password
+                            macAddr = parsed.macAddress
+                            Toast.makeText(context, "تم اللصق (${parsed.type})", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = activeDialogPalette.accent)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ContentPaste,
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("لصق", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+        },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = "1. البلاي ليست (M3U / Xtream)",
+                    color = activeDialogPalette.accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Xtream", "M3U", "Stalker", "QR Code").forEach { type ->
+                        val isSelected = selectedType == type
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { selectedType = type },
+                            label = {
+                                Text(
+                                    text = type,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSelected) Color.Black else activeDialogPalette.primary
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = activeDialogPalette.accent,
+                                containerColor = Color(0xFF1A2639)
+                            )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                if (selectedType == "QR Code") {
+                    val qrBitmap = remember(serverUrl) {
+                        generateQrBitmap(serverUrl.ifBlank { "https://alin4k.app/activate" })
+                    }
+                    if (qrBitmap != null) {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Image(
+                                bitmap = qrBitmap.asImageBitmap(),
+                                contentDescription = "QR Code",
+                                modifier = Modifier.size(130.dp)
+                            )
+                        }
+                    }
+                } else {
+                    ClearInputField(
+                        value = subName,
+                        onValueChange = { subName = it },
+                        label = "اسم البلاي ليست / الاشتراك",
+                        palette = activeDialogPalette
+                    )
+                    ClearInputField(
+                        value = serverUrl,
+                        onValueChange = { serverUrl = it },
+                        label = if (selectedType == "M3U") "رابط M3U (URL)" else "رابط السيرفر (URL)",
+                        palette = activeDialogPalette
+                    )
+                    if (selectedType == "Xtream") {
+                        ClearInputField(
+                            value = username,
+                            onValueChange = { username = it },
+                            label = "اسم المستخدم (Username)",
+                            palette = activeDialogPalette
+                        )
+                        ClearInputField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = "كلمة المرور (Password)",
+                            palette = activeDialogPalette
+                        )
+                    } else if (selectedType == "Stalker") {
+                        ClearInputField(
+                            value = macAddr,
+                            onValueChange = { macAddr = it },
+                            label = "عنوان MAC (00:1A:79:...)",
+                            palette = activeDialogPalette
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = "2. الشعار",
+                    color = activeDialogPalette.accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                ClearInputField(
+                    value = brandTitle,
+                    onValueChange = { brandTitle = it },
+                    label = "نص الشعار (مثال: ALIN4K)",
+                    palette = activeDialogPalette
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = "3. الوقت والتاريخ",
+                    color = activeDialogPalette.accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    FilterChip(
+                        selected = use24Hour,
+                        onClick = { use24Hour = true },
+                        label = {
+                            Text(
+                                "24 ساعة",
+                                fontSize = 11.sp,
+                                color = if (use24Hour) Color.Black else activeDialogPalette.primary
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = activeDialogPalette.accent,
+                            containerColor = Color(0xFF1A2639)
+                        )
+                    )
+                    FilterChip(
+                        selected = !use24Hour,
+                        onClick = { use24Hour = false },
+                        label = {
+                            Text(
+                                "12 ساعة",
+                                fontSize = 11.sp,
+                                color = if (!use24Hour) Color.Black else activeDialogPalette.primary
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = activeDialogPalette.accent,
+                            containerColor = Color(0xFF1A2639)
+                        )
+                    )
+                    FilterChip(
+                        selected = showClock,
+                        onClick = { showClock = !showClock },
+                        label = {
+                            Text(
+                                "الساعة",
+                                fontSize = 11.sp,
+                                color = if (showClock) Color.Black else activeDialogPalette.primary
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = activeDialogPalette.accent,
+                            containerColor = Color(0xFF1A2639)
+                        )
+                    )
+                    FilterChip(
+                        selected = showDate,
+                        onClick = { showDate = !showDate },
+                        label = {
+                            Text(
+                                "التاريخ",
+                                fontSize = 11.sp,
+                                color = if (showDate) Color.Black else activeDialogPalette.primary
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = activeDialogPalette.accent,
+                            containerColor = Color(0xFF1A2639)
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = "4. التغيير (الثيم، ألوان الكتابة، والصفوف)",
+                    color = activeDialogPalette.accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    listOf("Émeraude", "Cinéma", "Royal", "Carbone").forEachIndexed { idx, name ->
+                        val sel = themeChoice == idx
+                        FilterChip(
+                            selected = sel,
+                            onClick = { themeChoice = idx },
+                            label = {
+                                Text(
+                                    name,
+                                    fontSize = 11.sp,
+                                    color = if (sel) Color.Black else activeDialogPalette.primary
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = activeDialogPalette.accent,
+                                containerColor = Color(0xFF1A2639)
+                            )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "لون الكتابة (واضح عند الكتابة في M3U وXtream):",
+                    color = activeDialogPalette.secondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    textPalettes.forEachIndexed { idx, p ->
+                        val sel = colorPreset == idx
+                        FilterChip(
+                            selected = sel,
+                            onClick = { colorPreset = idx },
+                            label = {
+                                Text(
+                                    p.name,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (sel) Color.Black else p.accent
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = p.accent,
+                                containerColor = Color(0xFF1A2639)
+                            )
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 6.dp)
+                ) {
+                    FilterChip(
+                        selected = showFilmsRow,
+                        onClick = { showFilmsRow = !showFilmsRow },
+                        label = {
+                            Text(
+                                "صف الأفلام",
+                                fontSize = 11.sp,
+                                color = if (showFilmsRow) Color.Black else activeDialogPalette.primary
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = activeDialogPalette.accent,
+                            containerColor = Color(0xFF1A2639)
+                        )
+                    )
+                    FilterChip(
+                        selected = showSeriesRow,
+                        onClick = { showSeriesRow = !showSeriesRow },
+                        label = {
+                            Text(
+                                "صف المسلسلات",
+                                fontSize = 11.sp,
+                                color = if (showSeriesRow) Color.Black else activeDialogPalette.primary
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = activeDialogPalette.accent,
+                            containerColor = Color(0xFF1A2639)
+                        )
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val savedPrefs = AppUiPrefs(
+                        brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                        use24HourFormat = use24Hour,
+                        showClock = showClock,
+                        showDate = showDate,
+                        showFilmsRow = showFilmsRow,
+                        showSeriesRow = showSeriesRow,
+                        textColorPreset = colorPreset
+                    )
+                    onSaveSubAndPrefs(
+                        SubscriptionProfile(
+                            name = subName.ifBlank { "ALIN4K" },
+                            type = if (selectedType == "QR Code") "M3U" else selectedType,
+                            serverUrl = serverUrl,
+                            username = username,
+                            password = password,
+                            macAddress = macAddr
+                        ),
+                        savedPrefs,
+                        themeChoice
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = activeDialogPalette.accent)
+            ) {
+                Text("حفظ", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إغلاق", color = activeDialogPalette.primary)
+            }
+        }
+    )
+}
+
+fun generateQrBitmap(content: String): Bitmap? {
+    return try {
+        val writer = QRCodeWriter()
+        val bitMatrix = writer.encode(content, BarcodeFormat.QR_CODE, 400, 400)
+        val bmp = Bitmap.createBitmap(400, 400, Bitmap.Config.RGB_565)
+        for (x in 0 until 400) {
+            for (y in 0 until 400) {
+                bmp.setPixel(x, y, if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+            }
+        }
+        bmp
+    } catch (e: Exception) {
+        null
+    }
+}
+```[cite: 6]
+
+انسخ هذا الكود وضعه في `app/src/main/java/com/alin4k/iptv/MainActivity.kt` ثم اضغط **Commit changes**.
