@@ -1192,7 +1192,6 @@ private fun SettingsDialog(
                         password = ""
                     }
                 }
-                selectedSection = "PLAYLIST"
                 testMessage = null
                 Toast.makeText(context, "تمت قراءة QR. راجع البيانات ثم احفظ الاشتراك.", Toast.LENGTH_LONG).show()
             }.onFailure {
