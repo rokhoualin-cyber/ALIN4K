@@ -781,6 +781,7 @@ private fun ClearInputField(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsDialog(
     currentSub: SubscriptionProfile?,
