@@ -63,6 +63,7 @@ fun IslamicSection(onBack: () -> Unit) {
     var surahs by remember { mutableStateOf<List<IslamicSurah>>(emptyList()) }
     var ayahs by remember { mutableStateOf<List<IslamicAyah>>(emptyList()) }
     var currentSurah by remember { mutableStateOf<IslamicSurah?>(null) }
+    var showQuranFolder by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -115,7 +116,7 @@ fun IslamicSection(onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { fetchTimes(); fetchSurahs() }
     DisposableEffect(Unit) { onDispose { player?.release(); player = null } }
-    BackHandler { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else onBack() }
+    BackHandler { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else onBack() }
 
     val deepGreen = Color(0xFF062B27)
     val emerald = Color(0xFF0B473B)
@@ -133,7 +134,7 @@ fun IslamicSection(onBack: () -> Unit) {
         ) {
             ArabesquePattern(Modifier.fillMaxSize(), softGold.copy(alpha = 0.42f))
             Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else onBack() }, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else onBack() }, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Default.ArrowBack, "رجوع", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
@@ -252,32 +253,57 @@ fun IslamicSection(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(25.dp)) {
-                Text("۞", color = softGold, fontSize = 21.sp)
-                Spacer(Modifier.width(7.dp))
-                Text("القرآن الكريم", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text(surahs.size.toString() + " سورة", color = softGold, fontSize = 12.sp)
-            }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(surahs) { s ->
+            if (!showQuranFolder) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().weight(1f).clickable { showQuranFolder = true },
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF10372F)),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, softGold.copy(alpha = 0.55f))
+                ) {
                     Row(
-                        Modifier.fillMaxWidth()
-                            .background(Color(0xFF10372F), RoundedCornerShape(12.dp))
-                            .border(1.dp, softGold.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                            .clickable { openSurah(s) }
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(26.dp).background(Color(0xFF1B5544), RoundedCornerShape(8.dp)),
+                            Modifier.size(46.dp).background(Color(0xFF1B5544), RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
-                        ) { Text(s.number.toString(), color = softGold, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-                        Spacer(Modifier.width(11.dp))
-                        Text(s.name, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text(s.english, color = Color(0xFFC9C6B9), fontSize = 9.sp)
-                        Spacer(Modifier.width(5.dp))
-                        Text("‹", color = softGold, fontSize = 18.sp)
+                        ) {
+                            Icon(Icons.Default.Book, contentDescription = "القرآن الكريم", tint = softGold, modifier = Modifier.size(25.dp))
+                        }
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("القرآن الكريم", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("المصحف الشريف • " + surahs.size + " سورة", color = softGold, fontSize = 11.sp)
+                        }
+                        Text("‹", color = softGold, fontSize = 24.sp)
+                    }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(28.dp)) {
+                    Text("القرآن الكريم", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text(surahs.size.toString() + " سورة", color = softGold, fontSize = 11.sp)
+                }
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(surahs) { s ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(Color(0xFF10372F), RoundedCornerShape(12.dp))
+                                .border(1.dp, softGold.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                                .clickable { openSurah(s) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(26.dp).background(Color(0xFF1B5544), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) { Text(s.number.toString(), color = softGold, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                            Spacer(Modifier.width(11.dp))
+                            Text(s.name, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text(s.english, color = Color(0xFFC9C6B9), fontSize = 9.sp)
+                            Spacer(Modifier.width(5.dp))
+                            Text("‹", color = softGold, fontSize = 18.sp)
+                        }
                     }
                 }
             }
