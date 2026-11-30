@@ -11,8 +11,8 @@ android {
         applicationId = "com.alin4k.iptv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.0-update-3"
+        versionCode = 4
+        versionName = "1.0-update-4"
     }
 
     buildTypes {
