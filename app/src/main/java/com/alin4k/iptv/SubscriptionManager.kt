@@ -22,7 +22,8 @@ data class MediaItem(
     val title: String,
     val streamUrl: String,
     val iconUrl: String,
-    val category: String
+    val category: String,
+    val groupName: String = ""
 )
 
 data class ContentLoadResult(
@@ -211,6 +212,18 @@ class SubscriptionManager(context: Context) {
     }
 
     private fun fetchXtreamList(profile: SubscriptionProfile, action: String, category: String): List<MediaItem> {
+        val categoryAction = if (category == "LIVE") "get_live_categories" else "get_vod_categories"
+        val categoryNames = runCatching {
+            val categories = JSONArray(readResponse(apiUrl(profile, categoryAction)))
+            buildMap<String, String> {
+                for (i in 0 until categories.length()) {
+                    val entry = categories.optJSONObject(i) ?: continue
+                    val id = entry.optString("category_id")
+                    val name = entry.optString("category_name")
+                    if (id.isNotBlank() && name.isNotBlank()) put(id, name)
+                }
+            }
+        }.getOrDefault(emptyMap())
         val body = readResponse(apiUrl(profile, action))
         val array = JSONArray(body)
         val result = ArrayList<MediaItem>(minOf(array.length(), 1000))
@@ -238,7 +251,8 @@ class SubscriptionManager(context: Context) {
                     title = name,
                     streamUrl = streamUrl,
                     iconUrl = item.optString("stream_icon").ifBlank { item.optString("cover") },
-                    category = detectedCategory
+                    category = detectedCategory,
+                    groupName = categoryNames[item.optString("category_id")].orEmpty()
                 )
             )
         }
@@ -287,7 +301,8 @@ class SubscriptionManager(context: Context) {
                             iconUrl = episode.optJSONObject("info")?.optString("movie_image")
                                 ?.takeIf { it.isNotBlank() }
                                 ?: series.optString("cover"),
-                            category = "SERIES"
+                            category = "SERIES",
+                            groupName = seriesName
                         )
                     )
                 }
@@ -345,7 +360,8 @@ class SubscriptionManager(context: Context) {
                             title = title.ifBlank { "قناة ${result.size + 1}" },
                             streamUrl = line,
                             iconUrl = logo,
-                            category = category
+                            category = category,
+                            groupName = group.ifBlank { category }
                         )
                     )
                     pendingEntry = false
