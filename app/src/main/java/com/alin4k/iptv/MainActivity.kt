@@ -481,6 +481,7 @@ fun HomeScreen(
                         titleColor = palette.primary,
                         itemTextColor = palette.secondary,
                         accentColor = palette.accent,
+                        showImages = false,
                         onItemClick = { playingItem = it }
                     )
 
@@ -598,6 +599,7 @@ fun CircularMediaRow(
     itemTextColor: Color = Color.White,
     accentColor: Color = Color(0xFF00E5FF),
     highlightBorder: Boolean = false,
+    showImages: Boolean = true,
     onTitleClick: (() -> Unit)? = null,
     onRowFocused: ((Boolean) -> Unit)? = null,
     onItemClick: (MediaItem) -> Unit
@@ -668,16 +670,34 @@ fun CircularMediaRow(
                             .width(56.dp)
                             .clickable { onItemClick(item) }
                     ) {
-                        AsyncImage(
-                            model = item.iconUrl,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Color.DarkGray)
-                                .border(1.5.dp, ringColor, CircleShape)
-                        )
+                        if (showImages) {
+                            AsyncImage(
+                                model = item.iconUrl,
+                                contentDescription = item.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.DarkGray)
+                                    .border(1.5.dp, ringColor, CircleShape)
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.10f))
+                                    .border(1.5.dp, ringColor, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    tint = ringColor,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
                         Text(
                             text = item.title,
                             color = itemTextColor,
