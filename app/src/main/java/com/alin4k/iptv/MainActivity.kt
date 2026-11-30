@@ -242,6 +242,7 @@ fun HomeScreen(
     onUpdateUiPrefs: (AppUiPrefs) -> Unit
 ) {
     val context = LocalContext.current
+    val compactHome = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
     val palette = textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)]
 
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
@@ -534,7 +535,7 @@ fun HomeScreen(
                     if (uiPrefs.showFilmsRow && (displayedFilmsItems.isNotEmpty() || subscription != null)) {
                         CircularMediaRow(
                             title = "À LA UNE",
-                            items = displayedFilmsItems,
+                            items = displayedFilmsItems.take(2),
                             titleColor = Color.White,
                             itemTextColor = Color(0xFFEAF2FF),
                             accentColor = Color(0xFFFFC94A),
@@ -558,7 +559,7 @@ fun HomeScreen(
 
                 Column(
                     modifier = Modifier
-                        .width(226.dp)
+                         .width(if (compactHome) 146.dp else 226.dp)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.End
@@ -568,7 +569,7 @@ fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(55.dp)
+                                .height(if (compactHome) 43.dp else 55.dp)
                                 .onFocusChanged { focused = it.isFocused }
                                 .clip(RoundedCornerShape(15.dp))
                                 .background(
@@ -594,20 +595,20 @@ fun HomeScreen(
                                         selectedMenu = label
                                     }
                                 }
-                                .padding(horizontal = 13.dp),
+                                .padding(horizontal = if (compactHome) 8.dp else 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = label,
                                 tint = Color.White,
-                                modifier = Modifier.size(25.dp)
+                                modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
                             )
-                            Spacer(Modifier.width(13.dp))
+                            Spacer(Modifier.width(if (compactHome) 7.dp else 13.dp))
                             Text(
                                 text = label,
                                 color = Color.White,
-                                fontSize = 14.sp,
+                                fontSize = if (compactHome) 11.sp else 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
@@ -615,10 +616,10 @@ fun HomeScreen(
                                 imageVector = Icons.Default.ChevronRight,
                                 contentDescription = null,
                                 tint = tint,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(if (compactHome) 5.dp else 8.dp))
                     }
                 }
             }
@@ -716,6 +717,9 @@ fun CircularMediaRow(
     onRowFocused: ((Boolean) -> Unit)? = null,
     onItemClick: (MediaItem) -> Unit
 ) {
+    val compactPosters = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+    val posterWidth = if (compactPosters) 58.dp else 82.dp
+    val posterHeight = if (compactPosters) 82.dp else 116.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -738,16 +742,16 @@ fun CircularMediaRow(
                     }
                 )
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compactPosters) 7.dp else 10.dp)) {
             if (items.isEmpty()) {
                 items(6) { idx ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(88.dp)
+                        modifier = Modifier.width(if (compactPosters) 64.dp else 88.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(82.dp, 116.dp)
+                                .size(posterWidth, posterHeight)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(Color.White.copy(alpha = 0.1f))
                                 .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(9.dp)),
@@ -780,7 +784,7 @@ fun CircularMediaRow(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(88.dp)
+                            .width(if (compactPosters) 64.dp else 88.dp)
                             .clickable { onItemClick(item) }
                     ) {
                         if (showImages) {
