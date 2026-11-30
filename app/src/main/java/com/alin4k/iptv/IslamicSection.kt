@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -112,7 +111,7 @@ fun IslamicSection(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF06152D), Color(0xFF020711)))).padding(22.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else onBack() }) { Icon(Icons.Default.ArrowBack, "رجوع", tint = Color.White) }
-            Icon(Icons.Default.Mosque, null, tint = gold, modifier = Modifier.size(30.dp))
+            Icon(Icons.Default.Book, null, tint = gold, modifier = Modifier.size(30.dp))
             Spacer(Modifier.width(10.dp))
             Text("الفضاء الإسلامي", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
