@@ -26,6 +26,13 @@ data class MediaItem(
     val category: String
 )
 
+data class ContentLoadResult(
+    val live: List<MediaItem>,
+    val films: List<MediaItem>,
+    val series: List<MediaItem>,
+    val warnings: List<String> = emptyList()
+)
+
 class SubscriptionManager(context: Context) {
     private val prefs = context.getSharedPreferences("alin4k_prefs", Context.MODE_PRIVATE)
 
@@ -74,6 +81,8 @@ class SubscriptionManager(context: Context) {
                 append("://")
                 append(uri.host ?: "")
                 if (uri.port != -1) append(":").append(uri.port)
+                val basePath = uri.path.orEmpty().substringBeforeLast('/', "").trimEnd('/')
+                if (basePath.isNotEmpty()) append(basePath)
             }
             return SubscriptionProfile(
                 name = "$label Xtream",
@@ -97,7 +106,7 @@ class SubscriptionManager(context: Context) {
         return SubscriptionProfile(name = "$label M3U", type = "M3U", serverUrl = text)
     }
 
-    suspend fun fetchContent(profile: SubscriptionProfile): Triple<List<MediaItem>, List<MediaItem>, List<MediaItem>> =
+    suspend fun fetchContent(profile: SubscriptionProfile): ContentLoadResult =
         withContext(Dispatchers.IO) {
             require(profile.serverUrl.isNotBlank()) { "عنوان الخادم فارغ" }
             when (profile.type) {
@@ -105,17 +114,36 @@ class SubscriptionManager(context: Context) {
                     require(profile.username.isNotBlank() && profile.password.isNotBlank()) {
                         "أدخل اسم المستخدم وكلمة المرور"
                     }
-                    val live = fetchXtreamList(profile, "get_live_streams", "LIVE")
-                    val vod = fetchXtreamList(profile, "get_vod_streams", "FILMS")
-                    val series = fetchXtreamSeriesEpisodes(profile)
-                    Triple(live, vod, series)
+                    val warnings = mutableListOf<String>()
+                    val liveResult = runCatching {
+                        fetchXtreamList(profile, "get_live_streams", "LIVE")
+                    }
+                    val filmsResult = runCatching {
+                        fetchXtreamList(profile, "get_vod_streams", "FILMS")
+                    }
+                    val seriesResult = runCatching {
+                        fetchXtreamSeriesEpisodes(profile)
+                    }
+                    liveResult.exceptionOrNull()?.let { warnings.add("القنوات: " + (it.message ?: "فشل التحميل")) }
+                    filmsResult.exceptionOrNull()?.let { warnings.add("الأفلام: " + (it.message ?: "فشل التحميل")) }
+                    seriesResult.exceptionOrNull()?.let { warnings.add("المسلسلات: " + (it.message ?: "فشل التحميل")) }
+
+                    if (liveResult.isFailure && filmsResult.isFailure && seriesResult.isFailure) {
+                        throw IllegalStateException(warnings.joinToString("\n"))
+                    }
+                    ContentLoadResult(
+                        live = liveResult.getOrDefault(emptyList()),
+                        films = filmsResult.getOrDefault(emptyList()),
+                        series = seriesResult.getOrDefault(emptyList()),
+                        warnings = warnings
+                    )
                 }
                 "M3U" -> {
                     val all = fetchM3UList(profile.serverUrl)
-                    Triple(
-                        all.filter { it.category == "LIVE" || it.category == "SPORT" || it.category == "KIDS" },
-                        all.filter { it.category == "FILMS" },
-                        all.filter { it.category == "SERIES" }
+                    ContentLoadResult(
+                        live = all.filter { it.category == "LIVE" || it.category == "SPORT" || it.category == "KIDS" },
+                        films = all.filter { it.category == "FILMS" },
+                        series = all.filter { it.category == "SERIES" }
                     )
                 }
                 "Stalker" -> throw IllegalArgumentException(
@@ -258,6 +286,10 @@ class SubscriptionManager(context: Context) {
     }
 
     private fun fetchM3UList(m3uUrl: String): List<MediaItem> {
+        val parsedUrl = Uri.parse(m3uUrl)
+        require(parsedUrl.scheme in setOf("http", "https") && !parsedUrl.host.isNullOrBlank()) {
+            "رابط M3U غير صالح. استعمل رابط HTTP أو HTTPS كامل."
+        }
         val text = readResponse(m3uUrl).removePrefix("\uFEFF")
         val lines = text.lineSequence()
         val result = mutableListOf<MediaItem>()
@@ -307,8 +339,13 @@ class SubscriptionManager(context: Context) {
     }
 
     private fun isPlayableUrl(value: String): Boolean {
-        val scheme = runCatching { Uri.parse(value).scheme?.lowercase() }.getOrNull()
-        return scheme in setOf("http", "https", "rtsp", "rtmp", "udp")
+        val parsed = runCatching { Uri.parse(value) }.getOrNull() ?: return false
+        val scheme = parsed.scheme?.lowercase()
+        return when (scheme) {
+            "http", "https" -> !parsed.host.isNullOrBlank()
+            "rtsp", "rtmp", "udp" -> parsed.host?.isNotBlank() == true || parsed.encodedAuthority.isNotBlank()
+            else -> false
+        }
     }
 
     private fun detectM3uCategory(group: String, title: String): String {
