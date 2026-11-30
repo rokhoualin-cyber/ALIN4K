@@ -435,88 +435,17 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.Center,
+                        .fillMaxHeight()
+                        .padding(top = 12.dp),
+                    verticalArrangement = Arrangement.Top,
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .background(Color(0xFFFFC94A).copy(alpha = 0.12f), RoundedCornerShape(18.dp))
-                                .border(2.dp, Color(0xFFFFC94A), RoundedCornerShape(18.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = Color(0xFFFFC94A),
-                                modifier = Modifier.size(48.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            BrandLogo(
-                                brandTitle = uiPrefs.brandTitle,
-                                accentColor = Color(0xFFFFC94A),
-                                primaryColor = Color.White,
-                                fontSizeSp = 43,
-                                iconSizeDp = 0
-                            )
-                            Text(
-                                text = "IPTV Premium",
-                                color = Color(0xFFFFD76A),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(38.dp))
-                    Text(
-                        text = "Bienvenue sur",
-                        color = Color.White,
-                        fontSize = 31.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = uiPrefs.brandTitle,
-                        color = Color(0xFFFFC94A),
-                        fontSize = 39.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Votre IPTV en toute simplicité",
-                        color = Color(0xFFE4EEFF),
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-
-                    Spacer(Modifier.height(34.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
-                            .border(1.dp, Color(0xFF3B8DDF).copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            text = subscription?.let { "${it.name} • ${it.type}" } ?: "Aucun abonnement",
-                            color = Color(0xFFB9D9FF),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    Text(
-                        text = "4K  ULTRA HD",
-                        color = Color(0xFFFFD15A),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.5.sp
+                    BrandLogo(
+                        brandTitle = uiPrefs.brandTitle,
+                        accentColor = Color(0xFFFFC94A),
+                        primaryColor = Color.White,
+                        fontSizeSp = 22,
+                        iconSizeDp = 0
                     )
                 }
 
