@@ -492,7 +492,7 @@ fun HomeScreen(
                                     if (label == "RÉGLAGES") {
                                         showSettings = true
                                     } else if (label == "FILMS") {
-                                        filmsWithSeriesActive = true
+                                        filmsWithSeriesActive = false
                                         selectedMenu = label
                                     } else {
                                         selectedMenu = label
@@ -736,14 +736,18 @@ private fun CategoryOverlay(
     onDismiss: () -> Unit
 ) {
     var selectedGroup by remember(title) { mutableStateOf("Tous") }
+    var searchQuery by remember(title) { mutableStateOf("") }
     val groups = remember(items) {
         listOf("Tous") + items.map { it.groupName.trim().ifBlank { "Autres" } }
             .distinct().sortedBy { it.lowercase(Locale.ROOT) }
     }
-    val visibleItems = remember(items, selectedGroup) {
+    val visibleItems = remember(items, selectedGroup, searchQuery) {
         val selected = if (selectedGroup == "Tous") items else
             items.filter { it.groupName.trim().ifBlank { "Autres" } == selectedGroup }
-        selected.sortedBy { it.title.trim().lowercase(Locale.ROOT) }
+        selected.filter { item ->
+            searchQuery.isBlank() || item.title.contains(searchQuery.trim(), ignoreCase = true) ||
+                item.groupName.contains(searchQuery.trim(), ignoreCase = true)
+        }.sortedBy { it.title.trim().lowercase(Locale.ROOT) }
     }
     Box(
         modifier = Modifier
@@ -762,7 +766,25 @@ private fun CategoryOverlay(
                     Icon(Icons.Default.Close, contentDescription = "Fermer", tint = palette.primary)
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text(if (title == "LIVE TV") "Rechercher une chaîne..." else "Rechercher un film...", color = palette.secondary.copy(alpha = 0.65f)) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = palette.accent) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = palette.primary,
+                    unfocusedTextColor = palette.primary,
+                    focusedContainerColor = Color.White.copy(alpha = 0.06f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.06f),
+                    focusedBorderColor = palette.accent,
+                    unfocusedBorderColor = palette.secondary.copy(alpha = 0.25f),
+                    cursorColor = palette.accent
+                )
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             if (items.isEmpty() && isLoading) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), color = palette.accent, strokeWidth = 2.dp)
@@ -802,25 +824,65 @@ private fun CategoryOverlay(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        if (visibleItems.isEmpty()) {
+                            item {
+                                Text(
+                                    if (searchQuery.isBlank()) "Aucun contenu dans cette catégorie" else "Aucun résultat pour cette recherche",
+                                    color = palette.secondary,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.padding(18.dp)
+                                )
+                            }
+                        }
                         items(visibleItems, key = { it.id }) { item ->
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
                                     .border(1.dp, palette.accent.copy(alpha = 0.18f), RoundedCornerShape(12.dp))
                                     .clickable { onSelect(item) }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 12.dp, vertical = if (title == "FILMS") 8.dp else 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(Modifier.size(36.dp).background(palette.accent.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Lire", tint = palette.accent, modifier = Modifier.size(21.dp))
+                                if (title == "FILMS") {
+                                    AsyncImage(
+                                        model = item.iconUrl,
+                                        contentDescription = item.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(width = 54.dp, height = 76.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFF17243A))
+                                    )
+                                } else {
+                                    Box(Modifier.size(42.dp).background(palette.accent.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) {
+                                        if (!item.iconUrl.isNullOrBlank()) {
+                                            AsyncImage(
+                                                model = item.iconUrl,
+                                                contentDescription = item.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize().clip(CircleShape)
+                                            )
+                                        } else {
+                                            Icon(Icons.Default.LiveTv, contentDescription = "Chaîne", tint = palette.accent, modifier = Modifier.size(22.dp))
+                                        }
+                                    }
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(item.title, color = palette.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(item.groupName.ifBlank { item.category }, color = palette.secondary.copy(alpha = 0.72f), fontSize = 10.sp,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(item.groupName.ifBlank { item.category }, color = palette.secondary.copy(alpha = 0.72f), fontSize = 10.sp)
                                 }
-                                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = palette.secondary.copy(alpha = 0.65f))
+                                if (title == "LIVE TV") {
+                                    Text(
+                                        text = String.format(Locale.ROOT, "%02d", visibleItems.indexOf(item) + 1),
+                                        color = palette.accent.copy(alpha = 0.8f),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                } else {
+                                    Icon(Icons.Default.PlayCircle, contentDescription = "Lire le film", tint = palette.accent, modifier = Modifier.size(24.dp))
+                                }
                             }
                         }
                     }
