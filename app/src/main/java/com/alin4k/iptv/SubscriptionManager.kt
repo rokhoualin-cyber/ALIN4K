@@ -342,12 +342,12 @@ class SubscriptionManager(context: Context) {
                     val comma = line.indexOf(',')
                     val attributes = if (comma >= 0) line.substring(0, comma) else line
                     title = if (comma >= 0) line.substring(comma + 1).trim() else ""
-                    val tvgName = Regex("tvg-name=\\"([^\\"]*)\\"", RegexOption.IGNORE_CASE)
+                    val tvgName = Regex("""tvg-name="([^"]*)"""", RegexOption.IGNORE_CASE)
                         .find(attributes)?.groupValues?.get(1).orEmpty()
                     if (title.isBlank()) title = tvgName.ifBlank { "قناة ${result.size + 1}" }
-                    logo = Regex("tvg-logo=\\"([^\\"]*)\\"", RegexOption.IGNORE_CASE)
+                    logo = Regex("""tvg-logo="([^"]*)"""", RegexOption.IGNORE_CASE)
                         .find(attributes)?.groupValues?.get(1).orEmpty()
-                    group = Regex("group-title=\\"([^\\"]*)\\"", RegexOption.IGNORE_CASE)
+                    group = Regex("""group-title="([^"]*)"""", RegexOption.IGNORE_CASE)
                         .find(attributes)?.groupValues?.get(1).orEmpty()
                     streamHeaders = linkedMapOf()
                 }
