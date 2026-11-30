@@ -54,8 +54,8 @@ private data class IslamicAyah(val number: Int, val text: String, val audio: Str
 
 @Composable
 fun IslamicSection(onBack: () -> Unit) {
-    val gold = Color(0xFFFFC94A)
-    val card = Color(0xFF102744)
+    val gold = Color(0xFFE8C878)
+    val card = Color(0xFF0B382F)
     val scope = rememberCoroutineScope()
     var city by remember { mutableStateOf("El Khroub") }
     var country by remember { mutableStateOf("Algeria") }
@@ -122,15 +122,15 @@ fun IslamicSection(onBack: () -> Unit) {
 
     val deepGreen = Color(0xFF062B27)
     val emerald = Color(0xFF0B473B)
-    val panel = Color(0xFF103C34)
-    val softGold = Color(0xFFE7C477)
+    val panel = Color(0xFF0B4035)
+    val softGold = Color(0xFFE8C878)
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF061B19), Color(0xFF081512), Color(0xFF030A09))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF063A30), Color(0xFF05271F), Color(0xFF031711))))
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Box(
-            .fillMaxWidth().height(54.dp)
+            Modifier.fillMaxWidth().height(54.dp)
                 .background(Brush.horizontalGradient(listOf(Color(0xFF0B4036), Color(0xFF092A27))), RoundedCornerShape(14.dp))
                 .border(1.dp, softGold.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
         ) {
@@ -141,8 +141,8 @@ fun IslamicSection(onBack: () -> Unit) {
                 }
                 Spacer(Modifier.width(8.dp))
                 Column {
-                    Text("الفضاء الإسلامي", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("نورٌ وطمأنينة", color = softGold, fontSize = 10.sp)
+                    Text("الإسلاميات", color = softGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("نورٌ وطمأنينة", color = Color.White.copy(alpha = 0.88f), fontSize = 10.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 if (loading) CircularProgressIndicator(Modifier.size(15.dp), color = softGold, strokeWidth = 2.dp)
@@ -150,7 +150,30 @@ fun IslamicSection(onBack: () -> Unit) {
                 Text("۞", color = softGold, fontSize = 18.sp)
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(5.dp))
+        if (currentSurah == null && !showQuranFolder && !showAdhkar) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0A4939)),
+                shape = RoundedCornerShape(15.dp),
+                border = BorderStroke(1.dp, softGold.copy(alpha = 0.72f))
+            ) {
+                Box(Modifier.fillMaxWidth().height(66.dp)) {
+                    ArabesquePattern(Modifier.fillMaxSize(), softGold.copy(alpha = 0.18f))
+                    Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("☾", color = softGold, fontSize = 28.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", color = softGold, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text("سكينة القلب ونور الإيمان", color = Color.White.copy(alpha = 0.9f), fontSize = 10.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text("۞", color = softGold, fontSize = 25.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+        }
 
         if (currentSurah == null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -206,7 +229,7 @@ fun IslamicSection(onBack: () -> Unit) {
                             line.forEach { (name, time) ->
                                 Column(
                                     Modifier.weight(1f)
-                                        .background(Brush.verticalGradient(listOf(Color(0xFF1A5949), Color(0xFF0D342D))), RoundedCornerShape(12.dp))
+                                        .background(Brush.verticalGradient(listOf(Color(0xFF17634C), Color(0xFF0A382C))), RoundedCornerShape(12.dp))
                                         .border(1.dp, softGold.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
                                         .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
@@ -226,13 +249,13 @@ fun IslamicSection(onBack: () -> Unit) {
             Spacer(Modifier.height(6.dp))
 
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF173F34)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF104637)),
                 shape = RoundedCornerShape(17.dp),
                 border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(34.dp).background(Color(0xFF285B48), RoundedCornerShape(11.dp)),
+                        Modifier.size(34.dp).background(Color(0xFF246B51), RoundedCornerShape(11.dp)),
                         contentAlignment = Alignment.Center
                     ) { Text("۩", color = softGold, fontSize = 20.sp) }
                     Spacer(Modifier.width(11.dp))
@@ -259,12 +282,12 @@ fun IslamicSection(onBack: () -> Unit) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Card(
                         modifier = Modifier.fillMaxWidth().weight(1f).clickable { showQuranFolder = true },
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF10372F)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B4035)),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
                     ) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(32.dp).background(Color(0xFF1B5544), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).background(Color(0xFF1B674F), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.Book, contentDescription = "القرآن الكريم", tint = softGold, modifier = Modifier.size(18.dp))
                             }
                             Spacer(Modifier.width(10.dp))
