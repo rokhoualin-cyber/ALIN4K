@@ -976,6 +976,7 @@ private fun SettingsDialog(
     var showFilmsRow by remember { mutableStateOf(currentUiPrefs.showFilmsRow) }
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
     var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
+    var selectedSection by remember { mutableStateOf<String?>(null) }
     val activeDialogPalette = textPalettes[colorPreset]
     var clockPreview by remember { mutableStateOf("") }
     var datePreview by remember { mutableStateOf("") }
@@ -992,194 +993,307 @@ private fun SettingsDialog(
         }
     }
 
+    val navy = Color(0xFF07152B)
+    val cardBlue = Color(0xFF102744)
+    val gold = Color(0xFFFFC94A)
+    val sections = listOf(
+        Triple("PLAYLIST", "Abonnement M3U / Xtream", Icons.Default.PlaylistPlay),
+        Triple("APPARENCE", "Couleurs et thème", Icons.Default.Palette),
+        Triple("HEURE", "Horloge et date", Icons.Default.Schedule),
+        Triple("ACCUEIL", "Éléments de l'écran principal", Icons.Default.Home),
+        Triple("À PROPOS", "Informations ALIN4K", Icons.Default.Info)
+    )
+
+    fun saveSettings() {
+        val parsedUrl = runCatching { android.net.Uri.parse(serverUrl.trim()) }.getOrNull()
+        if (parsedUrl == null || parsedUrl.scheme !in setOf("http", "https") || parsedUrl.host.isNullOrBlank()) {
+            Toast.makeText(context, "أدخل رابط HTTP أو HTTPS صحيح", Toast.LENGTH_SHORT).show()
+            selectedSection = "PLAYLIST"
+            return
+        }
+        if (selectedType == "Xtream" && (username.isBlank() || password.isBlank())) {
+            Toast.makeText(context, "أدخل اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
+            selectedSection = "PLAYLIST"
+            return
+        }
+        val profile = SubscriptionProfile(
+            name = subName.trim().ifBlank { "ALIN4K" },
+            type = selectedType,
+            serverUrl = serverUrl.trim(),
+            username = username.trim(),
+            password = password
+        )
+        val prefs = AppUiPrefs(
+            brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+            use24HourFormat = use24Hour,
+            showClock = showClock,
+            showDate = showDate,
+            showFilmsRow = showFilmsRow,
+            showSeriesRow = showSeriesRow,
+            textColorPreset = colorPreset
+        )
+        onSaveSubAndPrefs(profile, prefs, themeChoice)
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF0E1726),
+        containerColor = navy,
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Paramètres ALIN4K",
-                    color = activeDialogPalette.primary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                TextButton(onClick = {
-                    val pasted = clipboard.getText()?.text.orEmpty()
-                    if (pasted.isNotBlank()) {
-                        val parsed = SubscriptionManager(context).parsePastedText(pasted, subName)
-                        selectedType = parsed.type
-                        subName = parsed.name
-                        serverUrl = parsed.serverUrl
-                        username = parsed.username
-                        password = parsed.password
-                        Toast.makeText(context, "Playlist détectée : ${parsed.type}", Toast.LENGTH_SHORT).show()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (selectedSection != null) {
+                        IconButton(onClick = { selectedSection = null }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Retour", tint = gold)
+                        }
                     }
-                }) {
-                    Icon(Icons.Default.ContentPaste, contentDescription = null, tint = activeDialogPalette.accent)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Coller", color = activeDialogPalette.accent)
+                    Column {
+                        Text(
+                            selectedSection ?: "Paramètres ALIN4K",
+                            color = Color.White,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            if (selectedSection == null) "Choisissez une rubrique" else "Réglages de l'application",
+                            color = Color(0xFF9CB6D2),
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+                if (selectedSection == "PLAYLIST") {
+                    TextButton(onClick = {
+                        val pasted = clipboard.getText()?.text.orEmpty()
+                        if (pasted.isNotBlank()) {
+                            val parsed = SubscriptionManager(context).parsePastedText(pasted, subName)
+                            selectedType = parsed.type
+                            subName = parsed.name
+                            serverUrl = parsed.serverUrl
+                            username = parsed.username
+                            password = parsed.password
+                            testMessage = null
+                            Toast.makeText(context, "Playlist détectée : ${parsed.type}", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Le presse-papiers est vide", Toast.LENGTH_SHORT).show()
+                        }
+                    }) {
+                        Icon(Icons.Default.ContentPaste, contentDescription = null, tint = gold)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Coller", color = gold)
+                    }
+                } else {
+                    Icon(Icons.Default.Settings, contentDescription = null, tint = gold, modifier = Modifier.size(25.dp))
                 }
             }
         },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 520.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(max = 510.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("PLAYLIST", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Xtream", "M3U").forEach { type ->
-                        FilterChip(
-                            selected = selectedType == type,
-                            onClick = { selectedType = type; testMessage = null },
-                            label = { Text(type) }
-                        )
+                if (selectedSection == null) {
+                    sections.chunked(2).forEach { rowSections ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            rowSections.forEach { (name, description, icon) ->
+                                var focused by remember(name) { mutableStateOf(false) }
+                                Column(
+                                    modifier = Modifier.weight(1f).height(132.dp)
+                                        .onFocusChanged { focused = it.isFocused }
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color(0xFF17385D), cardBlue, Color(0xFF0B1C33))
+                                            )
+                                        )
+                                        .border(
+                                            if (focused) 2.dp else 1.dp,
+                                            if (focused) gold else Color(0xFF37618B),
+                                            RoundedCornerShape(20.dp)
+                                        )
+                                        .clickable { selectedSection = name }
+                                        .padding(10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Box(
+                                        Modifier.size(48.dp).background(gold.copy(alpha = 0.14f), CircleShape)
+                                            .border(1.dp, gold.copy(alpha = 0.75f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(icon, contentDescription = name, tint = gold, modifier = Modifier.size(25.dp))
+                                    }
+                                    Spacer(Modifier.height(7.dp))
+                                    Text(name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(description, color = Color(0xFFB5C9DE), fontSize = 9.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                }
+                            }
+                            if (rowSections.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
-                }
-                ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
-                ClearInputField(
-                    serverUrl,
-                    { serverUrl = it; testMessage = null },
-                    if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
-                    activeDialogPalette
-                )
-                if (selectedType == "Xtream") {
-                    ClearInputField(username, { username = it }, "Username", activeDialogPalette)
-                    ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
-                }
-                Spacer(Modifier.height(6.dp))
-                if (testMessage != null) {
-                    Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
-                }
-                Text("APPARENCE", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
-                ClearInputField(brandTitle, { brandTitle = it }, "Nom affiché", activeDialogPalette)
-                Text("Thème", color = activeDialogPalette.secondary, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Émeraude", "Cinéma", "Royal", "Carbone").forEachIndexed { index, name ->
-                        FilterChip(
-                            selected = themeChoice == index,
-                            onClick = { themeChoice = index },
-                            label = { Text(name, fontSize = 10.sp) }
+                    Text(
+                        "Les rubriques ouvrent leurs propres commandes. Les modifications sont appliquées après Enregistrer.",
+                        color = Color(0xFF9CB6D2),
+                        fontSize = 10.sp
+                    )
+                } else when (selectedSection) {
+                    "PLAYLIST" -> {
+                        Text("TYPE DE CONNEXION", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Xtream", "M3U").forEach { type ->
+                                FilterChip(
+                                    selected = selectedType == type,
+                                    onClick = { selectedType = type; testMessage = null },
+                                    label = { Text(type) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = gold,
+                                        selectedLabelColor = Color(0xFF07152B),
+                                        labelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+                        ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
+                        ClearInputField(
+                            serverUrl, { serverUrl = it; testMessage = null },
+                            if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
+                            activeDialogPalette
                         )
+                        if (selectedType == "Xtream") {
+                            ClearInputField(username, { username = it }, "Username", activeDialogPalette)
+                            ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
+                        }
+                        if (testMessage != null) {
+                            Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
+                        }
+                        OutlinedButton(
+                            enabled = !isTesting,
+                            onClick = {
+                                val candidate = SubscriptionProfile(
+                                    name = subName.trim().ifBlank { "ALIN4K" },
+                                    type = selectedType,
+                                    serverUrl = serverUrl.trim(),
+                                    username = username.trim(),
+                                    password = password
+                                )
+                                scope.launch {
+                                    isTesting = true
+                                    testMessage = null
+                                    testMessage = runCatching { "OK — " + manager.testConnection(candidate) }
+                                        .getOrElse { "Échec — " + (it.message ?: "Connexion impossible") }
+                                    isTesting = false
+                                }
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                        ) {
+                            if (isTesting) CircularProgressIndicator(Modifier.size(16.dp), color = gold, strokeWidth = 2.dp)
+                            else Icon(Icons.Default.WifiTethering, contentDescription = null)
+                            Spacer(Modifier.width(7.dp))
+                            Text("Tester la connexion")
+                        }
                     }
-                }
-                Text("Couleur du texte", color = activeDialogPalette.secondary, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    textPalettes.forEachIndexed { index, item ->
-                        FilterChip(
-                            selected = colorPreset == index,
-                            onClick = { colorPreset = index },
-                            label = { Text(item.name, fontSize = 10.sp) }
-                        )
+                    "APPARENCE" -> {
+                        ClearInputField(brandTitle, { brandTitle = it }, "Nom affiché", activeDialogPalette)
+                        Text("THÈME DE L'APPLICATION", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Émeraude", "Cinéma", "Royal", "Carbone").forEachIndexed { index, name ->
+                                FilterChip(
+                                    selected = themeChoice == index,
+                                    onClick = { themeChoice = index },
+                                    label = { Text(name, fontSize = 10.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = gold, selectedLabelColor = navy, labelColor = Color.White)
+                                )
+                            }
+                        }
+                        Text("COULEUR DU TEXTE", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        textPalettes.forEachIndexed { index, item ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .background(cardBlue).clickable { colorPreset = index }.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(Modifier.size(22.dp).background(item.accent, CircleShape))
+                                Spacer(Modifier.width(10.dp))
+                                Text(item.name, color = Color.White, modifier = Modifier.weight(1f))
+                                RadioButton(selected = colorPreset == index, onClick = { colorPreset = index }, colors = RadioButtonDefaults.colors(selectedColor = gold, unselectedColor = Color.LightGray))
+                            }
+                        }
                     }
-                }
-                Spacer(Modifier.height(4.dp))
-                Text("HEURE ET DATE", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(activeDialogPalette.fieldBg, RoundedCornerShape(12.dp))
-                        .border(1.dp, activeDialogPalette.fieldBorder.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                        .padding(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(clockPreview, color = activeDialogPalette.primary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text(datePreview, color = activeDialogPalette.secondary, fontSize = 12.sp)
-                    Text("Fuseau horaire automatique", color = activeDialogPalette.fieldLabel, fontSize = 10.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Format 24 heures", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
-                    Switch(checked = use24Hour, onCheckedChange = { use24Hour = it })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Afficher l'heure", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
-                    Switch(checked = showClock, onCheckedChange = { showClock = it })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Afficher la date", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
-                    Switch(checked = showDate, onCheckedChange = { showDate = it })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Ligne Films", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
-                    Switch(checked = showFilmsRow, onCheckedChange = { showFilmsRow = it })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Ligne Séries", color = activeDialogPalette.primary, modifier = Modifier.weight(1f))
-                    Switch(checked = showSeriesRow, onCheckedChange = { showSeriesRow = it })
+                    "HEURE" -> {
+                        Column(
+                            Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp))
+                                .border(1.dp, gold.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(clockPreview, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                            Text(datePreview, color = Color(0xFFB5C9DE), fontSize = 13.sp)
+                            Text("Fuseau horaire automatique", color = gold, fontSize = 10.sp)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Format 24 heures", color = Color.White, modifier = Modifier.weight(1f))
+                            Switch(checked = use24Hour, onCheckedChange = { use24Hour = it })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Afficher l'heure", color = Color.White, modifier = Modifier.weight(1f))
+                            Switch(checked = showClock, onCheckedChange = { showClock = it })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Afficher la date", color = Color.White, modifier = Modifier.weight(1f))
+                            Switch(checked = showDate, onCheckedChange = { showDate = it })
+                        }
+                    }
+                    "ACCUEIL" -> {
+                        Text("ÉLÉMENTS DE L'ÉCRAN PRINCIPAL", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Afficher la rangée Films", color = Color.White, modifier = Modifier.weight(1f))
+                            Switch(checked = showFilmsRow, onCheckedChange = { showFilmsRow = it })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Afficher la rangée Séries", color = Color.White, modifier = Modifier.weight(1f))
+                            Switch(checked = showSeriesRow, onCheckedChange = { showSeriesRow = it })
+                        }
+                        Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                    }
+                    "À PROPOS" -> {
+                        val packageInfo = remember {
+                            runCatching {
+                                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                                    context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    context.packageManager.getPackageInfo(context.packageName, 0)
+                                }
+                            }.getOrNull()
+                        }
+                        Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("ALIN4K", color = gold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Lecteur IPTV pour Android TV", color = Color.White, fontSize = 13.sp)
+                            Text("Version : ${packageInfo?.versionName ?: "indisponible"}", color = Color(0xFFB5C9DE), fontSize = 12.sp)
+                            Text("Package : ${context.packageName}", color = Color(0xFFB5C9DE), fontSize = 10.sp)
+                        }
+                    }
                 }
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    enabled = !isTesting,
-                    onClick = {
-                        val candidate = SubscriptionProfile(
-                            name = subName.trim().ifBlank { "ALIN4K" },
-                            type = selectedType,
-                            serverUrl = serverUrl.trim(),
-                            username = username.trim(),
-                            password = password,
-                        )
-                        scope.launch {
-                            isTesting = true
-                            testMessage = null
-                            testMessage = runCatching { "OK — " + manager.testConnection(candidate) }
-                                .getOrElse { "Échec — " + (it.message ?: "Connexion impossible") }
-                            isTesting = false
-                        }
-                    }
-                ) {
-                    if (isTesting) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Text("Tester")
-                }
-                Button(
-                onClick = {
-                    val parsedUrl = runCatching { android.net.Uri.parse(serverUrl.trim()) }.getOrNull()
-                    if (parsedUrl == null || parsedUrl.scheme !in setOf("http", "https") || parsedUrl.host.isNullOrBlank()) {
-                        Toast.makeText(context, "أدخل رابط HTTP أو HTTPS صحيح", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    if (selectedType == "Xtream" &&
-                        (username.isBlank() || password.isBlank())
-                    ) {
-                        Toast.makeText(context, "أدخل اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    val profile = SubscriptionProfile(
-                        name = subName.trim().ifBlank { "ALIN4K" },
-                        type = selectedType,
-                        serverUrl = serverUrl.trim(),
-                        username = username.trim(),
-                        password = password,
-                    )
-                    val prefs = AppUiPrefs(
-                        brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
-                        use24HourFormat = use24Hour,
-                        showClock = showClock,
-                        showDate = showDate,
-                        showFilmsRow = showFilmsRow,
-                        showSeriesRow = showSeriesRow,
-                        textColorPreset = colorPreset
-                    )
-                    onSaveSubAndPrefs(profile, prefs, themeChoice)
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = activeDialogPalette.accent)
-                ) {
-                    Text("Enregistrer", color = Color.Black, fontWeight = FontWeight.Bold)
-                }
+            Button(
+                onClick = { if (selectedSection == null) onDismiss() else saveSettings() },
+                colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy)
+            ) {
+                Text(if (selectedSection == null) "Fermer" else "Enregistrer", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Fermer", color = activeDialogPalette.secondary)
+            if (selectedSection != null) {
+                TextButton(onClick = { selectedSection = null }) {
+                    Text("Retour", color = Color(0xFFB5C9DE))
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text("Annuler", color = Color(0xFFB5C9DE))
+                }
             }
         }
     )
