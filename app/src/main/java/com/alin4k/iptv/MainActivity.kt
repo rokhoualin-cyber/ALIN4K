@@ -402,6 +402,14 @@ fun HomeScreen(
                             if (uiPrefs.showClock && uiPrefs.showDate && timeText.isNotEmpty() && dateText.isNotEmpty()) append(" | ")
                             if (uiPrefs.showDate && dateText.isNotEmpty()) append(dateText)
                         }
+                        if (isLoadingContent) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = palette.accent,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
                         if (timeDateLabel.isNotEmpty()) {
                             Text(
                                 text = timeDateLabel,
@@ -576,6 +584,7 @@ fun HomeScreen(
                 title = selectedMenu!!,
                 items = filtered,
                 palette = palette,
+                isLoading = isLoadingContent,
                 onSelect = { playingItem = it },
                 onDismiss = { selectedMenu = null }
             )
@@ -707,6 +716,7 @@ private fun CategoryOverlay(
     title: String,
     items: List<MediaItem>,
     palette: TextPalette,
+    isLoading: Boolean,
     onSelect: (MediaItem) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -728,7 +738,17 @@ private fun CategoryOverlay(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            if (items.isEmpty()) {
+            if (items.isEmpty() && isLoading) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = palette.accent,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Chargement du contenu...", color = palette.secondary, fontSize = 14.sp)
+                }
+            } else if (items.isEmpty()) {
                 Text(
                     text = "Aucun contenu. Ajoutez votre abonnement dans Paramètres (⚙️).",
                     color = palette.secondary,
