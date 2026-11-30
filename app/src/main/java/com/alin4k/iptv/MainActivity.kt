@@ -1036,7 +1036,7 @@ private fun SettingsDialog(
                 Button(
                 onClick = {
                     val parsedUrl = runCatching { android.net.Uri.parse(serverUrl.trim()) }.getOrNull()
-                    if (parsedUrl?.scheme !in setOf("http", "https") || parsedUrl.host.isNullOrBlank()) {
+                    if (parsedUrl == null || parsedUrl.scheme !in setOf("http", "https") || parsedUrl.host.isNullOrBlank()) {
                         Toast.makeText(context, "أدخل رابط HTTP أو HTTPS صحيح", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
