@@ -171,11 +171,10 @@ class SubscriptionManager(context: Context) {
                 val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
                 val response = JSONObject(readResponse(url))
                 val userInfo = response.optJSONObject("user_info")
-                if (userInfo != null) {
-                    require(userInfo.optInt("auth", 1) != 0) { "Identifiants Xtream refusés." }
-                    val status = userInfo.optString("status").orEmpty()
-                    require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
-                }
+                    ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
+                require(userInfo.optInt("auth", 0) == 1) { "Identifiants Xtream refusés." }
+                val status = userInfo.optString("status").orEmpty()
+                require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
                 "Serveur Xtream accessible."
             }
             "Stalker" -> throw IllegalArgumentException("Stalker Portal n’est pas encore intégré.")
