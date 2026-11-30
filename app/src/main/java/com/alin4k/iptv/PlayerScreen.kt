@@ -35,10 +35,14 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
     var playerError by remember(item.streamUrl) { mutableStateOf<String?>(null) }
     var isBuffering by remember(item.streamUrl) { mutableStateOf(true) }
 
-    val exoPlayer = remember {
+    val exoPlayer = remember(item.streamUrl, item.httpHeaders) {
+        val requestHeaders = linkedMapOf(
+            "User-Agent" to "Mozilla/5.0 (Linux; Android TV) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
+        )
+        requestHeaders.putAll(item.httpHeaders)
         val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("ALIN4K/1.0 (Android TV)")
-            .setConnectTimeoutMs(20000)
+            .setDefaultRequestProperties(requestHeaders)
+            .setConnectTimeoutMs(30000)
             .setReadTimeoutMs(30000)
             .setAllowCrossProtocolRedirects(true)
         val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
