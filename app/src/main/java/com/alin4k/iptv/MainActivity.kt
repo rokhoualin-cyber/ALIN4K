@@ -418,7 +418,7 @@ fun HomeScreen(
             label = "alin4k-cinematic-wallpaper"
         ) { index ->
             AsyncImage(
-                model = natureWallpaperUrls[index],
+                model = if (compactHome) natureWallpaperUrls[index].replace("w=3840&h=960", "w=1440&h=2560") else natureWallpaperUrls[index],
                 contentDescription = "Fond naturel ALIN4K",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
