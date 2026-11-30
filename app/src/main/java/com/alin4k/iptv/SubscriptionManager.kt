@@ -14,7 +14,8 @@ data class SubscriptionProfile(
     val type: String, // "Xtream" or "M3U"
     val serverUrl: String,
     val username: String = "",
-    val password: String = ""
+    val password: String = "",
+    val expiresAt: String = ""
 )
 
 data class MediaItem(
@@ -37,34 +38,97 @@ data class ContentLoadResult(
 class SubscriptionManager(context: Context) {
     private val prefs = context.getSharedPreferences("alin4k_prefs", Context.MODE_PRIVATE)
 
+    private fun profileToJson(profile: SubscriptionProfile) = JSONObject().apply {
+        put("name", profile.name); put("type", profile.type); put("serverUrl", profile.serverUrl)
+        put("username", profile.username); put("password", profile.password); put("expiresAt", profile.expiresAt)
+    }
+
+    private fun jsonToProfile(json: JSONObject) = SubscriptionProfile(
+        name = json.optString("name", "ALIN4K"),
+        type = json.optString("type", "M3U"),
+        serverUrl = json.optString("serverUrl"),
+        username = json.optString("username"),
+        password = json.optString("password"),
+        expiresAt = json.optString("expiresAt")
+    )
+
+    fun getSubscriptions(): List<SubscriptionProfile> {
+        val raw = prefs.getString("subscriptions_json", null)
+        if (!raw.isNullOrBlank()) return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
+                .filter { it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
+        }.getOrDefault(emptyList())
+        val legacyUrl = prefs.getString("sub_url", null).orEmpty()
+        if (legacyUrl.isBlank()) return emptyList()
+        val legacyType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
+        if (legacyType !in setOf("M3U", "Xtream")) return emptyList()
+        return listOf(SubscriptionProfile(
+            name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
+            type = legacyType, serverUrl = legacyUrl,
+            username = prefs.getString("sub_user", "") ?: "",
+            password = prefs.getString("sub_pass", "") ?: ""
+        ))
+    }
+
     fun saveSubscription(profile: SubscriptionProfile) {
-        prefs.edit().apply {
-            putString("sub_name", profile.name)
-            putString("sub_type", profile.type)
-            putString("sub_url", profile.serverUrl)
-            putString("sub_user", profile.username)
-            putString("sub_pass", profile.password)
-            remove("sub_mac")
-            apply()
+        val profiles = getSubscriptions().toMutableList()
+        val index = profiles.indexOfFirst {
+            it.serverUrl == profile.serverUrl && it.username == profile.username
         }
+        if (index >= 0) profiles[index] = profile else profiles.add(profile)
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        prefs.edit().putString("subscriptions_json", array.toString())
+            .putString("active_subscription_key", subscriptionKey(profile))
+            .putString("sub_name", profile.name).putString("sub_type", profile.type)
+            .putString("sub_url", profile.serverUrl).putString("sub_user", profile.username)
+            .putString("sub_pass", profile.password).remove("sub_mac").apply()
+    }
+
+    fun removeSubscription(profile: SubscriptionProfile) {
+        val profiles = getSubscriptions().filterNot { subscriptionKey(it) == subscriptionKey(profile) }
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        val editor = prefs.edit().putString("subscriptions_json", array.toString())
+        if (profiles.isEmpty()) editor.remove("active_subscription_key").remove("sub_url")
+        else if (getSubscription()?.let { subscriptionKey(it) } == subscriptionKey(profile)) {
+            val next = profiles.first()
+            editor.putString("active_subscription_key", subscriptionKey(next))
+                .putString("sub_name", next.name).putString("sub_type", next.type)
+                .putString("sub_url", next.serverUrl).putString("sub_user", next.username)
+                .putString("sub_pass", next.password)
+        }
+        editor.apply()
     }
 
     fun getSubscription(): SubscriptionProfile? {
-        val url = prefs.getString("sub_url", null) ?: return null
-        if (url.isBlank()) return null
-        val storedType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
-        if (storedType !in setOf("M3U", "Xtream")) {
-            prefs.edit().remove("sub_name").remove("sub_type").remove("sub_url")
-                .remove("sub_user").remove("sub_pass").remove("sub_mac").apply()
-            return null
-        }
-        return SubscriptionProfile(
-            name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
-            type = storedType,
-            serverUrl = url,
-            username = prefs.getString("sub_user", "") ?: "",
-            password = prefs.getString("sub_pass", "") ?: ""
-        )
+        val profiles = getSubscriptions()
+        if (profiles.isEmpty()) return null
+        val activeKey = prefs.getString("active_subscription_key", null)
+        return profiles.firstOrNull { subscriptionKey(it) == activeKey } ?: profiles.first()
+    }
+
+    fun setActiveSubscription(profile: SubscriptionProfile) {
+        prefs.edit().putString("active_subscription_key", subscriptionKey(profile))
+            .putString("sub_name", profile.name).putString("sub_type", profile.type)
+            .putString("sub_url", profile.serverUrl).putString("sub_user", profile.username)
+            .putString("sub_pass", profile.password).apply()
+    }
+
+    private fun subscriptionKey(profile: SubscriptionProfile) =
+        "${profile.type}|${profile.serverUrl}|${profile.username}"
+
+    suspend fun getSubscriptionExpiry(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
+        if (profile.type != "Xtream") return@withContext "غير متاح في M3U"
+        val base = profile.serverUrl.trim().trimEnd('/')
+        val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
+        val userInfo = JSONObject(readResponse(url)).optJSONObject("user_info")
+            ?: return@withContext "غير متاح"
+        val rawExpiry = userInfo.optString("exp_date").toLongOrNull() ?: 0L
+        if (rawExpiry <= 0L) return@withContext "غير محدد"
+        java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+            .format(java.util.Date(rawExpiry * 1000L))
     }
 
     fun saveThemeIndex(index: Int) {
