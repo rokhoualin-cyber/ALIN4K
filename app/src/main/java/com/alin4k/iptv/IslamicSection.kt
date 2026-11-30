@@ -124,37 +124,37 @@ fun IslamicSection(onBack: () -> Unit) {
     Column(
         Modifier.fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF031F1D), Color(0xFF07120F), Color(0xFF020B0A))))
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(horizontal = 10.dp, vertical = 7.dp)
     ) {
         Box(
-            Modifier.fillMaxWidth().height(88.dp)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF0B4036), Color(0xFF092A27))), RoundedCornerShape(18.dp))
-                .border(1.dp, softGold.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+            Modifier.fillMaxWidth().height(62.dp)
+                .background(Brush.horizontalGradient(listOf(Color(0xFF0B4036), Color(0xFF092A27))), RoundedCornerShape(14.dp))
+                .border(1.dp, softGold.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
         ) {
             ArabesquePattern(Modifier.fillMaxSize(), softGold.copy(alpha = 0.42f))
-            Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else onBack() }, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Default.ArrowBack, "رجوع", tint = Color.White, modifier = Modifier.size(21.dp))
+            Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else onBack() }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.ArrowBack, "رجوع", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Column {
-                    Text("الفضاء الإسلامي", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("نورٌ وطمأنينة", color = softGold, fontSize = 12.sp)
+                    Text("الفضاء الإسلامي", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("نورٌ وطمأنينة", color = softGold, fontSize = 10.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 if (loading) CircularProgressIndicator(Modifier.size(19.dp), color = softGold, strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("۞", color = softGold, fontSize = 29.sp)
+                Text("۞", color = softGold, fontSize = 23.sp)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(4.dp))
 
         if (currentSurah == null) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     city, { city = it }, label = { Text("المدينة", fontSize = 11.sp) },
                     singleLine = true, textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(49.dp),
                     shape = RoundedCornerShape(13.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
@@ -167,7 +167,7 @@ fun IslamicSection(onBack: () -> Unit) {
                 OutlinedTextField(
                     country, { country = it }, label = { Text("الدولة", fontSize = 11.sp) },
                     singleLine = true, textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(49.dp),
                     shape = RoundedCornerShape(13.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
@@ -176,28 +176,28 @@ fun IslamicSection(onBack: () -> Unit) {
                         cursorColor = softGold
                     )
                 )
-                IconButton(onClick = { fetchTimes() }, modifier = Modifier.size(42.dp)) {
-                    Icon(Icons.Default.Refresh, "تحديث", tint = softGold, modifier = Modifier.size(21.dp))
+                IconButton(onClick = { fetchTimes() }, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Refresh, "تحديث", tint = softGold, modifier = Modifier.size(18.dp))
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = panel),
                 shape = RoundedCornerShape(18.dp),
                 border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
             ) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("۞", color = softGold, fontSize = 20.sp)
                         Spacer(Modifier.width(7.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("مواقيت الصلاة", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text(city + "، " + country, color = softGold, fontSize = 11.sp)
+                            Text("مواقيت الصلاة", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(city + "، " + country, color = softGold, fontSize = 10.sp)
                         }
                         Text("الصلاة نور", color = Color.LightGray, fontSize = 11.sp)
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(6.dp))
                     prayerTimes.chunked(3).forEachIndexed { index, line ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             line.forEach { (name, time) ->
@@ -205,79 +205,79 @@ fun IslamicSection(onBack: () -> Unit) {
                                     Modifier.weight(1f)
                                         .background(Brush.verticalGradient(listOf(Color(0xFF1A5949), Color(0xFF0D342D))), RoundedCornerShape(12.dp))
                                         .border(1.dp, softGold.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
-                                        .padding(vertical = 9.dp),
+                                        .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(name, color = Color(0xFFE8D9B5), fontSize = 12.sp)
+                                    Text(name, color = Color(0xFFE8D9B5), fontSize = 10.sp)
                                     Spacer(Modifier.height(3.dp))
-                                    Text(time, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    Text(time, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
                         }
-                        if (index == 0) Spacer(Modifier.height(7.dp))
+                        if (index == 0) Spacer(Modifier.height(4.dp))
                     }
                     if (prayerTimes.isEmpty()) Text("جاري تحميل المواقيت…", color = Color.LightGray, fontSize = 12.sp)
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF173F34)),
                 shape = RoundedCornerShape(17.dp),
                 border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
             ) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(42.dp).background(Color(0xFF285B48), RoundedCornerShape(14.dp)),
+                        Modifier.size(34.dp).background(Color(0xFF285B48), RoundedCornerShape(11.dp)),
                         contentAlignment = Alignment.Center
-                    ) { Text("۩", color = softGold, fontSize = 25.sp) }
+                    ) { Text("۩", color = softGold, fontSize = 20.sp) }
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("الأذان", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("استمع إلى نداء الصلاة", color = Color(0xFFD8D5C8), fontSize = 11.sp)
+                        Text("الأذان", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("استمع إلى نداء الصلاة", color = Color(0xFFD8D5C8), fontSize = 10.sp)
                     }
                     Button(
                         onClick = { if (playing) { player?.pause(); playing = false } else play("https://www.islamcan.com/audio/adhan/azan1.mp3") },
                         contentPadding = PaddingValues(horizontal = 15.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = softGold, contentColor = deepGreen),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(39.dp)
+                        modifier = Modifier.height(33.dp)
                     ) {
-                        Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, modifier = Modifier.size(17.dp))
+                        Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (playing) "إيقاف" else "استماع", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (playing) "إيقاف" else "استماع", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(31.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(25.dp)) {
                 Text("۞", color = softGold, fontSize = 21.sp)
                 Spacer(Modifier.width(7.dp))
-                Text("القرآن الكريم", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("القرآن الكريم", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 Text(surahs.size.toString() + " سورة", color = softGold, fontSize = 12.sp)
             }
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(surahs) { s ->
                     Row(
                         Modifier.fillMaxWidth()
                             .background(Color(0xFF10372F), RoundedCornerShape(12.dp))
                             .border(1.dp, softGold.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
                             .clickable { openSurah(s) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(31.dp).background(Color(0xFF1B5544), RoundedCornerShape(9.dp)),
+                            Modifier.size(26.dp).background(Color(0xFF1B5544), RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
-                        ) { Text(s.number.toString(), color = softGold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text(s.number.toString(), color = softGold, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         Spacer(Modifier.width(11.dp))
-                        Text(s.name, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                        Text(s.english, color = Color(0xFFC9C6B9), fontSize = 11.sp)
+                        Text(s.name, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(s.english, color = Color(0xFFC9C6B9), fontSize = 9.sp)
                         Spacer(Modifier.width(5.dp))
-                        Text("‹", color = softGold, fontSize = 22.sp)
+                        Text("‹", color = softGold, fontSize = 18.sp)
                     }
                 }
             }
@@ -288,13 +288,13 @@ fun IslamicSection(onBack: () -> Unit) {
                 border = BorderStroke(1.dp, softGold.copy(alpha = 0.45f))
             ) {
                 Column(Modifier.fillMaxWidth().padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("۞", color = softGold, fontSize = 24.sp)
-                    Text("سورة " + currentSurah?.name.orEmpty(), color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("۞", color = softGold, fontSize = 19.sp)
+                    Text("سورة " + currentSurah?.name.orEmpty(), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(ayahs.size.toString() + " آية", color = softGold, fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(9.dp))
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 items(ayahs) { a ->
                     Row(
                         Modifier.fillMaxWidth().background(panel, RoundedCornerShape(13.dp))
@@ -302,9 +302,9 @@ fun IslamicSection(onBack: () -> Unit) {
                             .padding(11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(a.text, color = Color.White, fontSize = 19.sp, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { if (a.audio.isNotBlank()) play(a.audio) }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Default.PlayArrow, "استماع", tint = softGold, modifier = Modifier.size(22.dp))
+                        Text(a.text, color = Color.White, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { if (a.audio.isNotBlank()) play(a.audio) }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Default.PlayArrow, "استماع", tint = softGold, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -317,8 +317,8 @@ fun IslamicSection(onBack: () -> Unit) {
 @Composable
 private fun ArabesquePattern(modifier: Modifier = Modifier, color: Color) {
     Canvas(modifier) {
-        val spacing = 58.dp.toPx()
-        val radius = 17.dp.toPx()
+        val spacing = 42.dp.toPx()
+        val radius = 12.dp.toPx()
         var x = spacing / 2f
         while (x < size.width + spacing) {
             var y = spacing / 2f
