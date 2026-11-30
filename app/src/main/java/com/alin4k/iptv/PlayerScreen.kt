@@ -34,7 +34,7 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(exoPlayer) {
         onDispose { exoPlayer.release() }
     }
 
