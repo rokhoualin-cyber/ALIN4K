@@ -275,6 +275,7 @@ fun HomeScreen(
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
     var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
     var showSettings by remember { mutableStateOf(false) }
+    var showRadio by remember { mutableStateOf(false) }
     var selectedMenu by remember { mutableStateOf<String?>(null) }
     var playingItem by remember { mutableStateOf<MediaItem?>(null) }
 
@@ -681,7 +682,7 @@ fun HomeScreen(
                             .clickable {
                                 when (label) {
                                     "DIRECT" -> selectedMenu = "LIVE TV"
-                                    "RADIO" -> Toast.makeText(context, "مصادر الراديو ستضاف عند ربط قائمة الراديو", Toast.LENGTH_SHORT).show()
+                                    "RADIO" -> showRadio = true
                                     "REPLAY" -> Toast.makeText(context, "إعادة البث غير متوفرة في بيانات الاشتراك الحالية", Toast.LENGTH_SHORT).show()
                                     "HISTORIQUE" -> Toast.makeText(context, "سجل المشاهدة سيُستكمل في تحديث لاحق", Toast.LENGTH_SHORT).show()
                                 }
@@ -707,6 +708,16 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        if (showRadio) {
+            RadioScreen(
+                onBack = { showRadio = false },
+                onSelect = { station ->
+                    showRadio = false
+                    playingItem = station
+                }
+            )
         }
 
         if (selectedMenu == "ISLAM") {
