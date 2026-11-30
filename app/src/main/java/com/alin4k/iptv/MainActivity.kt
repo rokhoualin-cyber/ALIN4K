@@ -21,10 +21,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -36,7 +36,6 @@ import coil.compose.AsyncImage
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -105,7 +104,6 @@ fun SplashScreen() {
 @Composable
 fun HomeScreen(manager: SubscriptionManager) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
     var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
@@ -117,17 +115,56 @@ fun HomeScreen(manager: SubscriptionManager) {
     var filmsList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var seriesList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
 
-    // تحديث البيانات عند تغيير الاشتراك
+    // تفعيل وضع إضافة/إظهار المسلسلات عند الذهاب إلى صف الأفلام
+    var filmsWithSeriesActive by remember { mutableStateOf(false) }
+    var filmShiftOffset by remember { mutableStateOf(0) }
+
     LaunchedEffect(subscription) {
         subscription?.let { sub ->
             val (live, films, series) = manager.fetchContent(sub)
             liveList = live
             filmsList = films
             seriesList = series
+            filmShiftOffset = 0
+            filmsWithSeriesActive = false
         }
     }
 
-    // الساعة والتاريخ (تتحدث كل ثانية)
+    // تغيير/تدوير صور الأفلام تلقائياً كل 8 ثوانٍ حتى تبقى متجددة في الواجهة
+    LaunchedEffect(filmsList.size) {
+        if (filmsList.isNotEmpty()) {
+            while (true) {
+                delay(8000L)
+                filmShiftOffset = (filmShiftOffset + 1) % filmsList.size
+            }
+        }
+    }
+
+    val rotatedFilms = remember(filmsList, filmShiftOffset) {
+        if (filmsList.isEmpty()) emptyList()
+        else {
+            val safeOffset = filmShiftOffset % filmsList.size
+            filmsList.drop(safeOffset) + filmsList.take(safeOffset)
+        }
+    }
+
+    // عند الذهاب إلى صف الأفلام، يتغير العرض ليزيد يعطيك صور المسلسلات مع الأفلام
+    val displayedFilmsItems = remember(rotatedFilms, seriesList, filmsWithSeriesActive) {
+        if (filmsWithSeriesActive && seriesList.isNotEmpty()) {
+            val mixed = mutableListOf<MediaItem>()
+            val filmsTake = rotatedFilms.take(6)
+            val seriesTake = seriesList.take(8)
+            val maxLen = maxOf(filmsTake.size, seriesTake.size)
+            for (i in 0 until maxLen) {
+                if (i < filmsTake.size) mixed.add(filmsTake[i])
+                if (i < seriesTake.size) mixed.add(seriesTake[i])
+            }
+            mixed.take(12)
+        } else {
+            rotatedFilms.take(8)
+        }
+    }
+
     var timeText by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
@@ -141,19 +178,18 @@ fun HomeScreen(manager: SubscriptionManager) {
         }
     }
 
-    // تبديل الخلفية تلقائياً كل 15 دقيقة (900,000 مللي ثانية)
     val backgrounds = listOf(
-        listOf(Color(0xFF0B2E2B), Color(0xFF06151C), Color(0xFF03080D)), // غابة وشلال زمردي
-        listOf(Color(0xFF102542), Color(0xFF0B132B), Color(0xFF050811)), // أزرق ليلي سينمائي
-        listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)), // بنفسجي ملكي داكن
-        listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))  // رمادي معدني فاخر
+        listOf(Color(0xFF0B2E2B), Color(0xFF06151C), Color(0xFF03080D)),
+        listOf(Color(0xFF102542), Color(0xFF0B132B), Color(0xFF050811)),
+        listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)),
+        listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
     )
     var bgIndex by remember { mutableStateOf(themeIndex % backgrounds.size) }
 
     LaunchedEffect(themeIndex) {
         bgIndex = themeIndex % backgrounds.size
         while (true) {
-            delay(15 * 60 * 1000L) // 15 دقيقة
+            delay(15 * 60 * 1000L)
             bgIndex = (bgIndex + 1) % backgrounds.size
         }
     }
@@ -163,8 +199,17 @@ fun HomeScreen(manager: SubscriptionManager) {
         return
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // الخلفية المتجددة كل ربع ساعة
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(
+                indication = null,
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            ) {
+                // العودة للوضع الطبيعي للأفلام عند النقر خارج صف الأفلام
+                if (filmsWithSeriesActive) filmsWithSeriesActive = false
+            }
+    ) {
         Crossfade(targetState = bgIndex, animationSpec = tween(1500), label = "bg") { idx ->
             Box(
                 modifier = Modifier
@@ -173,7 +218,6 @@ fun HomeScreen(manager: SubscriptionManager) {
             )
         }
 
-        // طبقة تظليل خفيفة لوضوح النصوص
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -185,13 +229,11 @@ fun HomeScreen(manager: SubscriptionManager) {
                 .fillMaxSize()
                 .padding(horizontal = 24.dp, vertical = 14.dp)
         ) {
-            // الشريط العلوي: الشعار يسار + الساعة والتاريخ والاشتراك والإعدادات يمين
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                // الشعار أعلى اليسار
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "ALIN",
@@ -214,7 +256,6 @@ fun HomeScreen(manager: SubscriptionManager) {
                     )
                 }
 
-                // أعلى اليمين: الساعة والتاريخ بحجم صغير + الإعدادات + اسم الاشتراك
                 Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -241,7 +282,6 @@ fun HomeScreen(manager: SubscriptionManager) {
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    // اسم الاشتراك أو نوعه (M3U / Xtream / Stalker)
                     Box(
                         modifier = Modifier
                             .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
@@ -258,14 +298,12 @@ fun HomeScreen(manager: SubscriptionManager) {
                 }
             }
 
-            // المنطقة الوسطى والسفلية: الصفوف الدائرية يسار/أسفل + القائمة العمودية الصغيرة يمين
             Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = 6.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
-                // الجانب الأيسر والأوسط: 3 صفوف دائرية فوق بعضها (آخر القنوات، آخر الأفلام، آخر المسلسلات)
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -274,26 +312,39 @@ fun HomeScreen(manager: SubscriptionManager) {
                 ) {
                     CircularMediaRow(
                         title = "Dernières Chaînes",
-                        items = liveList.take(15),
+                        items = liveList.take(10),
                         onItemClick = { playingItem = it }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+
+                    // صف الأفلام: يعرض صور الأفلام المتجددة وعند التوجه إليه يزيد صور المسلسلات
                     CircularMediaRow(
-                        title = "Derniers Films",
-                        items = filmsList.take(15),
+                        title = if (filmsWithSeriesActive) "Films + Séries" else "Derniers Films",
+                        items = displayedFilmsItems,
+                        highlightBorder = filmsWithSeriesActive,
+                        onTitleClick = {
+                            filmsWithSeriesActive = !filmsWithSeriesActive
+                        },
+                        onRowFocused = { focused ->
+                            if (focused) {
+                                filmsWithSeriesActive = true
+                            }
+                        },
                         onItemClick = { playingItem = it }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    CircularMediaRow(
-                        title = "Dernières Séries",
-                        items = seriesList.take(15),
-                        onItemClick = { playingItem = it }
-                    )
+
+                    if (!filmsWithSeriesActive) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CircularMediaRow(
+                            title = "Dernières Séries",
+                            items = seriesList.take(10),
+                            onItemClick = { playingItem = it }
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                // القائمة العمودية الصغيرة على اليمين
                 val menuItems = listOf(
                     Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFF5252)),
                     Triple("FILMS", Icons.Default.Movie, Color(0xFFFFD740)),
@@ -318,6 +369,10 @@ fun HomeScreen(manager: SubscriptionManager) {
                                 .clickable {
                                     if (label == "PLAYLIST") {
                                         showSettings = true
+                                    } else if (label == "FILMS") {
+                                        // عند الذهاب إلى FILMS يُفعّل دمج صور المسلسلات ثم يفتح القائمة
+                                        filmsWithSeriesActive = true
+                                        selectedMenu = label
                                     } else {
                                         selectedMenu = label
                                     }
@@ -352,11 +407,11 @@ fun HomeScreen(manager: SubscriptionManager) {
             }
         }
 
-        // نافذة عرض محتوى القسم عند الضغط على أحد الأقسام
         if (selectedMenu != null) {
             val filtered = when (selectedMenu) {
                 "LIVE TV" -> liveList
-                "FILMS" -> filmsList
+                // عند فتح FILMS بعد الذهاب إليها يعرض الأفلام مدمجة مع المسلسلات
+                "FILMS" -> if (filmsWithSeriesActive) filmsList + seriesList else filmsList
                 "SÉRIES" -> seriesList
                 "KIDS" -> (liveList + filmsList).filter { it.category == "KIDS" }
                 "SPORT" -> liveList.filter { it.category == "SPORT" }
@@ -370,7 +425,6 @@ fun HomeScreen(manager: SubscriptionManager) {
             )
         }
 
-        // نافذة الإعدادات (الاشتراكات + زر Coller + QR Code + Thèmes)
         if (showSettings) {
             SettingsDialog(
                 currentSub = subscription,
@@ -395,26 +449,43 @@ fun HomeScreen(manager: SubscriptionManager) {
 fun CircularMediaRow(
     title: String,
     items: List<MediaItem>,
+    highlightBorder: Boolean = false,
+    onTitleClick: (() -> Unit)? = null,
+    onRowFocused: ((Boolean) -> Unit)? = null,
     onItemClick: (MediaItem) -> Unit
 ) {
-    Column {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { focusState ->
+                onRowFocused?.invoke(focusState.hasFocus)
+            }
+    ) {
         Text(
             text = title,
-            color = Color.White,
+            color = if (highlightBorder) Color(0xFFFFD740) else Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 4.dp)
+            modifier = Modifier
+                .padding(bottom = 4.dp)
+                .then(
+                    if (onTitleClick != null) {
+                        Modifier.clickable { onTitleClick() }
+                    } else {
+                        Modifier
+                    }
+                )
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (items.isEmpty()) {
-                items(8) { idx ->
+                items(6) { idx ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(58.dp)
+                        modifier = Modifier.width(56.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(50.dp)
+                                .size(48.dp)
                                 .background(Color.White.copy(alpha = 0.1f), CircleShape)
                                 .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
                             contentAlignment = Alignment.Center
@@ -437,10 +508,16 @@ fun CircularMediaRow(
                 }
             } else {
                 items(items) { item ->
+                    val isSeriesItem = item.category == "SERIES"
+                    val ringColor = when {
+                        highlightBorder && isSeriesItem -> Color(0xFF40C4FF)
+                        highlightBorder -> Color(0xFFFFD740)
+                        else -> Color(0xFF00E5FF).copy(alpha = 0.6f)
+                    }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(58.dp)
+                            .width(56.dp)
                             .clickable { onItemClick(item) }
                     ) {
                         AsyncImage(
@@ -448,10 +525,10 @@ fun CircularMediaRow(
                             contentDescription = item.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(50.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(Color.DarkGray)
-                                .border(1.5.dp, Color(0xFF00E5FF).copy(alpha = 0.6f), CircleShape)
+                                .border(1.5.dp, ringColor, CircleShape)
                         )
                         Text(
                             text = item.title,
@@ -556,7 +633,6 @@ fun SettingsDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Paramètres ALIN4K", color = Color.White, fontWeight = FontWeight.Bold)
-                // زر اللصق المباشر Coller
                 Button(
                     onClick = {
                         val pasted = clipboard.getText()?.text ?: ""
@@ -581,7 +657,6 @@ fun SettingsDialog(
         },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                // اختيار نوع الاشتراك
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Xtream", "M3U", "Stalker", "QR Code").forEach { type ->
                         FilterChip(
