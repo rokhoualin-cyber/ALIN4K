@@ -11,11 +11,10 @@ import java.net.URL
 
 data class SubscriptionProfile(
     val name: String,
-    val type: String, // "Xtream", "M3U", "Stalker"
+    val type: String, // "Xtream" or "M3U"
     val serverUrl: String,
     val username: String = "",
-    val password: String = "",
-    val macAddress: String = ""
+    val password: String = ""
 )
 
 data class MediaItem(
@@ -43,7 +42,7 @@ class SubscriptionManager(context: Context) {
             putString("sub_url", profile.serverUrl)
             putString("sub_user", profile.username)
             putString("sub_pass", profile.password)
-            putString("sub_mac", profile.macAddress)
+            remove("sub_mac")
             apply()
         }
     }
@@ -56,8 +55,7 @@ class SubscriptionManager(context: Context) {
             type = prefs.getString("sub_type", "Xtream") ?: "Xtream",
             serverUrl = url,
             username = prefs.getString("sub_user", "") ?: "",
-            password = prefs.getString("sub_pass", "") ?: "",
-            macAddress = prefs.getString("sub_mac", "") ?: ""
+            password = prefs.getString("sub_pass", "") ?: ""
         )
     }
 
@@ -90,16 +88,6 @@ class SubscriptionManager(context: Context) {
                 serverUrl = host,
                 username = uri.getQueryParameter("username").orEmpty(),
                 password = uri.getQueryParameter("password").orEmpty()
-            )
-        }
-
-        val macMatch = Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}").find(text)?.value.orEmpty()
-        if (text.contains("/c/", true) || macMatch.isNotEmpty()) {
-            return SubscriptionProfile(
-                name = "$label Stalker",
-                type = "Stalker",
-                serverUrl = text.replace(macMatch, "").trim(),
-                macAddress = macMatch
             )
         }
 
@@ -146,9 +134,6 @@ class SubscriptionManager(context: Context) {
                         series = all.filter { it.category == "SERIES" }
                     )
                 }
-                "Stalker" -> throw IllegalArgumentException(
-                    "اتصال Stalker Portal غير مدعوم بعد. لم يتم حفظه كأنه يعمل."
-                )
                 else -> throw IllegalArgumentException("نوع Playlist غير معروف")
             }
         }
@@ -177,7 +162,6 @@ class SubscriptionManager(context: Context) {
                 require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
                 "Serveur Xtream accessible."
             }
-            "Stalker" -> throw IllegalArgumentException("Stalker Portal n’est pas encore intégré.")
             else -> throw IllegalArgumentException("Type de playlist inconnu.")
         }
     }
