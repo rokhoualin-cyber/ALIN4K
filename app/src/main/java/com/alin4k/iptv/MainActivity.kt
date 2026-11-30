@@ -8,6 +8,11 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import org.json.JSONObject
+import android.content.pm.PackageManager
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
@@ -145,6 +150,16 @@ private val textPalettes = listOf(
         fieldBg = Color(0xFF241529)
     )
 )
+
+
+private fun createSubscriptionQr(payload: String): Bitmap? = runCatching {
+    val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 420, 420)
+    Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888).also { bitmap ->
+        for (x in 0 until 420) for (y in 0 until 420) {
+            bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        }
+    }
+}.getOrNull()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1141,6 +1156,62 @@ private fun SettingsDialog(
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
     var username by remember { mutableStateOf(currentSub?.username ?: "") }
     var password by remember { mutableStateOf(currentSub?.password ?: "") }
+
+    val hasCamera = remember {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+    }
+    val qrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val raw = result.contents?.trim().orEmpty()
+        if (raw.isNotBlank()) {
+            runCatching {
+                if (raw.startsWith("{")) {
+                    val data = JSONObject(raw)
+                    selectedType = data.optString("type", "Xtream").takeIf { it in setOf("M3U", "Xtream") } ?: "Xtream"
+                    serverUrl = data.optString("serverUrl")
+                    username = data.optString("username")
+                    password = data.optString("password")
+                    subName = data.optString("name", "ALIN4K").ifBlank { "ALIN4K" }
+                } else {
+                    val parsed = android.net.Uri.parse(raw)
+                    val qrUser = parsed.getQueryParameter("username").orEmpty()
+                    val qrPass = parsed.getQueryParameter("password").orEmpty()
+                    if (qrUser.isNotBlank() && qrPass.isNotBlank()) {
+                        selectedType = "Xtream"
+                        username = qrUser
+                        password = qrPass
+                        serverUrl = buildString {
+                            append(parsed.scheme ?: "http").append("://").append(parsed.host ?: "")
+                            if (parsed.port != -1) append(":").append(parsed.port)
+                            val parent = parsed.path.orEmpty().substringBeforeLast('/', "").trimEnd('/')
+                            if (parent.isNotBlank()) append(parent)
+                        }
+                    } else {
+                        selectedType = "M3U"
+                        serverUrl = raw
+                        username = ""
+                        password = ""
+                    }
+                }
+                selectedSection = "PLAYLIST"
+                testMessage = null
+                Toast.makeText(context, "تمت قراءة QR. راجع البيانات ثم احفظ الاشتراك.", Toast.LENGTH_LONG).show()
+            }.onFailure {
+                Toast.makeText(context, "رمز QR غير معروف. استعمل QR خاصاً باشتراك ALIN4K أو رابط M3U/Xtream.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val qrPayload = remember(selectedType, serverUrl, username, password, subName) {
+        if (serverUrl.isBlank() || (selectedType == "Xtream" && (username.isBlank() || password.isBlank()))) ""
+        else JSONObject().apply {
+            put("app", "ALIN4K")
+            put("type", selectedType)
+            put("serverUrl", serverUrl.trim())
+            put("username", username.trim())
+            put("password", password)
+            put("name", subName.trim().ifBlank { "ALIN4K" })
+        }.toString()
+    }
+    val qrBitmap = remember(qrPayload) { qrPayload.takeIf { it.isNotBlank() }?.let(::createSubscriptionQr) }
     LaunchedEffect(selectedType, serverUrl, username, password) {
         expiryPreview = if (selectedType == "M3U") "غير متاح في M3U" else "جاري جلب تاريخ الانتهاء…"
         if (selectedType == "Xtream" && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
@@ -1376,6 +1447,44 @@ private fun SettingsDialog(
                             Icon(Icons.Default.Add, null)
                             Spacer(Modifier.width(6.dp))
                             Text("Ajouter un abonnement")
+                        }
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(cardBlue).padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("AJOUT RAPIDE PAR QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            if (qrBitmap != null) {
+                                Image(
+                                    bitmap = qrBitmap.asImageBitmap(),
+                                    contentDescription = "QR de l'abonnement ALIN4K",
+                                    modifier = Modifier.size(176.dp).clip(RoundedCornerShape(8.dp))
+                                )
+                                Text("صوّر الرمز بهاتف آخر لإدخال الاشتراك في ALIN4K.", color = Color.White, fontSize = 11.sp)
+                                Text("تنبيه: الرمز يحتوي بيانات الدخول. لا تشاركه مع الآخرين.", color = Color(0xFFFFCC80), fontSize = 10.sp)
+                            } else {
+                                Text("أدخل بيانات الاشتراك أولاً لإنشاء رمز QR.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                            }
+                            if (hasCamera) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val options = ScanOptions().apply {
+                                            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                            setPrompt("وجّه الكاميرا نحو رمز اشتراك ALIN4K")
+                                            setBeepEnabled(false)
+                                            setOrientationLocked(false)
+                                        }
+                                        qrScanner.launch(options)
+                                    },
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                                ) {
+                                    Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("مسح QR بالكاميرا")
+                                }
+                            }
                         }
                         Text("TYPE DE CONNEXION", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
