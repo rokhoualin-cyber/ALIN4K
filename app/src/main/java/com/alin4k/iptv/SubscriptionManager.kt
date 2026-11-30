@@ -342,8 +342,7 @@ class SubscriptionManager(context: Context) {
         val parsed = runCatching { Uri.parse(value) }.getOrNull() ?: return false
         val scheme = parsed.scheme?.lowercase()
         return when (scheme) {
-            "http", "https" -> !parsed.host.isNullOrBlank()
-            "rtsp", "rtmp", "udp" -> parsed.host?.isNotBlank() == true || parsed.encodedAuthority.isNotBlank()
+            "http", "https", "rtsp" -> !parsed.host.isNullOrBlank()
             else -> false
         }
     }
