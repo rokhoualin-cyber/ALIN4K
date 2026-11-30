@@ -153,6 +153,36 @@ class SubscriptionManager(context: Context) {
             }
         }
 
+    suspend fun testConnection(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
+        require(profile.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
+        when (profile.type) {
+            "M3U" -> {
+                val content = readResponse(profile.serverUrl.trim())
+                require(content.contains("#EXTM3U", ignoreCase = true)) {
+                    "Le lien répond, mais ne semble pas être une playlist M3U valide."
+                }
+                "Playlist M3U accessible."
+            }
+            "Xtream" -> {
+                require(profile.username.isNotBlank() && profile.password.isNotBlank()) {
+                    "Nom d’utilisateur ou mot de passe manquant."
+                }
+                val base = profile.serverUrl.trim().trimEnd('/')
+                val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
+                val response = JSONObject(readResponse(url))
+                val userInfo = response.optJSONObject("user_info")
+                if (userInfo != null) {
+                    require(userInfo.optInt("auth", 1) != 0) { "Identifiants Xtream refusés." }
+                    val status = userInfo.optString("status")
+                    require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
+                }
+                "Serveur Xtream accessible."
+            }
+            "Stalker" -> throw IllegalArgumentException("Stalker Portal n’est pas encore intégré.")
+            else -> throw IllegalArgumentException("Type de playlist inconnu.")
+        }
+    }
+
     private fun openConnection(url: String): HttpURLConnection {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
