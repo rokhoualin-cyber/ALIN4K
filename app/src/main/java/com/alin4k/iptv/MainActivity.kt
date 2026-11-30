@@ -193,4 +193,177 @@ fun BrandLogo(
                 text = suffix,
                 color = accentColor,
                 fontSize = fontSizeSp.sp,
-                fontWeight = FontWeight.
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Icon(
+            imageVector = Icons.Default.Tv,
+            contentDescription = null,
+            tint = accentColor,
+            modifier = Modifier.size(iconSizeDp.dp)
+        )
+    }
+}
+
+@Composable
+fun SplashScreen(brandTitle: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFF0A2A43), Color(0xFF040B14))
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        BrandLogo(
+            brandTitle = brandTitle,
+            accentColor = Color(0xFF00E5FF),
+            primaryColor = Color.White,
+            fontSizeSp = 48,
+            iconSizeDp = 46
+        )
+    }
+}
+
+@Composable
+fun HomeScreen(
+    manager: SubscriptionManager,
+    uiPrefs: AppUiPrefs,
+    onUpdateUiPrefs: (AppUiPrefs) -> Unit
+) {
+    val context = LocalContext.current
+    val palette = textPalettes[uiPrefs.textColorPreset % textPalettes.size]
+
+    var subscription by remember { mutableStateOf(manager.getSubscription()) }
+    var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
+    var showSettings by remember { mutableStateOf(false) }
+    var selectedMenu by remember { mutableStateOf<String?>(null) }
+    var playingItem by remember { mutableStateOf<MediaItem?>(null) }
+
+    var liveList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var filmsList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var seriesList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+
+    var filmsWithSeriesActive by remember { mutableStateOf(false) }
+    var filmShiftOffset by remember { mutableStateOf(0) }
+
+    LaunchedEffect(subscription) {
+        subscription?.let { sub ->
+            val (live, films, series) = manager.fetchContent(sub)
+            liveList = live
+            filmsList = films
+            seriesList = series
+            filmShiftOffset = 0
+            filmsWithSeriesActive = false
+        }
+    }
+
+    LaunchedEffect(filmsList.size) {
+        if (filmsList.isNotEmpty()) {
+            while (true) {
+                delay(8000L)
+                filmShiftOffset = (filmShiftOffset + 1) % filmsList.size
+            }
+        }
+    }
+
+    val rotatedFilms = remember(filmsList, filmShiftOffset) {
+        if (filmsList.isEmpty()) emptyList()
+        else {
+            val safeOffset = filmShiftOffset % filmsList.size
+            filmsList.drop(safeOffset) + filmsList.take(safeOffset)
+        }
+    }
+
+    val displayedFilmsItems = remember(rotatedFilms, seriesList, filmsWithSeriesActive) {
+        if (filmsWithSeriesActive && seriesList.isNotEmpty()) {
+            val mixed = mutableListOf<MediaItem>()
+            val filmsTake = rotatedFilms.take(6)
+            val seriesTake = seriesList.take(8)
+            val maxLen = maxOf(filmsTake.size, seriesTake.size)
+            for (i in 0 until maxLen) {
+                if (i < filmsTake.size) mixed.add(filmsTake[i])
+                if (i < seriesTake.size) mixed.add(seriesTake[i])
+            }
+            mixed.take(12)
+        } else {
+            rotatedFilms.take(8)
+        }
+    }
+
+    var timeText by remember { mutableStateOf("") }
+    var dateText by remember { mutableStateOf("") }
+    LaunchedEffect(uiPrefs.use24HourFormat) {
+        val pattern = if (uiPrefs.use24HourFormat) "HH:mm" else "hh:mm a"
+        val timeFmt = SimpleDateFormat(pattern, Locale.getDefault())
+        val dateFmt = SimpleDateFormat("dd MMM", Locale.FRENCH)
+        while (true) {
+            val now = Date()
+            timeText = timeFmt.format(now)
+            dateText = dateFmt.format(now)
+            delay(1000)
+        }
+    }
+
+    val backgrounds = listOf(
+        listOf(Color(0xFF0B2E2B), Color(0xFF06151C), Color(0xFF03080D)),
+        listOf(Color(0xFF102542), Color(0xFF0B132B), Color(0xFF050811)),
+        listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)),
+        listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
+    )
+    var bgIndex by remember { mutableStateOf(themeIndex % backgrounds.size) }
+
+    LaunchedEffect(themeIndex) {
+        bgIndex = themeIndex % backgrounds.size
+        while (true) {
+            delay(15 * 60 * 1000L)
+            bgIndex = (bgIndex + 1) % backgrounds.size
+        }
+    }
+
+    if (playingItem != null) {
+        PlayerScreen(item = playingItem!!, onClose = { playingItem = null })
+        return
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() }
+            ) {
+                if (filmsWithSeriesActive) filmsWithSeriesActive = false
+            }
+    ) {
+        Crossfade(targetState = bgIndex, animationSpec = tween(1500), label = "bg") { idx ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(backgrounds[idx]))
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.25f))
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                BrandLogo(
+                    brandTitle = uiPrefs.brandTitle,
+                    accentColor = palette.accent,
+                    primaryColor = palette
