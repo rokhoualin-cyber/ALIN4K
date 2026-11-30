@@ -64,6 +64,8 @@ fun IslamicSection(onBack: () -> Unit) {
     var ayahs by remember { mutableStateOf<List<IslamicAyah>>(emptyList()) }
     var currentSurah by remember { mutableStateOf<IslamicSurah?>(null) }
     var showQuranFolder by remember { mutableStateOf(false) }
+    var showAdhkar by remember { mutableStateOf(false) }
+    var adhkarCategory by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -116,7 +118,7 @@ fun IslamicSection(onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { fetchTimes(); fetchSurahs() }
     DisposableEffect(Unit) { onDispose { player?.release(); player = null } }
-    BackHandler { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else onBack() }
+    BackHandler { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else if (showAdhkar) { if (adhkarCategory.isNotEmpty()) adhkarCategory = "" else showAdhkar = false } else onBack() }
 
     val deepGreen = Color(0xFF062B27)
     val emerald = Color(0xFF0B473B)
@@ -134,7 +136,7 @@ fun IslamicSection(onBack: () -> Unit) {
         ) {
             ArabesquePattern(Modifier.fillMaxSize(), softGold.copy(alpha = 0.16f))
             Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else onBack() }, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else if (showAdhkar) { if (adhkarCategory.isNotEmpty()) adhkarCategory = "" else showAdhkar = false } else onBack() }, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Default.ArrowBack, "رجوع", tint = Color.White, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.width(8.dp))
@@ -253,29 +255,85 @@ fun IslamicSection(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
 
-            if (!showQuranFolder) {
-                Card(
-                    modifier = Modifier.fillMaxWidth().weight(1f).clickable { showQuranFolder = true },
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF10372F)),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, softGold.copy(alpha = 0.55f))
-                ) {
-                    Row(
-                        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            if (!showQuranFolder && !showAdhkar) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().weight(1f).clickable { showQuranFolder = true },
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF10372F)),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
                     ) {
-                        Box(
-                            Modifier.size(38.dp).background(Color(0xFF1B5544), RoundedCornerShape(10.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Book, contentDescription = "القرآن الكريم", tint = softGold, modifier = Modifier.size(20.dp))
+                        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(32.dp).background(Color(0xFF1B5544), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Book, contentDescription = "القرآن الكريم", tint = softGold, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("القرآن الكريم", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text("المصحف الشريف • ${surahs.size} سورة", color = softGold, fontSize = 10.sp)
+                            }
+                            Text("‹", color = softGold, fontSize = 21.sp)
                         }
-                        Spacer(Modifier.width(13.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("القرآن الكريم", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("المصحف الشريف • " + surahs.size + " سورة", color = softGold, fontSize = 11.sp)
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth().weight(1f).clickable { showAdhkar = true },
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF10372F)),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
+                    ) {
+                        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(32.dp).background(Color(0xFF1B5544), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Refresh, contentDescription = "الأذكار", tint = softGold, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("الأذكار", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text("الصباح • المساء • بعد الصلاة • النوم", color = softGold, fontSize = 10.sp)
+                            }
+                            Text("‹", color = softGold, fontSize = 21.sp)
                         }
-                        Text("‹", color = softGold, fontSize = 24.sp)
+                    }
+                }
+            } else if (showAdhkar) {
+                val categories = listOf("أذكار الصباح", "أذكار المساء", "أذكار بعد الصلاة", "أذكار النوم")
+                val phrases = when (adhkarCategory) {
+                    "أذكار الصباح" -> listOf("أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له." , "رضيت بالله رباً، وبالإسلام ديناً، وبمحمد ﷺ نبياً." , "سبحان الله وبحمده.")
+                    "أذكار المساء" -> listOf("أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له." , "أعوذ بكلمات الله التامات من شر ما خلق." , "سبحان الله وبحمده.")
+                    "أذكار بعد الصلاة" -> listOf("أستغفر الله (ثلاثاً)." , "اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام." , "سبحان الله (33 مرة)، والحمد لله (33 مرة)، والله أكبر (33 مرة).")
+                    else -> listOf("باسمك اللهم أموت وأحيا." , "اللهم قني عذابك يوم تبعث عبادك." , "سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.")
+                }
+                Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (adhkarCategory.isEmpty()) "الأذكار" else adhkarCategory, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    if (adhkarCategory.isNotEmpty()) TextButton(onClick = { adhkarCategory = "" }, contentPadding = PaddingValues(2.dp)) { Text("رجوع", color = softGold, fontSize = 11.sp) }
+                }
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (adhkarCategory.isEmpty()) {
+                        items(categories) { category ->
+                            Row(
+                                Modifier.fillMaxWidth().background(Color(0xFF10372F), RoundedCornerShape(12.dp))
+                                    .border(1.dp, softGold.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                                    .clickable { adhkarCategory = category }
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Refresh, null, tint = softGold, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(9.dp))
+                                Text(category, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                Text("‹", color = softGold, fontSize = 19.sp)
+                            }
+                        }
+                    } else {
+                        items(phrases) { phrase ->
+                            Row(
+                                Modifier.fillMaxWidth().background(Color(0xFF10372F), RoundedCornerShape(12.dp))
+                                    .border(1.dp, softGold.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                                    .padding(11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(phrase, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             } else {
