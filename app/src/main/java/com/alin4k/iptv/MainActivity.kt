@@ -873,3 +873,106 @@ private fun SettingsDialog(
                             label = {
                                 Text(
                                     text = type
+                                )
+                            }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
+                ClearInputField(
+                    serverUrl, { serverUrl = it },
+                    if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur / portail",
+                    activeDialogPalette
+                )
+                if (selectedType == "Xtream") {
+                    ClearInputField(username, { username = it }, "Nom d'utilisateur", activeDialogPalette)
+                    ClearInputField(password, { password = it }, "Mot de passe", activeDialogPalette)
+                }
+                if (selectedType == "Stalker") {
+                    ClearInputField(macAddr, { macAddr = it }, "Adresse MAC", activeDialogPalette)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Personnalisation", color = activeDialogPalette.accent, fontWeight = FontWeight.Bold)
+                ClearInputField(brandTitle, { brandTitle = it }, "Nom affiché", activeDialogPalette)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Afficher l'heure", color = activeDialogPalette.primary)
+                    Switch(showClock, { showClock = it })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Afficher la date", color = activeDialogPalette.primary)
+                    Switch(showDate, { showDate = it })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Format 24 heures", color = activeDialogPalette.primary)
+                    Switch(use24Hour, { use24Hour = it })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ligne des films", color = activeDialogPalette.primary)
+                    Switch(showFilmsRow, { showFilmsRow = it })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ligne des séries", color = activeDialogPalette.primary)
+                    Switch(showSeriesRow, { showSeriesRow = it })
+                }
+                Text("Couleur du texte", color = activeDialogPalette.primary)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    textPalettes.forEachIndexed { index, option ->
+                        FilterChip(
+                            selected = colorPreset == index,
+                            onClick = { colorPreset = index },
+                            label = { Text(option.name, fontSize = 10.sp) }
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Thème d'arrière-plan", color = activeDialogPalette.primary)
+                    Button(onClick = { themeChoice = (themeChoice + 1) % 4 }) {
+                        Text("Changer (${themeChoice + 1})")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val url = serverUrl.trim()
+                    if (!(url.startsWith("http://", true) || url.startsWith("https://", true))) {
+                        Toast.makeText(context, "Veuillez saisir une URL valide", Toast.LENGTH_SHORT).show()
+                    } else if (selectedType == "Xtream" && (username.isBlank() || password.isBlank())) {
+                        Toast.makeText(context, "Identifiants Xtream manquants", Toast.LENGTH_SHORT).show()
+                    } else {
+                        onSaveSubAndPrefs(
+                            SubscriptionProfile(
+                                name = subName.trim().ifBlank { "ALIN4K" },
+                                type = selectedType,
+                                serverUrl = url,
+                                username = username.trim(),
+                                password = password,
+                                macAddress = macAddr.trim()
+                            ),
+                            AppUiPrefs(
+                                brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                                use24HourFormat = use24Hour,
+                                showClock = showClock,
+                                showDate = showDate,
+                                showFilmsRow = showFilmsRow,
+                                showSeriesRow = showSeriesRow,
+                                textColorPreset = colorPreset
+                            ),
+                            themeChoice
+                        )
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = activeDialogPalette.accent)
+            ) {
+                Text("Enregistrer", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Annuler", color = activeDialogPalette.secondary)
+            }
+        }
+    )
+}
