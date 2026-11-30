@@ -871,7 +871,6 @@ private fun SettingsDialog(
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
     var username by remember { mutableStateOf(currentSub?.username ?: "") }
     var password by remember { mutableStateOf(currentSub?.password ?: "") }
-    var macAddr by remember { mutableStateOf(currentSub?.macAddress ?: "") }
     var themeChoice by remember { mutableStateOf(currentTheme) }
     var brandTitle by remember { mutableStateOf(currentUiPrefs.brandTitle) }
     var use24Hour by remember { mutableStateOf(currentUiPrefs.use24HourFormat) }
@@ -906,7 +905,6 @@ private fun SettingsDialog(
                         serverUrl = parsed.serverUrl
                         username = parsed.username
                         password = parsed.password
-                        macAddr = parsed.macAddress
                         Toast.makeText(context, "Playlist détectée : ${parsed.type}", Toast.LENGTH_SHORT).show()
                     }
                 }) {
@@ -933,12 +931,6 @@ private fun SettingsDialog(
                             label = { Text(type) }
                         )
                     }
-                    FilterChip(
-                        selected = selectedType == "Stalker",
-                        onClick = { selectedType = "Stalker"; testMessage = null },
-                        enabled = false,
-                        label = { Text("Stalker (bientôt)") }
-                    )
                 }
                 ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
                 ClearInputField(
@@ -951,15 +943,6 @@ private fun SettingsDialog(
                     ClearInputField(username, { username = it }, "Username", activeDialogPalette)
                     ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
                 }
-                if (selectedType == "Stalker") {
-                    ClearInputField(macAddr, { macAddr = it }, "Adresse MAC", activeDialogPalette)
-                    Text(
-                        "La connexion Stalker Portal n’est pas encore intégrée dans cette version. Les profils M3U et Xtream sont disponibles.",
-                        color = activeDialogPalette.secondary,
-                        fontSize = 11.sp
-                    )
-                }
-
                 Spacer(Modifier.height(6.dp))
                 if (testMessage != null) {
                     Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
@@ -1011,7 +994,7 @@ private fun SettingsDialog(
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(
-                    enabled = !isTesting && selectedType != "Stalker",
+                    enabled = !isTesting,
                     onClick = {
                         val candidate = SubscriptionProfile(
                             name = subName.trim().ifBlank { "ALIN4K" },
@@ -1019,7 +1002,6 @@ private fun SettingsDialog(
                             serverUrl = serverUrl.trim(),
                             username = username.trim(),
                             password = password,
-                            macAddress = macAddr.trim()
                         )
                         scope.launch {
                             isTesting = true
@@ -1046,17 +1028,12 @@ private fun SettingsDialog(
                         Toast.makeText(context, "أدخل اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-                    if (selectedType == "Stalker") {
-                        Toast.makeText(context, "Stalker Portal غير مدعوم في هذا الإصدار. اختر M3U أو Xtream.", Toast.LENGTH_LONG).show()
-                        return@Button
-                    }
                     val profile = SubscriptionProfile(
                         name = subName.trim().ifBlank { "ALIN4K" },
                         type = selectedType,
                         serverUrl = serverUrl.trim(),
                         username = username.trim(),
                         password = password,
-                        macAddress = macAddr.trim()
                     )
                     val prefs = AppUiPrefs(
                         brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
