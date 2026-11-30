@@ -50,9 +50,15 @@ class SubscriptionManager(context: Context) {
     fun getSubscription(): SubscriptionProfile? {
         val url = prefs.getString("sub_url", null) ?: return null
         if (url.isBlank()) return null
+        val storedType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
+        if (storedType !in setOf("M3U", "Xtream")) {
+            prefs.edit().remove("sub_name").remove("sub_type").remove("sub_url")
+                .remove("sub_user").remove("sub_pass").remove("sub_mac").apply()
+            return null
+        }
         return SubscriptionProfile(
             name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
-            type = prefs.getString("sub_type", "Xtream") ?: "Xtream",
+            type = storedType,
             serverUrl = url,
             username = prefs.getString("sub_user", "") ?: "",
             password = prefs.getString("sub_pass", "") ?: ""
