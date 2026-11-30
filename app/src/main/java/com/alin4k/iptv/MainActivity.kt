@@ -58,6 +58,12 @@ data class AppUiPrefs(
 
 private fun loadUiPrefs(context: Context): AppUiPrefs {
     val sp = context.getSharedPreferences("alin4k_ui_prefs", Context.MODE_PRIVATE)
+    if (!sp.getBoolean("home_design_v2_wallpaper_migrated", false)) {
+        sp.edit()
+            .remove("wallpaper_url")
+            .putBoolean("home_design_v2_wallpaper_migrated", true)
+            .apply()
+    }
     return AppUiPrefs(
         brandTitle = sp.getString("brand_title", "ALIN4K") ?: "ALIN4K",
         use24HourFormat = sp.getBoolean("use_24h", true),
@@ -404,61 +410,42 @@ fun HomeScreen(
                 if (filmsWithSeriesActive) filmsWithSeriesActive = false
             }
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            // Keep the scenic image compact on phones and slightly wider on TV.
-            val heroFraction = if (maxWidth < 600.dp) 0.22f else 0.28f
-            if (uiPrefs.wallpaperUrl.isBlank()) {
-                Crossfade(
-                    targetState = natureWallpaperIndex,
-                    animationSpec = tween(durationMillis = 2200),
-                    label = "natural-home-wallpaper"
-                ) { index ->
-                    AsyncImage(
-                        model = natureWallpaperUrls[index],
-                        contentDescription = "Fond naturel ALIN4K",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(heroFraction)
-                            .align(Alignment.TopCenter)
-                    )
-                }
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color(0x22020817),
-                                (heroFraction * 0.65f) to Color(0x88020817),
-                                heroFraction to Color(0xFF020817),
-                                1.0f to Color(0xFF020817)
-                            )
-                        )
-                    )
-                )
-            } else {
-                AsyncImage(
-                    model = uiPrefs.wallpaperUrl,
-                    contentDescription = "Fond d'écran ALIN4K",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(heroFraction)
-                        .align(Alignment.TopCenter)
-                )
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color(0x33020A18),
-                                (heroFraction * 0.75f) to Color(0xCC020A18),
-                                heroFraction to Color(0xFF020817),
-                                1.0f to Color(0xFF020817)
-                            )
-                        )
-                    )
-                )
-            }
+        Crossfade(
+            targetState = natureWallpaperIndex,
+            animationSpec = tween(durationMillis = 2400),
+            label = "alin4k-cinematic-wallpaper"
+        ) { index ->
+            AsyncImage(
+                model = natureWallpaperUrls[index],
+                contentDescription = "Fond naturel ALIN4K",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
         }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color(0x44020A18),
+                        0.30f to Color(0x66020A18),
+                        0.66f to Color(0xCC020817),
+                        1.0f to Color(0xFF020817)
+                    )
+                )
+            )
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color(0xAA020817),
+                        0.42f to Color(0x33020817),
+                        0.72f to Color(0x55020817),
+                        1.0f to Color(0xCC020817)
+                    )
+                )
+            )
+        )
 
         Column(
             modifier = Modifier
@@ -512,7 +499,8 @@ fun HomeScreen(
 
             Row(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -648,6 +636,56 @@ fun HomeScreen(
                     }
                 }
             }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                val lowerSections = listOf(
+                    Triple("RADIO", Icons.Default.Radio, Color(0xFF38C8D8)),
+                    Triple("DIRECT", Icons.Default.LiveTv, Color(0xFFFFC94A)),
+                    Triple("REPLAY", Icons.Default.Replay, Color(0xFF8A9BFF)),
+                    Triple("HISTORIQUE", Icons.Default.History, Color(0xFF65D6A2))
+                )
+                lowerSections.forEach { (label, icon, tint) ->
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(if (compactHome) 38.dp else 48.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(Color(0xCC07152D))
+                            .border(1.dp, tint.copy(alpha = 0.72f), RoundedCornerShape(13.dp))
+                            .clickable {
+                                when (label) {
+                                    "DIRECT" -> selectedMenu = "LIVE TV"
+                                    "RADIO" -> Toast.makeText(context, "مصادر الراديو ستضاف عند ربط قائمة الراديو", Toast.LENGTH_SHORT).show()
+                                    "REPLAY" -> Toast.makeText(context, "إعادة البث غير متوفرة في بيانات الاشتراك الحالية", Toast.LENGTH_SHORT).show()
+                                    "HISTORIQUE" -> Toast.makeText(context, "سجل المشاهدة سيُستكمل في تحديث لاحق", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .padding(horizontal = if (compactHome) 7.dp else 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = tint,
+                            modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = label,
+                            color = Color.White,
+                            fontSize = if (compactHome) 9.sp else 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
 
         if (selectedMenu == "ISLAM") {
@@ -743,8 +781,8 @@ fun CircularMediaRow(
     onItemClick: (MediaItem) -> Unit
 ) {
     val compactPosters = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    val posterWidth = if (compactPosters) 58.dp else 82.dp
-    val posterHeight = if (compactPosters) 82.dp else 116.dp
+    val posterWidth = if (compactPosters) 72.dp else 112.dp
+    val posterHeight = if (compactPosters) 102.dp else 158.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -769,7 +807,7 @@ fun CircularMediaRow(
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compactPosters) 7.dp else 10.dp)) {
             if (items.isEmpty()) {
-                items(6) { idx ->
+                items(2) { idx ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.width(if (compactPosters) 64.dp else 88.dp)
