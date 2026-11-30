@@ -3,6 +3,7 @@ package com.alin4k.iptv
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -33,6 +34,8 @@ class LocalPairing(
     @Volatile private var server: ServerSocket? = null
     @Volatile private var registration: NsdManager.RegistrationListener? = null
     @Volatile private var currentPin: String? = null
+    @Volatile private var pinCreatedAt: Long = 0L
+    @Volatile private var multicastLock: WifiManager.MulticastLock? = null
     private val stopped = AtomicBoolean(false)
 
     @Synchronized
@@ -46,6 +49,8 @@ class LocalPairing(
         server = socket
         val pin = (100000 + SecureRandom().nextInt(900000)).toString()
         currentPin = pin
+        pinCreatedAt = System.currentTimeMillis()
+        acquireMulticastLock()
         val service = NsdServiceInfo().apply {
             serviceName = PREFIX + pin
             serviceType = SERVICE_TYPE
@@ -75,7 +80,7 @@ class LocalPairing(
                     val request = readRequest(client)
                     val expected = currentPin
                     val supplied = request.path.substringAfter("pin=", "").substringBefore("&")
-                    if (expected.isNullOrBlank() || supplied != expected || !request.method.equals("POST", true) || !request.path.startsWith("/send")) {
+                    if (expected.isNullOrBlank() || System.currentTimeMillis() - pinCreatedAt > 120_000L || supplied != expected || !request.method.equals("POST", true) || !request.path.startsWith("/send")) {
                         respond(client, 403, "رفض الربط")
                     } else {
                         val json = JSONObject(request.body)
@@ -165,11 +170,13 @@ class LocalPairing(
             override fun onStopDiscoveryFailed(type: String, errorCode: Int) {}
             override fun onDiscoveryStopped(type: String) {}
         }
+        acquireMulticastLock()
         nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         try {
             latch.await(18, TimeUnit.SECONDS)
         } finally {
             runCatching { nsd.stopServiceDiscovery(listener) }
+            releaseMulticastLock()
         }
         return outcome
     }
@@ -178,10 +185,29 @@ class LocalPairing(
     fun stop() {
         stopped.set(true)
         currentPin = null
+        pinCreatedAt = 0L
         runCatching { registration?.let { nsd.unregisterService(it) } }
+        releaseMulticastLock()
         registration = null
         runCatching { server?.close() }
         server = null
+    }
+
+    private fun acquireMulticastLock() {
+        runCatching {
+            val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val lock = multicastLock ?: wifi.createMulticastLock("ALIN4K-local-pairing").also {
+                it.setReferenceCounted(false)
+                multicastLock = it
+            }
+            if (!lock.isHeld) lock.acquire()
+        }
+    }
+
+    private fun releaseMulticastLock() {
+        runCatching {
+            multicastLock?.let { if (it.isHeld) it.release() }
+        }
     }
 
     private data class HttpRequest(val method: String, val path: String, val body: String)
