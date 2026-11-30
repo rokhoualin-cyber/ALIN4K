@@ -261,13 +261,20 @@ fun HomeScreen(
         } else {
             isLoadingContent = true
             try {
-                val (live, films, series) = manager.fetchContent(sub)
-                liveList = live
-                filmsList = films
-                seriesList = series
+                val result = manager.fetchContent(sub)
+                liveList = result.live
+                filmsList = result.films
+                seriesList = result.series
                 filmShiftOffset = 0
                 filmsWithSeriesActive = false
-                if (live.isEmpty() && films.isEmpty() && series.isEmpty()) {
+                if (result.warnings.isNotEmpty()) {
+                    Toast.makeText(
+                        context,
+                        "تم تحميل جزء من المحتوى:\n" + result.warnings.joinToString("\n"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                if (result.live.isEmpty() && result.films.isEmpty() && result.series.isEmpty()) {
                     Toast.makeText(context, "لم يتم العثور على محتوى في الاشتراك", Toast.LENGTH_LONG).show()
                 }
             } catch (error: Exception) {
@@ -577,7 +584,7 @@ fun HomeScreen(
                 "FILMS" -> if (filmsWithSeriesActive) filmsList + seriesList else filmsList
                 "SÉRIES" -> seriesList
                 "KIDS" -> (liveList + filmsList).filter { it.category == "KIDS" }
-                "SPORT" -> liveList.filter { it.category == "SPORT" }
+                "SPORT" -> (liveList + filmsList).filter { it.category == "SPORT" }
                 else -> liveList
             }
             CategoryOverlay(
