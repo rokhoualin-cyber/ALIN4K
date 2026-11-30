@@ -52,7 +52,8 @@ data class AppUiPrefs(
     val showDate: Boolean = true,
     val showFilmsRow: Boolean = true,
     val showSeriesRow: Boolean = true,
-    val textColorPreset: Int = 0
+    val textColorPreset: Int = 0,
+    val wallpaperUrl: String = ""
 )
 
 private fun loadUiPrefs(context: Context): AppUiPrefs {
@@ -64,7 +65,8 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         showDate = sp.getBoolean("show_date", true),
         showFilmsRow = sp.getBoolean("show_films_row", true),
         showSeriesRow = sp.getBoolean("show_series_row", true),
-        textColorPreset = sp.getInt("text_color_preset", 0)
+        textColorPreset = sp.getInt("text_color_preset", 0),
+        wallpaperUrl = sp.getString("wallpaper_url", "") ?: ""
     )
 }
 
@@ -78,6 +80,7 @@ private fun saveUiPrefs(context: Context, prefs: AppUiPrefs) {
         .putBoolean("show_films_row", prefs.showFilmsRow)
         .putBoolean("show_series_row", prefs.showSeriesRow)
         .putInt("text_color_preset", prefs.textColorPreset)
+        .putString("wallpaper_url", prefs.wallpaperUrl)
         .apply()
 }
 
@@ -374,7 +377,19 @@ fun HomeScreen(
                 if (filmsWithSeriesActive) filmsWithSeriesActive = false
             }
     ) {
-        Alin4kBackdrop(modifier = Modifier.fillMaxSize())
+        if (uiPrefs.wallpaperUrl.isBlank()) {
+            Alin4kBackdrop(modifier = Modifier.fillMaxSize())
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = uiPrefs.wallpaperUrl,
+                    contentDescription = "Fond d'écran ALIN4K",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(Modifier.fillMaxSize().background(Color(0x99020A18)))
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -977,6 +992,8 @@ private fun SettingsDialog(
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
     var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
     var selectedSection by remember { mutableStateOf<String?>(null) }
+    var selectedWallpaper by remember { mutableStateOf(currentUiPrefs.wallpaperUrl) }
+    var wallpaperCategory by remember { mutableStateOf("Mosquées") }
     val activeDialogPalette = textPalettes[colorPreset]
     var clockPreview by remember { mutableStateOf("") }
     var datePreview by remember { mutableStateOf("") }
@@ -1001,6 +1018,7 @@ private fun SettingsDialog(
         Triple("APPARENCE", "Couleurs et thème", Icons.Default.Palette),
         Triple("HEURE", "Horloge et date", Icons.Default.Schedule),
         Triple("ACCUEIL", "Éléments de l'écran principal", Icons.Default.Home),
+        Triple("FONDS D'ÉCRAN", "Mosquées, histoire et voyages", Icons.Default.Wallpaper),
         Triple("À PROPOS", "Informations ALIN4K", Icons.Default.Info)
     )
 
@@ -1030,7 +1048,8 @@ private fun SettingsDialog(
             showDate = showDate,
             showFilmsRow = showFilmsRow,
             showSeriesRow = showSeriesRow,
-            textColorPreset = colorPreset
+            textColorPreset = colorPreset,
+            wallpaperUrl = selectedWallpaper
         )
         onSaveSubAndPrefs(profile, prefs, themeChoice)
     }
@@ -1255,6 +1274,73 @@ private fun SettingsDialog(
                             Switch(checked = showSeriesRow, onCheckedChange = { showSeriesRow = it })
                         }
                         Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                    }
+                    "FONDS D'ÉCRAN" -> {
+                        val categories = listOf("Mosquées", "Historiques", "Touristiques")
+                        val wallpapers = listOf(
+                            Triple("Grande Mosquée d'Alger", "Mosquées", "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Great_mosque_of_algeria_algiers.png/960px-Great_mosque_of_algeria_algiers.png"),
+                            Triple("Mosquée Cheikh Zayed", "Mosquées", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Sheikh_Zayed_Grand_Mosque_%40_Abu_Dhabi_%2815856602738%29.jpg/960px-Sheikh_Zayed_Grand_Mosque_%40_Abu_Dhabi_%2815856602738%29.jpg"),
+                            Triple("قصر الحمراء – غرناطة", "Historiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/The_Alhambra_Palace.jpg/960px-The_Alhambra_Palace.jpg"),
+                            Triple("Taj Mahal – Inde", "Historiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/The_Taj_Mahal%2C_India.jpg/960px-The_Taj_Mahal%2C_India.jpg"),
+                            Triple("Petra – Jordanie", "Touristiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Petra_Treasury.jpg/960px-Petra_Treasury.jpg"),
+                            Triple("Tour Eiffel – Paris", "Touristiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/The_Eiffel_Tower_in_Paris.jpg/960px-The_Eiffel_Tower_in_Paris.jpg")
+                        )
+                        Text("اختَر الفئة", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            categories.forEach { category ->
+                                FilterChip(
+                                    selected = wallpaperCategory == category,
+                                    onClick = { wallpaperCategory = category },
+                                    label = { Text(category, fontSize = 10.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = gold,
+                                        selectedLabelColor = navy,
+                                        labelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(cardBlue).clickable { selectedWallpaper = "" }
+                                .border(if (selectedWallpaper.isBlank()) 2.dp else 1.dp, if (selectedWallpaper.isBlank()) gold else Color(0xFF37618B), RoundedCornerShape(14.dp))
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(76.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(
+                                Brush.verticalGradient(listOf(Color(0xFF061638), Color(0xFF087BEE)))
+                            ))
+                            Spacer(Modifier.width(12.dp))
+                            Text("الخلفية الأصلية ALIN4K", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            if (selectedWallpaper.isBlank()) Icon(Icons.Default.CheckCircle, contentDescription = "مختارة", tint = gold)
+                        }
+                        wallpapers.filter { it.second == wallpaperCategory }.forEach { (name, _, imageUrl) ->
+                            val selected = selectedWallpaper == imageUrl
+                            Row(
+                                Modifier.fillMaxWidth().height(92.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(cardBlue)
+                                    .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color(0xFF37618B), RoundedCornerShape(14.dp))
+                                    .clickable { selectedWallpaper = imageUrl }
+                                    .padding(7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(
+                                    model = imageUrl,
+                                    contentDescription = name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.width(116.dp).fillMaxHeight().clip(RoundedCornerShape(9.dp))
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                if (selected) Icon(Icons.Default.CheckCircle, contentDescription = "مختارة", tint = gold)
+                            }
+                        }
+                        Text(
+                            "تظهر الخلفية المختارة في الشاشة الرئيسية. يلزم اتصال بالإنترنت لتحميل صور المعرض.",
+                            color = Color(0xFFB5C9DE),
+                            fontSize = 10.sp
+                        )
                     }
                     "À PROPOS" -> {
                         val packageInfo = remember {
