@@ -1418,7 +1418,7 @@ private fun SettingsDialog(
                                 pairingStatus = "جاري إنشاء رقم الربط..."
                                 localPairing.startReceiver(
                                     onCode = { code -> Handler(Looper.getMainLooper()).post { pairingCode = code; pairingStatus = "أدخل هذا الرقم في الهاتف. صالح لعملية إرسال واحدة." } },
-                                    onReceived = { profile -> Handler(Looper.getMainLooper()).post { savedProfiles = manager.getSubscriptions(); selectedType = profile.type; subName = profile.name; serverUrl = profile.serverUrl; username = profile.username; password = profile.password; pairingCode = ""; pairingStatus = "تم استلام الاشتراك وحفظه في التلفاز." } },
+                                    onReceived = { profile -> Handler(Looper.getMainLooper()).post { savedProfiles = manager.getSubscriptions(); selectedType = profile.type; subName = profile.name; serverUrl = profile.serverUrl; username = profile.username; password = profile.password; pairingCode = ""; pairingStatus = "تم استلام الاشتراك وحفظه في التلفاز."; onSaveSubAndPrefs(profile, currentUiPrefs, currentTheme) } },
                                     onError = { message -> Handler(Looper.getMainLooper()).post { pairingStatus = message; pairingCode = "" } }
                                 )
                             }, colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy), modifier = Modifier.fillMaxWidth()) { Text("اعرض رقم الربط على التلفاز") }
