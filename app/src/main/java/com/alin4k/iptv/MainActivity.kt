@@ -218,3 +218,5 @@ fun SplashScreen(brandTitle: String) {
             ),
         contentAlignment = Alignment.Center
     ) {
+        BrandLogo(
+            brandTitle = brandTitle
