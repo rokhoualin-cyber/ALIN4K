@@ -32,8 +32,7 @@ private data class RadioStation(val name: String, val stream: String, val countr
 
 private suspend fun loadRadioStations(query: String): List<RadioStation> = withContext(Dispatchers.IO) {
     val encoded = java.net.URLEncoder.encode(query, "UTF-8")
-    val endpoint = "https://de1.api.radio-browser.info/json/stations/search?countrycode= DZ&name=$encoded&limit=100&hidebroken=true&order=votes&reverse=true"
-        .replace("countrycode= DZ", "countrycode=DZ")
+    val endpoint = "https://de1.api.radio-browser.info/json/stations/search?countrycode=DZ&name=$encoded&limit=100&hidebroken=true&order=votes&reverse=true"
     val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -148,7 +147,7 @@ fun RadioScreen(onBack: () -> Unit, onSelect: (MediaItem) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(error!!, color = Color.White)
-                Button(onClick = { kotlinx.coroutines.MainScope().launch { refresh(query) } }) {
+                Button(onClick = { scope.launch { refresh(query) } }) {
                     Text("Réessayer")
                 }
             }
