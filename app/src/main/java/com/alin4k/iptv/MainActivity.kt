@@ -383,27 +383,32 @@ fun HomeScreen(
     )
     var bgIndex by remember { mutableStateOf(Math.floorMod(themeIndex, backgrounds.size)) }
 
-    // Screen-fitted wallpapers: 16:9 for TV and portrait 9:16 for phones.
-    val natureWallpaperUrls = remember {
+    // Cinematic wallpapers: movies, stadiums, nature and modern technology.
+    val wallpaperUrls = remember {
         listOf(
-            // Calm lakes, mountains, forests and warm sunsets.
+            // Cinema and film atmosphere.
+            "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=90",
+            "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1920&h=1080&q=90",
+            // Stadiums and sport.
+            "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=90",
+            "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1920&h=1080&q=90",
+            // Nature and landscapes.
             "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1920&h=1080&q=90",
             "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&h=1080&q=90",
             "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1920&h=1080&q=90",
             "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1920&h=1080&q=90"
+            // Technology and digital worlds.
+            "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&h=1080&q=90",
+            "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1920&h=1080&q=90"
         )
     }
-    var natureWallpaperIndex by remember { mutableStateOf(0) }
+    var wallpaperIndex by remember { mutableStateOf(0) }
 
     LaunchedEffect(uiPrefs.wallpaperUrl) {
         if (uiPrefs.wallpaperUrl.isBlank()) {
             while (true) {
                 delay(120_000L)
-                natureWallpaperIndex = (natureWallpaperIndex + 1) % natureWallpaperUrls.size
+                wallpaperIndex = (wallpaperIndex + 1) % wallpaperUrls.size
             }
         }
     }
@@ -433,7 +438,7 @@ fun HomeScreen(
             }
     ) {
         Crossfade(
-            targetState = uiPrefs.wallpaperUrl.ifBlank { natureWallpaperUrls[natureWallpaperIndex] },
+            targetState = uiPrefs.wallpaperUrl.ifBlank { wallpaperUrls[wallpaperIndex] },
             animationSpec = tween(durationMillis = 2400),
             label = "alin4k-cinematic-wallpaper"
         ) { wallpaper ->
