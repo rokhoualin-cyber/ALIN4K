@@ -1170,6 +1170,14 @@ private fun SettingsDialog(
     var savedProfiles by remember { mutableStateOf(manager.getSubscriptions()) }
     var expiryPreview by remember { mutableStateOf("—") }
     var isNewProfile by remember { mutableStateOf(false) }
+    val pairingClient = remember { PairingClient() }
+    var receiverPin by remember { mutableStateOf("") }
+    var receiverToken by remember { mutableStateOf("") }
+    var senderPin by remember { mutableStateOf("") }
+    var pairingBusy by remember { mutableStateOf(false) }
+    var pairingMessage by remember { mutableStateOf<String?>(null) }
+    var incomingPending by remember { mutableStateOf(false) }
+    var transferProfile by remember { mutableStateOf(currentSub ?: savedProfiles.firstOrNull()) }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
@@ -1419,13 +1427,153 @@ private fun SettingsDialog(
                 } else when (selectedSection) {
                     "TRANSFERT" -> {
                         Text("ربط الأجهزة عبر الإنترنت برقم PIN", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text("الهدف: هاتف مع تلفاز أو هاتف آخر، حتى لو كان كل جهاز على شبكة مختلفة أو في مكان مختلف.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
-                        Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.Phonelink, contentDescription = null, tint = gold, modifier = Modifier.size(34.dp))
-                            Text("PIN من 6 أرقام — استعمال مرة واحدة", color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("لن نستخدم اكتشاف Wi-Fi المحلي أو الاتصال المباشر بين الأجهزة. الربط السحابي يحتاج خادماً آمناً مخصصاً لتوليد الأكواد ونقل الاشتراك بعد موافقة الجهاز المستقبل.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
-                            Text("حالة الخدمة: الخادم السحابي لم يُربط بعد، لذلك أوقفنا طريقة الشبكة المحلية القديمة حتى لا نعطيك ربطاً لا يعمل خارج نفس الشبكة.", color = Color(0xFFFFCC80), fontSize = 11.sp)
+                        Text("يعمل بين هاتف وتلفاز أو هاتفين، حتى لو كان كل جهاز على شبكة إنترنت مختلفة.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+
+                        Column(
+                            Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp))
+                                .border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(Icons.Default.Phonelink, contentDescription = null, tint = gold, modifier = Modifier.size(30.dp))
+                            Text("الجهاز المستقبل — أنشئ كوداً", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("افتح هذا القسم على التلفاز أو الهاتف الذي سيستقبل الاشتراك.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                            OutlinedButton(
+                                enabled = !pairingBusy,
+                                onClick = {
+                                    scope.launch {
+                                        pairingBusy = true
+                                        pairingMessage = null
+                                        runCatching { pairingClient.createSession() }
+                                            .onSuccess {
+                                                receiverPin = it.pin
+                                                receiverToken = it.receiverToken
+                                                incomingPending = false
+                                                pairingMessage = "الكود صالح لمدة دقيقتين ويُستخدم مرة واحدة."
+                                            }
+                                            .onFailure { pairingMessage = it.message ?: "تعذر إنشاء الكود." }
+                                        pairingBusy = false
+                                    }
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                            ) {
+                                if (pairingBusy) CircularProgressIndicator(Modifier.size(16.dp), color = gold, strokeWidth = 2.dp)
+                                else Icon(Icons.Default.VpnKey, contentDescription = null)
+                                Spacer(Modifier.width(7.dp))
+                                Text("إنشاء كود الربط")
+                            }
+                            if (receiverPin.isNotBlank()) {
+                                Text(receiverPin.chunked(3).joinToString(" "), color = gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("أدخل هذا الرقم في الجهاز المرسل قبل انتهاء الدقيقتين.", color = Color.White, fontSize = 11.sp)
+                                OutlinedButton(
+                                    enabled = !pairingBusy,
+                                    onClick = {
+                                        scope.launch {
+                                            pairingBusy = true
+                                            runCatching { pairingClient.status(receiverPin, receiverToken) }
+                                                .onSuccess {
+                                                    incomingPending = it.pending
+                                                    pairingMessage = if (it.pending) "وصل اشتراك. راجع طلب النقل ثم اضغط قبول واستلام."
+                                                        else "لا يوجد طلب نقل حتى الآن."
+                                                }
+                                                .onFailure { pairingMessage = it.message ?: "تعذر فحص الطلب." }
+                                            pairingBusy = false
+                                        }
+                                    },
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                                ) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("التحقق من وصول الاشتراك")
+                                }
+                                if (incomingPending) {
+                                    Button(
+                                        enabled = !pairingBusy,
+                                        onClick = {
+                                            scope.launch {
+                                                pairingBusy = true
+                                                runCatching { pairingClient.acceptAndReceive(receiverPin, receiverToken) }
+                                                    .onSuccess { received ->
+                                                        val newPrefs = AppUiPrefs(
+                                                            brandTitle = brandTitle,
+                                                            use24HourFormat = use24Hour,
+                                                            showClock = showClock,
+                                                            showDate = showDate,
+                                                            showFilmsRow = showFilmsRow,
+                                                            showSeriesRow = showSeriesRow,
+                                                            textColorPreset = colorPreset,
+                                                            wallpaperUrl = selectedWallpaper
+                                                        )
+                                                        onSaveSubAndPrefs(received, newPrefs, themeChoice)
+                                                    }
+                                                    .onFailure { pairingMessage = it.message ?: "تعذر استلام الاشتراك." }
+                                                pairingBusy = false
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy)
+                                    ) {
+                                        Icon(Icons.Default.CheckCircle, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("أوافق — استلام الاشتراك")
+                                    }
+                                }
+                            }
                         }
+
+                        Column(
+                            Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp))
+                                .border(1.dp, Color(0xFF37618B), RoundedCornerShape(16.dp)).padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("الجهاز المرسل — أرسل اشتراكاً", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("اختر اشتراكاً محفوظاً ثم أدخل كود الجهاز المستقبل.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                            if (savedProfiles.isEmpty()) {
+                                Text("لا يوجد اشتراك محفوظ لإرساله. أضف اشتراكاً أولاً من قسم PLAYLIST.", color = Color(0xFFFFCC80), fontSize = 11.sp)
+                            } else {
+                                savedProfiles.forEach { profile ->
+                                    val selected = transferProfile?.let { it.serverUrl == profile.serverUrl && it.username == profile.username && it.type == profile.type } == true
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                            .background(if (selected) gold.copy(alpha = 0.14f) else Color(0xFF0A1B30))
+                                            .border(1.dp, if (selected) gold else Color(0xFF37618B), RoundedCornerShape(10.dp))
+                                            .clickable { transferProfile = profile }.padding(9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.PlaylistPlay, null, tint = if (selected) gold else Color.White)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(profile.name, color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                        if (selected) Icon(Icons.Default.CheckCircle, null, tint = gold)
+                                    }
+                                }
+                                ClearInputField(senderPin, { senderPin = it.filter(Char::isDigit).take(6) }, "كود الجهاز المستقبل — 6 أرقام", activeDialogPalette)
+                                OutlinedButton(
+                                    enabled = !pairingBusy && senderPin.length == 6 && transferProfile != null,
+                                    onClick = {
+                                        val selectedProfile = transferProfile
+                                        if (selectedProfile != null) scope.launch {
+                                            pairingBusy = true
+                                            pairingMessage = null
+                                            runCatching { pairingClient.send(senderPin, selectedProfile) }
+                                                .onSuccess { pairingMessage = "تم إرسال الاشتراك. ينتظر موافقة الجهاز المستقبل." }
+                                                .onFailure { pairingMessage = it.message ?: "فشل إرسال الاشتراك." }
+                                            pairingBusy = false
+                                        }
+                                    },
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                                ) {
+                                    Icon(Icons.Default.Send, contentDescription = null)
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("إرسال الاشتراك")
+                                }
+                            }
+                        }
+                        pairingMessage?.let {
+                            Text(it, color = if (it.startsWith("تم")) Color(0xFF69F0AE) else Color(0xFFFFCC80), fontSize = 11.sp)
+                        }
+                        Text(
+                            "النقل يتم عبر HTTPS. بيانات الاشتراك تبقى مؤقتاً في خادم الربط لمدة لا تتجاوز دقيقتين حتى يستلمها الجهاز المستقبل؛ ليست هذه ميزة تشفير طرف إلى طرف.",
+                            color = Color(0xFF9CB6D2), fontSize = 10.sp
+                        )
                     }
                     "PLAYLIST" -> {
                         Text("MES ABONNEMENTS  •  ${savedProfiles.size}", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
