@@ -1900,7 +1900,7 @@ private fun SettingsDialog(
                                 Brush.verticalGradient(listOf(Color(0xFF061638), Color(0xFF087BEE)))
                             ))
                             Spacer(Modifier.width(12.dp))
-                            Text("الخلفية الأصلية ALIN4K", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            Text("خلفيات متغيرة تلقائياً كل دقيقتين", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                             if (selectedWallpaper.isBlank()) Icon(Icons.Default.CheckCircle, contentDescription = "مختارة", tint = gold)
                         }
                         wallpapers.filter { it.second == wallpaperCategory }.forEach { (name, _, imageUrl) ->
@@ -1926,7 +1926,7 @@ private fun SettingsDialog(
                             }
                         }
                         Text(
-                            "تظهر الخلفية المختارة في الشاشة الرئيسية. يلزم اتصال بالإنترنت لتحميل صور المعرض.",
+                            "عند اختيار الخلفيات المتغيرة تلقائياً تتبدل الصور العصرية كل دقيقتين. اختيار صورة منفردة يثبتها كخلفية. يلزم اتصال بالإنترنت لتحميل الصور.",
                             color = Color(0xFFB5C9DE),
                             fontSize = 10.sp
                         )
