@@ -1196,9 +1196,9 @@ private fun SettingsDialog(
     var transferProfile by remember { mutableStateOf(currentSub ?: savedProfiles.firstOrNull()) }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
-    var serverUrl by remember { mutableStateOf(currentSub?.serverUrl?.takeUnless { currentSub.isOfficial } ?: "") }
-    var username by remember { mutableStateOf(currentSub?.username?.takeUnless { currentSub.isOfficial } ?: "") }
-    var password by remember { mutableStateOf(currentSub?.password?.takeUnless { currentSub.isOfficial } ?: "") }
+    var serverUrl by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.serverUrl.orEmpty()) }
+    var username by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.username.orEmpty()) }
+    var password by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.password.orEmpty()) }
 
     val hasCamera = remember {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
