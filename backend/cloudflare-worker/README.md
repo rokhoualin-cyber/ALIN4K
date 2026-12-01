@@ -9,8 +9,8 @@ This Worker is the short-lived relay required for phone-to-TV and phone-to-phone
 3. Deploy with `npx wrangler deploy`.
 4. Copy the HTTPS Worker URL.
 5. In the Android project, add this Gradle property to the build environment:
-   `-PP AIRING_API_BASE_URL=https://YOUR-WORKER.workers.dev`
-   (Use the exact property name `PAIRING_API_BASE_URL`; there must be no space after `-P`.)
+   `-PPAIRING_API_BASE_URL=https://YOUR-WORKER.workers.dev`
+   (The property name is exactly `PAIRING_API_BASE_URL`.)
 6. Rebuild the app. The app deliberately refuses non-HTTPS pairing endpoints.
 
 ## Flow
