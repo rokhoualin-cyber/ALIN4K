@@ -2,9 +2,9 @@ name: Build ALIN4K APK
 
 on:
   push:
-    branches: [ main, master, repair/build-and-settings ]
+    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, repair/build-and-settings ]
   workflow_dispatch:
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon --stacktrace -PPAIRING_API_BASE_URL="${{ secrets.PAIRING_API_BASE_URL }}"
 
       - name: Verify APK package, version and signature
         shell: bash
@@ -42,14 +42,14 @@ jobs:
           test -x "$APKSIGNER"
           BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
           echo "$BADGING"
-          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='4' versionName='1.0-update-4'"
+          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='5' versionName='1.0-update-5'"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
       - name: Rename APK to ALIN4K.apk
-        run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K-Update-04.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K-Update-05.apk
 
       - name: Upload ALIN4K.apk
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN4K-Update-04
+          name: ALIN4K-Update-05
           path: ALIN4K-Update-04.apk
