@@ -94,14 +94,15 @@ class SubscriptionManager(context: Context) {
         else profiles.add(updated)
         val array = JSONArray()
         profiles.forEach { array.put(profileToJson(it)) }
-        val editor = prefs.edit().putString("subscriptions_json", array.toString())
-        if (prefs.getString("active_subscription_key", null) == originalKey) {
-            editor.putString("active_subscription_key", subscriptionKey(updated))
-                .putString("sub_name", updated.name).putString("sub_type", updated.type)
-                .putString("sub_url", updated.serverUrl).putString("sub_user", updated.username)
-                .putString("sub_pass", updated.password)
-        }
-        editor.apply()
+        val editor = prefs.edit()
+            .putString("subscriptions_json", array.toString())
+            .putString("active_subscription_key", subscriptionKey(updated))
+            .putString("sub_name", updated.name)
+            .putString("sub_type", updated.type)
+            .putString("sub_url", updated.serverUrl)
+            .putString("sub_user", updated.username)
+            .putString("sub_pass", updated.password)
+
     }
 
     fun removeSubscription(profile: SubscriptionProfile) {
