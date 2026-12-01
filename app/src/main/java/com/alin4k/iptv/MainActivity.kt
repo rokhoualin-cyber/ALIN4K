@@ -1441,18 +1441,25 @@ private fun SettingsDialog(
                             OutlinedButton(
                                 enabled = !pairingBusy,
                                 onClick = {
+                                    // Give immediate visible feedback even on TV devices.
+                                    pairingBusy = true
+                                    pairingMessage = "جارٍ الاتصال بخادم الربط لإنشاء الكود..."
+                                    Toast.makeText(context, "جارٍ إنشاء كود الربط...", Toast.LENGTH_SHORT).show()
                                     scope.launch {
-                                        pairingBusy = true
-                                        pairingMessage = null
-                                        runCatching { pairingClient.createSession() }
-                                            .onSuccess {
-                                                receiverPin = it.pin
-                                                receiverToken = it.receiverToken
-                                                incomingPending = false
-                                                pairingMessage = "الكود صالح لمدة دقيقتين ويُستخدم مرة واحدة."
-                                            }
-                                            .onFailure { pairingMessage = it.message ?: "تعذر إنشاء الكود." }
-                                        pairingBusy = false
+                                        try {
+                                            val session = pairingClient.createSession()
+                                            receiverPin = session.pin
+                                            receiverToken = session.receiverToken
+                                            incomingPending = false
+                                            pairingMessage = "تم إنشاء الكود بنجاح. صالح لمدة دقيقتين ويُستخدم مرة واحدة."
+                                            Toast.makeText(context, "تم إنشاء كود الربط.", Toast.LENGTH_LONG).show()
+                                        } catch (error: Exception) {
+                                            val reason = error.message?.takeIf { it.isNotBlank() } ?: "خطأ غير معروف"
+                                            pairingMessage = "تعذر إنشاء الكود: $reason"
+                                            Toast.makeText(context, "تعذر إنشاء الكود: $reason", Toast.LENGTH_LONG).show()
+                                        } finally {
+                                            pairingBusy = false
+                                        }
                                     }
                                 },
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
