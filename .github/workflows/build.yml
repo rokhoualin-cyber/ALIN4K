@@ -2,9 +2,9 @@ name: Build ALIN4K APK
 
 on:
   push:
-    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing ]
+    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing, fix/pairing-create-button-feedback ]
   pull_request:
-    branches: [ main, master, repair/build-and-settings ]
+    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing ]
   workflow_dispatch:
 
 permissions:
