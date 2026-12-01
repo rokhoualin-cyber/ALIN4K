@@ -168,7 +168,7 @@ async function proxyOfficialSubscription(request, env, url) {
     } catch {
       return json({ error: "Official provider configuration is invalid." }, 503);
     }
-    upstream.pathname = upstream.pathname.replace(/\\/$/, "") + "/player_api.php";
+    upstream.pathname = upstream.pathname.replace(/\/$/, "") + "/player_api.php";
     upstream.search = "";
     url.searchParams.forEach((value, key) => {
       if (key !== "username" && key !== "password") upstream.searchParams.set(key, value);
@@ -176,7 +176,7 @@ async function proxyOfficialSubscription(request, env, url) {
     upstream.searchParams.set("username", providerUser);
     upstream.searchParams.set("password", providerPass);
   } else {
-    const match = url.pathname.match(/^\\/v1\\/official\\/(live|movie|series)\\/([^/]+)\\/([^/]+)\\/([^/]+)$/);
+    const match = url.pathname.match(/^\/v1\/official\/(live|movie|series)\/([^/]+)\/([^/]+)\/([^/]+)$/);
     if (!match || match[2] !== "alin4k" || match[3] !== clientToken) {
       return json({ error: "Not found." }, 404);
     }
@@ -186,7 +186,7 @@ async function proxyOfficialSubscription(request, env, url) {
       return json({ error: "Official provider configuration is invalid." }, 503);
     }
     const [, kind, , , file] = match;
-    upstream.pathname = upstream.pathname.replace(/\\/$/, "") + "/" + kind + "/" +
+    upstream.pathname = upstream.pathname.replace(/\/$/, "") + "/" + kind + "/" +
       encodeURIComponent(providerUser) + "/" + encodeURIComponent(providerPass) + "/" + file;
     upstream.search = "";
   }
