@@ -586,50 +586,16 @@ fun HomeScreen(
                     .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .padding(top = 12.dp),
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.Start
+                        .padding(horizontal = if (compactHome) 2.dp else 14.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Spacer(Modifier.weight(0.28f))
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
-                    ) {
-                        Text(
-                            text = uiPrefs.brandTitle.uppercase(Locale.ROOT),
-                            color = Color(0xFFE7C47E),
-                            fontSize = if (compactHome) 27.sp else 48.sp,
-                            fontWeight = FontWeight.Light,
-                            letterSpacing = if (compactHome) 2.2.sp else 4.5.sp,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "IPTV  •  PREMIUM",
-                            color = Color(0xFFF3E8D2).copy(alpha = 0.9f),
-                            fontSize = if (compactHome) 10.sp else 15.sp,
-                            letterSpacing = if (compactHome) 2.5.sp else 5.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Box(
-                            Modifier.width(if (compactHome) 95.dp else 180.dp)
-                                .height(1.dp)
-                                .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFD6AD62), Color.Transparent)))
-                        )
-                        Text(
-                            text = "Votre expérience TV, à son meilleur.",
-                            color = Color(0xFFE9DFCE),
-                            fontSize = if (compactHome) 10.sp else 14.sp,
-                            fontWeight = FontWeight.Normal
-                        )
-                    }
-                    Spacer(Modifier.weight(0.16f))
                     if (uiPrefs.showFilmsRow) {
                         CircularMediaRow(
-                            title = "À LA UNE",
+                            title = "",
                             items = displayedFilmsItems.take(2),
                             titleColor = Color.White,
                             itemTextColor = Color(0xFFEAF2FF),
@@ -643,133 +609,78 @@ fun HomeScreen(
                 Spacer(Modifier.width(28.dp))
 
                 val menuItems = listOf(
-                    "LIVE TV" to Color(0xFFD6AD62),
-                    "FILMS" to Color(0xFFD6AD62),
-                    "SÉRIES" to Color(0xFFD6AD62),
-                    "SPORT" to Color(0xFFD6AD62),
-                    "KIDS" to Color(0xFFD6AD62),
-                    "ISLAM" to Color(0xFFD6AD62),
-                    "RÉGLAGES" to Color(0xFFD6AD62)
+                    "LIVE TV", "FILMS", "SPORT", "SÉRIES",
+                    "RADIO", "FAVORIS", "RÉCENTS", "PARAMÈTRES",
+                    "TRANSFERT", "À PROPOS"
                 )
 
                 Column(
                     modifier = Modifier
-                        .width(if (compactHome) 146.dp else 226.dp)
+                        .width(if (compactHome) 132.dp else 196.dp)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.End
                 ) {
-                    menuItems.forEach { (label, tint) ->
+                    menuItems.forEach { label ->
                         var focused by remember(label) { mutableStateOf(false) }
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .then(if (label == "LIVE TV") Modifier.focusRequester(homeMenuFocusRequester) else Modifier)
                                 .fillMaxWidth()
-                                .height(if (compactHome) 41.dp else 52.dp)
+                                .height(if (compactHome) 34.dp else 42.dp)
                                 .onFocusChanged { focused = it.isFocused }
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(if (focused || selectedMenu == label) Color(0xFF342817).copy(alpha = 0.94f) else Color(0xCC100E0B))
+                                .clip(RoundedCornerShape(8.dp))
                                 .border(
-                                    width = if (focused || selectedMenu == label) 2.dp else 0.8.dp,
-                                    color = tint.copy(alpha = if (focused || selectedMenu == label) 1f else 0.48f),
-                                    shape = RoundedCornerShape(13.dp)
+                                    width = if (focused) 1.6.dp else 0.dp,
+                                    color = Color(0xFFFFC94A).copy(alpha = if (focused) 1f else 0f),
+                                    shape = RoundedCornerShape(8.dp)
                                 )
                                 .clickable {
-                                    if (label == "RÉGLAGES") {
-                                        showSettings = true
-                                    } else if (label == "FILMS") {
-                                        filmsWithSeriesActive = false
-                                        selectedMenu = label
-                                    } else {
-                                        selectedMenu = label
+                                    when (label) {
+                                        "PARAMÈTRES" -> {
+                                            initialSettingsSection = null
+                                            showSettings = true
+                                        }
+                                        "TRANSFERT" -> {
+                                            initialSettingsSection = "TRANSFERT"
+                                            showSettings = true
+                                        }
+                                        "RADIO" -> showRadio = true
+                                        "À PROPOS" -> {
+                                            initialSettingsSection = "À PROPOS"
+                                            showSettings = true
+                                        }
+                                        "FILMS" -> {
+                                            filmsWithSeriesActive = false
+                                            selectedMenu = label
+                                        }
+                                        "FAVORIS", "RÉCENTS" -> Toast.makeText(
+                                            context,
+                                            if (label == "FAVORIS") "لا توجد عناصر مفضلة بعد" else "لا يوجد سجل مشاهدة بعد",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        else -> selectedMenu = label
                                     }
                                 }
                                 .focusable()
-                                .padding(horizontal = if (compactHome) 8.dp else 13.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = if (compactHome) 7.dp else 12.dp),
+                            contentAlignment = Alignment.CenterEnd
                         ) {
-                            Icon(
-                                imageVector = when (label) {
-                                    "LIVE TV" -> Icons.Default.LiveTv
-                                    "FILMS" -> Icons.Default.LocalMovies
-                                    "SÉRIES" -> Icons.Default.Theaters
-                                    "SPORT" -> Icons.Default.SportsSoccer
-                                    "KIDS" -> Icons.Default.ChildCare
-                                    "ISLAM" -> Icons.Default.Mosque
-                                    else -> Icons.Default.Settings
-                                },
-                                contentDescription = null,
-                                tint = if (focused) Color(0xFFFFE3A6) else Color(0xFFD6AD62),
-                                modifier = Modifier.size(if (compactHome) 18.dp else 22.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
                             Text(
                                 text = label,
-                                color = if (focused) Color(0xFFFFE3A6) else Color(0xFFF4EBDD),
-                                fontSize = if (compactHome) 12.sp else 15.sp,
-                                fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                letterSpacing = if (focused) 0.7.sp else 0.35.sp,
+                                color = if (focused) Color(0xFFFFD76A) else Color(0xFFF4EBDD),
+                                fontSize = if (compactHome) 11.sp else 16.sp,
+                                fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.Medium,
+                                letterSpacing = if (focused) 0.9.sp else 0.45.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                                modifier = Modifier.weight(1f)
+                                maxLines = 1
                             )
                         }
-                        Spacer(Modifier.height(if (compactHome) 5.dp else 8.dp))
+                        Spacer(Modifier.height(if (compactHome) 3.dp else 6.dp))
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val lowerSections = listOf(
-                    Triple("RADIO", Icons.Default.Radio, Color(0xFF38C8D8)),
-                    Triple("THÈMES", Icons.Default.Palette, Color(0xFFFFC94A)),
-                    Triple("REPLAY", Icons.Default.Replay, Color(0xFF8A9BFF)),
-                    Triple("HISTORIQUE", Icons.Default.History, Color(0xFF65D6A2))
-                )
-                lowerSections.forEach { (label, icon, tint) ->
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(if (compactHome) 38.dp else 48.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(Color(0xE6110F0C))
-                            .border(1.dp, Color(0xFFD6AD62).copy(alpha = 0.68f), RoundedCornerShape(13.dp))
-                            .clickable {
-                                when (label) {
-                                    "THÈMES" -> {
-                                        initialSettingsSection = "APPARENCE"
-                                        showSettings = true
-                                    }
-                                    "RADIO" -> showRadio = true
-                                    "REPLAY" -> Toast.makeText(context, "إعادة البث غير متوفرة في بيانات الاشتراك الحالية", Toast.LENGTH_SHORT).show()
-                                    "HISTORIQUE" -> Toast.makeText(context, "سجل المشاهدة سيُستكمل في تحديث لاحق", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            .padding(horizontal = if (compactHome) 7.dp else 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = Color(0xFFD6AD62),
-                            modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = label,
-                            color = Color(0xFFF4EBDD),
-                            fontSize = if (compactHome) 9.sp else 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
         }
 
         if (showRadio) {
