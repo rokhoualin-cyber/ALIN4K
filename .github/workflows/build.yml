@@ -88,10 +88,12 @@ jobs:
           name: ALIN4K-4.1.4
           path: ALIN4K-4.1.4.apk
       - name: Publish public download release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/internet-device-pairing'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/subscription-management-delete-edit'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.1.4
-          name: ALIN4K 4.1.4
+          tag_name: v4.1.4-test
+          name: ALIN4K 4.1.4 — TEST
+          body: Public test build for user testing only. This is not the final release.
+          prerelease: true
           files: ALIN4K-4.1.4.apk
-          make_latest: true
+          make_latest: false
