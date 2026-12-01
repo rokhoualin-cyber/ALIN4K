@@ -208,7 +208,8 @@ async function proxyOfficialSubscription(request, env, url) {
     if (!upstreamResponse.ok) return json({ error: "تعذر تحميل بيانات الاشتراك الرسمي." }, 502);
     try {
       const data = JSON.parse(body);
-      const sanitized = removeProviderUrls(data);
+      const providerHostname = new URL(providerUrl).hostname.toLowerCase();
+      const sanitized = removeProviderUrls(data, providerHostname);
       return new Response(JSON.stringify(sanitized), {
         status: 200,
         headers: {
@@ -230,13 +231,16 @@ async function proxyOfficialSubscription(request, env, url) {
   return new Response(upstreamResponse.body, { status: upstreamResponse.status, headers });
 }
 
-function removeProviderUrls(value) {
-  if (Array.isArray(value)) return value.map(removeProviderUrls);
+function removeProviderUrls(value, providerHostname) {
+  if (typeof value === "string") {
+    return providerHostname && value.toLowerCase().includes(providerHostname) ? "" : value;
+  }
+  if (Array.isArray(value)) return value.map(item => removeProviderUrls(item, providerHostname));
   if (!value || typeof value !== "object") return value;
   const clean = {};
   for (const [key, item] of Object.entries(value)) {
     if (["direct_source", "stream_url", "stream_url_hls", "url"].includes(key.toLowerCase())) continue;
-    clean[key] = removeProviderUrls(item);
+    clean[key] = removeProviderUrls(item, providerHostname);
   }
   return clean;
 }
