@@ -440,7 +440,7 @@ fun HomeScreen(
             AsyncImage(
                 model = if (compactHome) natureWallpaperUrls[index].replace("w=1920&h=1080", "w=1080&h=1920") else natureWallpaperUrls[index],
                 contentDescription = "Fond naturel ALIN4K",
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -1166,12 +1166,6 @@ private fun SettingsDialog(
     var savedProfiles by remember { mutableStateOf(manager.getSubscriptions()) }
     var expiryPreview by remember { mutableStateOf("—") }
     var isNewProfile by remember { mutableStateOf(false) }
-    val localPairing = remember { LocalPairing(context, manager) }
-    var pairingCode by remember { mutableStateOf("") }
-    var pairingPinInput by remember { mutableStateOf("") }
-    var pairingStatus by remember { mutableStateOf("يجب أن يكون الهاتف والتلفاز على شبكة Wi-Fi نفسها.") }
-    var isSendingPair by remember { mutableStateOf(false) }
-    DisposableEffect(localPairing) { onDispose { localPairing.stop() } }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
@@ -1420,39 +1414,14 @@ private fun SettingsDialog(
                     )
                 } else when (selectedSection) {
                     "TRANSFERT" -> {
-                        Text("ربط الهاتف بالتلفاز برقم", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text("افتح هذه الصفحة على التلفاز واعرض الرقم، ثم افتحها على الهاتف وأدخل الرقم لإرسال الاشتراك. يجب أن يكون الجهازان على شبكة Wi-Fi نفسها.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
-                        Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("على التلفاز", color = gold, fontWeight = FontWeight.Bold)
-                            Button(onClick = {
-                                pairingCode = ""
-                                pairingStatus = "جاري إنشاء رقم الربط..."
-                                localPairing.startReceiver(
-                                    onCode = { code -> Handler(Looper.getMainLooper()).post { pairingCode = code; pairingStatus = "أدخل هذا الرقم في الهاتف. صالح لعملية إرسال واحدة." } },
-                                    onReceived = { profile -> Handler(Looper.getMainLooper()).post { savedProfiles = manager.getSubscriptions(); selectedType = profile.type; subName = profile.name; serverUrl = profile.serverUrl; username = profile.username; password = profile.password; pairingCode = ""; pairingStatus = "تم استلام الاشتراك وحفظه في التلفاز."; onSaveSubAndPrefs(profile, currentUiPrefs, currentTheme) } },
-                                    onError = { message -> Handler(Looper.getMainLooper()).post { pairingStatus = message; pairingCode = "" } }
-                                )
-                            }, colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy), modifier = Modifier.fillMaxWidth()) { Text("اعرض رقم الربط على التلفاز") }
-                            if (pairingCode.isNotBlank()) Text(pairingCode, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp)
+                        Text("ربط الأجهزة عبر الإنترنت برقم PIN", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("الهدف: هاتف مع تلفاز أو هاتف آخر، حتى لو كان كل جهاز على شبكة مختلفة أو في مكان مختلف.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Phonelink, contentDescription = null, tint = gold, modifier = Modifier.size(34.dp))
+                            Text("PIN من 6 أرقام — استعمال مرة واحدة", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("لن نستخدم اكتشاف Wi-Fi المحلي أو الاتصال المباشر بين الأجهزة. الربط السحابي يحتاج خادماً آمناً مخصصاً لتوليد الأكواد ونقل الاشتراك بعد موافقة الجهاز المستقبل.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                            Text("حالة الخدمة: الخادم السحابي لم يُربط بعد، لذلك أوقفنا طريقة الشبكة المحلية القديمة حتى لا نعطيك ربطاً لا يعمل خارج نفس الشبكة.", color = Color(0xFFFFCC80), fontSize = 11.sp)
                         }
-                        Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Text("على الهاتف", color = gold, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(value = pairingPinInput, onValueChange = { pairingPinInput = it.filter(Char::isDigit).take(6) }, label = { Text("رقم التلفاز المكوّن من 6 أرقام") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            Button(onClick = {
-                                val profile = SubscriptionProfile(name = subName.ifBlank { "ALIN4K" }, type = selectedType, serverUrl = serverUrl.trim(), username = username.trim(), password = password)
-                                if (profile.serverUrl.isBlank() || (profile.type == "Xtream" && (profile.username.isBlank() || profile.password.isBlank()))) {
-                                    pairingStatus = "أدخل بيانات الاشتراك أولاً في قسم الاشتراك."
-                                    return@Button
-                                }
-                                isSendingPair = true
-                                pairingStatus = "جاري البحث عن التلفاز وإرسال الاشتراك..."
-                                scope.launch(Dispatchers.IO) {
-                                    val result = runCatching { localPairing.sendToTv(pairingPinInput, profile) }.getOrElse { it.message ?: "تعذر الإرسال" }
-                                    withContext(Dispatchers.Main) { pairingStatus = result; isSendingPair = false }
-                                }
-                            }, enabled = !isSendingPair && pairingPinInput.length == 6, colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy), modifier = Modifier.fillMaxWidth()) { Text(if (isSendingPair) "جاري الإرسال..." else "إرسال الاشتراك إلى التلفاز") }
-                        }
-                        Text(pairingStatus, color = Color(0xFFB5C9DE), fontSize = 11.sp)
                     }
                     "PLAYLIST" -> {
                         Text("MES ABONNEMENTS  •  ${savedProfiles.size}", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -1664,14 +1633,19 @@ private fun SettingsDialog(
                         Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
                     }
                     "FONDS D'ÉCRAN" -> {
-                        val categories = listOf("Mosquées", "Historiques", "Touristiques")
+                        val categories = listOf("Mosquées", "Historiques", "Touristiques", "Nature", "Mer")
                         val wallpapers = listOf(
-                            Triple("Grande Mosquée d'Alger", "Mosquées", "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Great_mosque_of_algeria_algiers.png/960px-Great_mosque_of_algeria_algiers.png"),
-                            Triple("Mosquée Cheikh Zayed", "Mosquées", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Sheikh_Zayed_Grand_Mosque_%40_Abu_Dhabi_%2815856602738%29.jpg/960px-Sheikh_Zayed_Grand_Mosque_%40_Abu_Dhabi_%2815856602738%29.jpg"),
-                            Triple("قصر الحمراء – غرناطة", "Historiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/The_Alhambra_Palace.jpg/960px-The_Alhambra_Palace.jpg"),
-                            Triple("Taj Mahal – Inde", "Historiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/The_Taj_Mahal%2C_India.jpg/960px-The_Taj_Mahal%2C_India.jpg"),
-                            Triple("Petra – Jordanie", "Touristiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Petra_Treasury.jpg/960px-Petra_Treasury.jpg"),
-                            Triple("Tour Eiffel – Paris", "Touristiques", "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/The_Eiffel_Tower_in_Paris.jpg/960px-The_Eiffel_Tower_in_Paris.jpg")
+                            Triple("Grande Mosquée d'Alger", "Mosquées", "https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Mosquée Cheikh Zayed", "Mosquées", "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Mosquée au coucher du soleil", "Mosquées", "https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("قصر الحمراء – غرناطة", "Historiques", "https://images.unsplash.com/photo-1555993539-1732b0258235?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Taj Mahal – Inde", "Historiques", "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Petra – Jordanie", "Touristiques", "https://images.unsplash.com/photo-1579606032821-4e6161c81bd3?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Montagnes des Alpes", "Nature", "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Forêt émeraude", "Nature", "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Lac turquoise", "Nature", "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Plage paradisiaque", "Mer", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Côte rocheuse", "Mer", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=88")
                         )
                         Text("اختَر الفئة", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
