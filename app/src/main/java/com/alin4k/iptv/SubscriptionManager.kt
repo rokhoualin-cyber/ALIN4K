@@ -77,7 +77,8 @@ class SubscriptionManager(context: Context) {
     fun saveSubscription(profile: SubscriptionProfile) {
         val profiles = getSubscriptions().toMutableList()
         val index = profiles.indexOfFirst {
-            it.serverUrl == profile.serverUrl && it.username == profile.username
+            !it.isOfficial && !profile.isOfficial &&
+                it.serverUrl == profile.serverUrl && it.username == profile.username
         }
         if (index >= 0) profiles[index] = profile else profiles.add(profile)
         val array = JSONArray()
