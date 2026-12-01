@@ -4,6 +4,10 @@ plugins {
 }
 
 val pairingApiBaseUrl = providers.gradleProperty("PAIRING_API_BASE_URL").orElse("").get()
+val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 
 android {
     namespace = "com.alin4k.iptv"
@@ -13,14 +17,29 @@ android {
         applicationId = "com.alin4k.iptv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.0-update-5"
+        versionCode = 411
+        versionName = "4.1.1"
         buildConfigField("String", "PAIRING_API_BASE_URL", "\"$pairingApiBaseUrl\"")
     }
 
+    signingConfigs {
+        create("stableRelease") {
+            if (!releaseKeystorePath.isNullOrBlank()) {
+                storeFile = file(releaseKeystorePath)
+            }
+            storePassword = releaseKeystorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
+
     buildTypes {
+        debug {
+            // Debug builds remain available for local development.
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("stableRelease")
         }
     }
 
