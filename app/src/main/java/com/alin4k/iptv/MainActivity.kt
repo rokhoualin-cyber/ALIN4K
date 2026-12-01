@@ -402,7 +402,7 @@ fun HomeScreen(
     LaunchedEffect(uiPrefs.wallpaperUrl) {
         if (uiPrefs.wallpaperUrl.isBlank()) {
             while (true) {
-                delay(45_000L)
+                delay(120_000L)
                 natureWallpaperIndex = (natureWallpaperIndex + 1) % natureWallpaperUrls.size
             }
         }
