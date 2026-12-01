@@ -212,31 +212,62 @@ fun BrandLogo(
     val has4K = clean.endsWith("4K", ignoreCase = true) && clean.length > 2
     val prefix = if (has4K) clean.dropLast(2) else clean
     val suffix = if (has4K) clean.takeLast(2) else ""
+    val markSize = if (iconSizeDp > 0) iconSizeDp.dp else 38.dp
+    val markIconSize = if (iconSizeDp >= 42) 27.dp else 22.dp
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = prefix,
-            color = primaryColor,
-            fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (suffix.isNotEmpty()) {
-            Text(
-                text = suffix,
-                color = accentColor,
-                fontSize = fontSizeSp.sp,
-                fontWeight = FontWeight.ExtraBold
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(markSize)
+                .clip(RoundedCornerShape(13.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(accentColor, Color(0xFF176ED1), Color(0xFF0A294A))
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Tv,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(markIconSize)
             )
         }
-        Spacer(modifier = Modifier.width(6.dp))
-        Icon(
-            imageVector = Icons.Default.Tv,
-            contentDescription = null,
-            tint = accentColor,
-            modifier = Modifier.size(iconSizeDp.dp)
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = prefix,
+                    color = primaryColor,
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.8).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (suffix.isNotEmpty()) {
+                    Text(
+                        text = suffix,
+                        color = accentColor,
+                        fontSize = fontSizeSp.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.6).sp
+                    )
+                }
+            }
+            Text(
+                text = "ULTRA HD  •  IPTV",
+                color = primaryColor.copy(alpha = 0.72f),
+                fontSize = if (fontSizeSp >= 40) 10.sp else 7.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.15.sp,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -485,9 +516,17 @@ fun HomeScreen(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                BrandLogo(
+                    brandTitle = uiPrefs.brandTitle,
+                    accentColor = Color(0xFFFFC94A),
+                    primaryColor = Color.White,
+                    fontSizeSp = if (compactHome) 20 else 27,
+                    iconSizeDp = if (compactHome) 32 else 42
+                )
+                Spacer(Modifier.weight(1f))
                 Icon(
                     imageVector = Icons.Default.Wifi,
                     contentDescription = "Wi-Fi",
@@ -543,13 +582,6 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.Top,
                     horizontalAlignment = Alignment.Start
                 ) {
-                    BrandLogo(
-                        brandTitle = uiPrefs.brandTitle,
-                        accentColor = Color(0xFFFFC94A),
-                        primaryColor = Color.White,
-                        fontSizeSp = 22,
-                        iconSizeDp = 0
-                    )
                     Spacer(Modifier.weight(1f))
                     if (uiPrefs.showFilmsRow) {
                         CircularMediaRow(
