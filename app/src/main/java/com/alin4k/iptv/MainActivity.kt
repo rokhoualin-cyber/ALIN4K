@@ -383,27 +383,32 @@ fun HomeScreen(
     )
     var bgIndex by remember { mutableStateOf(Math.floorMod(themeIndex, backgrounds.size)) }
 
-    // Screen-fitted wallpapers: 16:9 for TV and portrait 9:16 for phones.
-    val natureWallpaperUrls = remember {
+    // Cinematic wallpapers: movies, stadiums, nature and modern technology.
+    val wallpaperUrls = remember {
         listOf(
-            // Calm lakes, mountains, forests and warm sunsets.
+            // Cinema and film atmosphere.
+            "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=90",
+            "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1920&h=1080&q=90",
+            // Stadiums and sport.
+            "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=90",
+            "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1920&h=1080&q=90",
+            // Nature and landscapes.
             "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1920&h=1080&q=90",
             "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1920&h=1080&q=90",
             "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1920&h=1080&q=90",
             "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1920&h=1080&q=90",
-            "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1920&h=1080&q=90"
+            // Technology and digital worlds.
+            "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&h=1080&q=90",
+            "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1920&h=1080&q=90"
         )
     }
-    var natureWallpaperIndex by remember { mutableStateOf(0) }
+    var wallpaperIndex by remember { mutableStateOf(0) }
 
     LaunchedEffect(uiPrefs.wallpaperUrl) {
         if (uiPrefs.wallpaperUrl.isBlank()) {
             while (true) {
-                delay(45_000L)
-                natureWallpaperIndex = (natureWallpaperIndex + 1) % natureWallpaperUrls.size
+                delay(120_000L)
+                wallpaperIndex = (wallpaperIndex + 1) % wallpaperUrls.size
             }
         }
     }
@@ -433,7 +438,7 @@ fun HomeScreen(
             }
     ) {
         Crossfade(
-            targetState = uiPrefs.wallpaperUrl.ifBlank { natureWallpaperUrls[natureWallpaperIndex] },
+            targetState = uiPrefs.wallpaperUrl.ifBlank { wallpaperUrls[wallpaperIndex] },
             animationSpec = tween(durationMillis = 2400),
             label = "alin4k-cinematic-wallpaper"
         ) { wallpaper ->
@@ -584,7 +589,7 @@ fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(if (compactHome) 43.dp else 55.dp)
+                                .height(if (compactHome) 41.dp else 52.dp)
                                 .onFocusChanged { focused = it.isFocused }
                                 .clip(RoundedCornerShape(15.dp))
                                 .background(
@@ -618,7 +623,7 @@ fun HomeScreen(
                                     imageVector = Icons.Default.ChevronRight,
                                     contentDescription = null,
                                     tint = tint,
-                                    modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
+                                    modifier = Modifier.size(if (compactHome) 14.dp else 18.dp)
                                 )
                                 Spacer(Modifier.width(if (compactHome) 5.dp else 9.dp))
                                 Text(
@@ -633,14 +638,14 @@ fun HomeScreen(
                                     imageVector = icon,
                                     contentDescription = label,
                                     tint = Color.White,
-                                    modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
+                                    modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
                                 )
                             } else {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = label,
                                     tint = Color.White,
-                                    modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
+                                    modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
                                 )
                                 Spacer(Modifier.width(if (compactHome) 7.dp else 13.dp))
                                 Text(
@@ -654,7 +659,7 @@ fun HomeScreen(
                                     imageVector = Icons.Default.ChevronRight,
                                     contentDescription = null,
                                     tint = tint,
-                                    modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
+                                    modifier = Modifier.size(if (compactHome) 14.dp else 18.dp)
                                 )
                             }
                         }
@@ -818,8 +823,8 @@ fun CircularMediaRow(
     onItemClick: (MediaItem) -> Unit
 ) {
     val compactPosters = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    val posterWidth = if (compactPosters) 72.dp else 112.dp
-    val posterHeight = if (compactPosters) 102.dp else 158.dp
+    val posterWidth = if (compactPosters) 82.dp else 96.dp
+    val posterHeight = if (compactPosters) 116.dp else 136.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -847,7 +852,7 @@ fun CircularMediaRow(
                 items(2) { idx ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(if (compactPosters) 64.dp else 88.dp)
+                        modifier = Modifier.width(if (compactPosters) 88.dp else 104.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -893,7 +898,7 @@ fun CircularMediaRow(
                                 contentDescription = item.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(82.dp, 116.dp)
+                                    .size(posterWidth, posterHeight)
                                     .clip(RoundedCornerShape(9.dp))
                                     .background(Color.DarkGray)
                                     .border(1.5.dp, ringColor, RoundedCornerShape(9.dp))
@@ -901,7 +906,7 @@ fun CircularMediaRow(
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(82.dp, 116.dp)
+                                    .size(posterWidth, posterHeight)
                                     .clip(RoundedCornerShape(9.dp))
                                     .background(Color.White.copy(alpha = 0.10f))
                                     .border(1.5.dp, ringColor, RoundedCornerShape(9.dp)),
@@ -1384,42 +1389,42 @@ private fun SettingsDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (selectedSection == null) {
-                    sections.chunked(2).forEach { rowSections ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            rowSections.forEach { (name, description, icon) ->
-                                var focused by remember(name) { mutableStateOf(false) }
-                                Column(
-                                    modifier = Modifier.weight(1f).height(132.dp)
-                                        .onFocusChanged { focused = it.isFocused }
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(Color(0xFF17385D), cardBlue, Color(0xFF0B1C33))
-                                            )
-                                        )
-                                        .border(
-                                            if (focused) 2.dp else 1.dp,
-                                            if (focused) gold else Color(0xFF37618B),
-                                            RoundedCornerShape(20.dp)
-                                        )
-                                        .clickable { selectedSection = name }
-                                        .padding(10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Box(
-                                        Modifier.size(48.dp).background(gold.copy(alpha = 0.14f), CircleShape)
-                                            .border(1.dp, gold.copy(alpha = 0.75f), CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(icon, contentDescription = name, tint = gold, modifier = Modifier.size(25.dp))
-                                    }
-                                    Spacer(Modifier.height(7.dp))
-                                    Text(name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    Text(description, color = Color(0xFFB5C9DE), fontSize = 9.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                }
+                    sections.forEach { (name, description, icon) ->
+                        var focused by remember(name) { mutableStateOf(false) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(72.dp)
+                                .onFocusChanged { focused = it.isFocused }
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFF17385D), cardBlue, Color(0xFF0B1C33))
+                                    )
+                                )
+                                .border(
+                                    if (focused) 2.dp else 1.dp,
+                                    if (focused) gold else Color(0xFF37618B),
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .clickable { selectedSection = name }
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(44.dp)
+                                    .background(gold.copy(alpha = 0.14f), CircleShape)
+                                    .border(1.dp, gold.copy(alpha = 0.75f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(icon, contentDescription = name, tint = gold, modifier = Modifier.size(22.dp))
                             }
-                            if (rowSections.size == 1) Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.width(13.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(description, color = Color(0xFFB5C9DE), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = gold, modifier = Modifier.size(20.dp))
                         }
                     }
                     Text(
@@ -1427,7 +1432,7 @@ private fun SettingsDialog(
                         color = Color(0xFF9CB6D2),
                         fontSize = 10.sp
                     )
-                } else when (selectedSection) {
+                 else when (selectedSection) {
                     "TRANSFERT" -> {
                         Text("ربط الأجهزة عبر الإنترنت برقم PIN", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("يعمل بين هاتف وتلفاز أو هاتفين، حتى لو كان كل جهاز على شبكة إنترنت مختلفة.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
