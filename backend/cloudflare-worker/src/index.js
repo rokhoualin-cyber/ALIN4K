@@ -33,6 +33,16 @@ export default {
     if (!match) return json({ error: "المسار غير موجود." }, 404);
     const [, pin, action] = match;
     if (!PIN_PATTERN.test(pin)) return json({ error: "رمز غير صالح." }, 400);
+    if (action === "send") {
+      // Rate-limit PIN submissions by the client IP at the Cloudflare edge.
+      // CF-Connecting-IP is set by Cloudflare and cannot be supplied by the caller.
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const limiter = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName("rate:" + clientIp));
+      const limitResponse = await limiter.fetch("https://pairing.internal/rate-check", { method: "POST" });
+      if (limitResponse.status === 429) {
+        return json({ error: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً." }, 429);
+      }
+    }
     const stub = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName(pin));
     return stub.fetch(new Request("https://pairing.internal/" + action, request));
   }
@@ -49,6 +59,21 @@ export class PairingSession {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     const now = Date.now();
+
+    // A separate Durable Object ID per source IP provides a shared, cross-instance
+    // limit for PIN submissions. Keep only timestamps, never the IP itself.
+    if (path === "/rate-check" && request.method === "POST") {
+      const attempts = (await this.state.storage.get("sendAttempts") || [])
+        .filter(timestamp => timestamp > now - 60_000);
+      if (attempts.length >= 8) {
+        await this.state.storage.put("sendAttempts", attempts);
+        return json({ error: "Too many attempts." }, 429);
+      }
+      attempts.push(now);
+      await this.state.storage.put("sendAttempts", attempts);
+      return json({ allowed: true });
+    }
+
     let session = await this.state.storage.get("session");
 
     if (path === "/init" && request.method === "POST") {
@@ -72,10 +97,19 @@ export class PairingSession {
 
     if (path === "/send" && request.method === "POST") {
       if (session.profile) return json({ error: "تم إرسال بيانات إلى هذا الرمز مسبقاً." }, 409);
-      const profile = await request.json();
-      if (!["Xtream", "M3U"].includes(profile.type) ||
-          typeof profile.serverUrl !== "string" || !/^https?:\/\//i.test(profile.serverUrl) ||
-          (profile.type === "Xtream" && (!profile.username || !profile.password))) {
+      let profile;
+      try { profile = await request.json(); } catch {
+        return json({ error: "صيغة بيانات الاشتراك غير صحيحة." }, 400);
+      }
+      if (!profile || typeof profile !== "object" ||
+          !["Xtream", "M3U"].includes(profile.type) ||
+          typeof profile.serverUrl !== "string" || profile.serverUrl.length > 2048 ||
+          !/^https?:\/\//i.test(profile.serverUrl) ||
+          typeof profile.name !== "string" || profile.name.length > 100 ||
+          (profile.type === "Xtream" &&
+            (typeof profile.username !== "string" || !profile.username ||
+             typeof profile.password !== "string" || !profile.password ||
+             profile.username.length > 256 || profile.password.length > 512))) {
         return json({ error: "بيانات الاشتراك غير مكتملة أو غير صالحة." }, 400);
       }
       if (JSON.stringify(profile).length > 12000) return json({ error: "حجم البيانات كبير." }, 413);
