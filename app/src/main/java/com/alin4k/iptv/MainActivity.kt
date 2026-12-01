@@ -30,7 +30,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusable
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -309,6 +314,14 @@ fun HomeScreen(
     var showRadio by remember { mutableStateOf(false) }
     var selectedMenu by remember { mutableStateOf<String?>(null) }
     var playingItem by remember { mutableStateOf<MediaItem?>(null) }
+    val homeMenuFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(showSettings, showRadio, selectedMenu) {
+        if (!showSettings && !showRadio && selectedMenu == null) {
+            delay(120)
+            runCatching { homeMenuFocusRequester.requestFocus() }
+        }
+    }
 
     var liveList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var filmsList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
@@ -461,11 +474,10 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF020817))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) {
-                if (filmsWithSeriesActive) filmsWithSeriesActive = false
+            .pointerInput(filmsWithSeriesActive) {
+                detectTapGestures {
+                    if (filmsWithSeriesActive) filmsWithSeriesActive = false
+                }
             }
     ) {
         Crossfade(
@@ -619,6 +631,7 @@ fun HomeScreen(
                         var focused by remember(label) { mutableStateOf(false) }
                         Row(
                             modifier = Modifier
+                                .then(if (label == "LIVE TV") Modifier.focusRequester(homeMenuFocusRequester) else Modifier)
                                 .fillMaxWidth()
                                 .height(if (compactHome) 41.dp else 52.dp)
                                 .onFocusChanged { focused = it.isFocused }
@@ -639,6 +652,7 @@ fun HomeScreen(
                                         selectedMenu = label
                                     }
                                 }
+                                .focusable()
                                 .padding(horizontal = if (compactHome) 8.dp else 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
