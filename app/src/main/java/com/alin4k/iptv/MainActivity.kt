@@ -1545,7 +1545,7 @@ private fun SettingsDialog(
                                         if (selected) Icon(Icons.Default.CheckCircle, null, tint = gold)
                                     }
                                 }
-                                ClearInputField(senderPin, { senderPin = it.filter(Char::isDigit).take(6) }, "كود الجهاز المستقبل — 6 أرقام", activeDialogPalette)
+                                ClearInputField(senderPin, { senderPin = it.filter { char -> char.isDigit() }.take(6) }, "كود الجهاز المستقبل — 6 أرقام", activeDialogPalette)
                                 OutlinedButton(
                                     enabled = !pairingBusy && senderPin.length == 6 && transferProfile != null,
                                     onClick = {
