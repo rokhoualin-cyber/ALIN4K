@@ -795,8 +795,8 @@ fun CircularMediaRow(
     onItemClick: (MediaItem) -> Unit
 ) {
     val compactPosters = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    val posterWidth = if (compactPosters) 82.dp else 96.dp
-    val posterHeight = if (compactPosters) 116.dp else 136.dp
+    val posterWidth = if (compactPosters) 76.dp else 84.dp
+    val posterHeight = if (compactPosters) 106.dp else 118.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -819,7 +819,7 @@ fun CircularMediaRow(
                     }
                 )
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compactPosters) 7.dp else 10.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compactPosters) 9.dp else 14.dp, Alignment.CenterHorizontally)) {
             if (items.isEmpty()) {
                 items(2) { idx ->
                     Column(
@@ -861,7 +861,7 @@ fun CircularMediaRow(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(if (compactPosters) 64.dp else 88.dp)
+                            .width(posterWidth + 8.dp)
                             .clickable { onItemClick(item) }
                     ) {
                         if (showImages) {
