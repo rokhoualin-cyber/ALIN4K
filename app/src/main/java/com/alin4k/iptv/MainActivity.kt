@@ -752,9 +752,10 @@ fun HomeScreen(
                 currentTheme = themeIndex,
                 currentUiPrefs = uiPrefs,
                 palette = palette,
-                onSaveSubAndPrefs = { newSub, newPrefs, newTheme ->
-                    manager.saveSubscription(newSub)
-                    subscription = newSub
+                onSaveSubAndPrefs = { newSub, newPrefs, newTheme, previousSub ->
+                    if (previousSub != null && newSub != null) manager.updateSubscription(previousSub, newSub)
+                    else if (newSub != null) manager.saveSubscription(newSub)
+                    subscription = newSub ?: manager.getSubscription()
                     manager.saveThemeIndex(newTheme)
                     themeIndex = newTheme
                     onUpdateUiPrefs(newPrefs)
@@ -1158,7 +1159,7 @@ private fun SettingsDialog(
     currentTheme: Int,
     currentUiPrefs: AppUiPrefs,
     palette: TextPalette,
-    onSaveSubAndPrefs: (SubscriptionProfile, AppUiPrefs, Int) -> Unit,
+    onSaveSubAndPrefs: (SubscriptionProfile?, AppUiPrefs, Int, SubscriptionProfile?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
@@ -1168,6 +1169,8 @@ private fun SettingsDialog(
     var testMessage by remember { mutableStateOf<String?>(null) }
     var selectedType by remember { mutableStateOf(currentSub?.type?.takeIf { it == "M3U" || it == "Xtream" } ?: "Xtream") }
     var savedProfiles by remember { mutableStateOf(manager.getSubscriptions()) }
+    var editingProfile by remember { mutableStateOf(currentSub) }
+    var profileToDelete by remember { mutableStateOf<SubscriptionProfile?>(null) }
     var expiryPreview by remember { mutableStateOf("—") }
     var isNewProfile by remember { mutableStateOf(false) }
     val pairingClient = remember { PairingClient() }
@@ -1318,7 +1321,7 @@ private fun SettingsDialog(
             textColorPreset = colorPreset,
             wallpaperUrl = selectedWallpaper
         )
-        onSaveSubAndPrefs(profile, prefs, themeChoice)
+        onSaveSubAndPrefs(profile, prefs, themeChoice, editingProfile)
     }
 
     AlertDialog(
@@ -1511,7 +1514,7 @@ private fun SettingsDialog(
                                                             textColorPreset = colorPreset,
                                                             wallpaperUrl = selectedWallpaper
                                                         )
-                                                        onSaveSubAndPrefs(received, newPrefs, themeChoice)
+                                                        onSaveSubAndPrefs(received, newPrefs, themeChoice, null)
                                                     }
                                                     .onFailure { pairingMessage = it.message ?: "تعذر استلام الاشتراك." }
                                                 pairingBusy = false
@@ -1601,6 +1604,7 @@ private fun SettingsDialog(
                                                 username = profile.username
                                                 password = profile.password
                                                 isNewProfile = false
+                                                editingProfile = profile
                                                 testMessage = null
                                             }.padding(horizontal = 12.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically
@@ -1612,6 +1616,9 @@ private fun SettingsDialog(
                                             Text(profile.type, color = Color(0xFFB5C9DE), fontSize = 10.sp)
                                         }
                                         if (active) Text("CHOISI", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        IconButton(onClick = { profileToDelete = profile }) {
+                                            Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer ${profile.name}", tint = Color(0xFFFF8A80))
+                                        }
                                     }
                                 }
                             }
@@ -1619,6 +1626,7 @@ private fun SettingsDialog(
                         OutlinedButton(
                             onClick = {
                                 isNewProfile = true
+                                editingProfile = null
                                 subName = "Nouvel abonnement"
                                 selectedType = "Xtream"
                                 serverUrl = ""
@@ -1904,4 +1912,46 @@ private fun SettingsDialog(
             }
         }
     )
+
+    if (profileToDelete != null) {
+        val deleting = profileToDelete!!
+        AlertDialog(
+            onDismissRequest = { profileToDelete = null },
+            containerColor = navy,
+            title = { Text("حذف الاشتراك؟", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = { Text("سيتم حذف «${deleting.name}» من هذا الجهاز فقط. يمكنك إضافته من جديد لاحقاً.", color = Color(0xFFB5C9DE)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    manager.removeSubscription(deleting)
+                    savedProfiles = manager.getSubscriptions()
+                    val activeAfterDelete = manager.getSubscription()
+                    if (editingProfile?.let { it.serverUrl == deleting.serverUrl && it.username == deleting.username && it.type == deleting.type } == true) {
+                        editingProfile = activeAfterDelete
+                        subName = activeAfterDelete?.name ?: "ALIN4K"
+                        selectedType = activeAfterDelete?.type ?: "Xtream"
+                        serverUrl = activeAfterDelete?.serverUrl.orEmpty()
+                        username = activeAfterDelete?.username.orEmpty()
+                        password = activeAfterDelete?.password.orEmpty()
+                    }
+                    profileToDelete = null
+                    val prefs = AppUiPrefs(
+                        brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                        use24HourFormat = use24Hour,
+                        showClock = showClock,
+                        showDate = showDate,
+                        showFilmsRow = showFilmsRow,
+                        showSeriesRow = showSeriesRow,
+                        textColorPreset = colorPreset,
+                        wallpaperUrl = selectedWallpaper
+                    )
+                    onSaveSubAndPrefs(activeAfterDelete, prefs, themeChoice, null)
+                }) { Text("حذف", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { profileToDelete = null }) {
+                    Text("إلغاء", color = Color.White)
+                }
+            }
+        )
+    }
 }
