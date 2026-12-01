@@ -1254,8 +1254,12 @@ private fun SettingsDialog(
         }.toString()
     }
     val qrBitmap = remember(qrPayload) { qrPayload.takeIf { it.isNotBlank() }?.let(::createSubscriptionQr) }
-    LaunchedEffect(selectedType, serverUrl, username, password) {
-        expiryPreview = if (selectedType == "M3U") "غير متاح في M3U" else "جاري جلب تاريخ الانتهاء…"
+    LaunchedEffect(selectedType, serverUrl, username, password, editingProfile?.isOfficial) {
+        expiryPreview = when {
+            editingProfile?.isOfficial == true -> "اشتراك ALIN4K الرسمي"
+            selectedType == "M3U" -> "غير متاح في M3U"
+            else -> "جاري جلب تاريخ الانتهاء…"
+        }
         if (selectedType == "Xtream" && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
             expiryPreview = runCatching {
                 manager.getSubscriptionExpiry(SubscriptionProfile(
