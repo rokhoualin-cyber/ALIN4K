@@ -4,6 +4,7 @@ plugins {
 }
 
 val pairingApiBaseUrl = providers.gradleProperty("PAIRING_API_BASE_URL").orElse("").get()
+val officialClientToken = providers.gradleProperty("OFFICIAL_CLIENT_TOKEN").orElse("").get()
 val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
@@ -20,6 +21,7 @@ android {
         versionCode = 414
         versionName = "4.1.4"
         buildConfigField("String", "PAIRING_API_BASE_URL", "\"$pairingApiBaseUrl\"")
+        buildConfigField("String", "OFFICIAL_CLIENT_TOKEN", "\"$officialClientToken\"")
     }
 
     signingConfigs {
