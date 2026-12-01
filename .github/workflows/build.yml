@@ -55,7 +55,7 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
-          gradle assembleRelease --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev"
+          gradle assembleRelease --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev" -POFFICIAL_CLIENT_TOKEN="${{ secrets.OFFICIAL_CLIENT_TOKEN }}"
 
       - name: Verify APK package, version and stable signature
         shell: bash
