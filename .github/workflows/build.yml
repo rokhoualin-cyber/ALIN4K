@@ -7,6 +7,9 @@ on:
     branches: [ main, master, repair/build-and-settings ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -76,3 +79,11 @@ jobs:
         with:
           name: ALIN4K-4.1.1
           path: ALIN4K-4.1.1.apk
+      - name: Publish public download release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/internet-device-pairing'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v4.1.1
+          name: ALIN4K 4.1.1
+          files: ALIN4K-4.1.1.apk
+          make_latest: true
