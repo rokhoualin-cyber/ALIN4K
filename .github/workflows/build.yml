@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace -PPAIRING_API_BASE_URL="${{ secrets.PAIRING_API_BASE_URL }}"
+        run: gradle assembleDebug --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev"
 
       - name: Verify APK package, version and signature
         shell: bash
