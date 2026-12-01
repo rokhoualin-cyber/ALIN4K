@@ -1432,7 +1432,7 @@ private fun SettingsDialog(
                         color = Color(0xFF9CB6D2),
                         fontSize = 10.sp
                     )
-                 else when (selectedSection) {
+                } else when (selectedSection) {
                     "TRANSFERT" -> {
                         Text("ربط الأجهزة عبر الإنترنت برقم PIN", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("يعمل بين هاتف وتلفاز أو هاتفين، حتى لو كان كل جهاز على شبكة إنترنت مختلفة.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
