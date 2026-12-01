@@ -1,5 +1,5 @@
 const TTL_SECONDS = 120;
-const PIN_PATTERN = /^\\d{6}$/;
+const PIN_PATTERN = /^\d{6}$/;
 
 export default {
   async fetch(request, env) {
@@ -29,7 +29,7 @@ export default {
       return json({ error: "تعذر إنشاء رمز الآن. حاول مجدداً." }, 503);
     }
 
-    const match = url.pathname.match(/^\\/v1\\/pairings\\/(\\d{6})\\/(send|status|accept|receive)$/);
+    const match = url.pathname.match(/^\/v1\/pairings\/(\d{6})\/(send|status|accept|receive)$/);
     if (!match) return json({ error: "المسار غير موجود." }, 404);
     const [, pin, action] = match;
     if (!PIN_PATTERN.test(pin)) return json({ error: "رمز غير صالح." }, 400);
@@ -68,7 +68,7 @@ export class PairingSession {
       if (session.profile) return json({ error: "تم إرسال بيانات إلى هذا الرمز مسبقاً." }, 409);
       const profile = await request.json();
       if (!["Xtream", "M3U"].includes(profile.type) ||
-          typeof profile.serverUrl !== "string" || !/^https?:\\/\\//i.test(profile.serverUrl) ||
+          typeof profile.serverUrl !== "string" || !/^https?:\/\//i.test(profile.serverUrl) ||
           (profile.type === "Xtream" && (!profile.username || !profile.password))) {
         return json({ error: "بيانات الاشتراك غير مكتملة أو غير صالحة." }, 400);
       }
