@@ -15,6 +15,7 @@ android {
         targetSdk = 34
         versionCode = 5
         versionName = "1.0-update-5"
+        buildConfigField("String", "PAIRING_API_BASE_URL", "\\\"$pairingApiBaseUrl\\\"")
     }
 
     buildTypes {
