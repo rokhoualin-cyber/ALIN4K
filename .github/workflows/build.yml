@@ -52,4 +52,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ALIN4K-Update-05
-          path: ALIN4K-Update-04.apk
+          path: ALIN4K-Update-05.apk
