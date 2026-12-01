@@ -1,0 +1,49 @@
+name: Deploy ALIN4K Official Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Configure Worker secrets and deploy
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OFFICIAL_PROVIDER_URL: ${{ secrets.OFFICIAL_PROVIDER_URL }}
+          OFFICIAL_PROVIDER_USERNAME: ${{ secrets.OFFICIAL_PROVIDER_USERNAME }}
+          OFFICIAL_PROVIDER_PASSWORD: ${{ secrets.OFFICIAL_PROVIDER_PASSWORD }}
+          OFFICIAL_CLIENT_TOKEN: ${{ secrets.OFFICIAL_CLIENT_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID OFFICIAL_PROVIDER_URL OFFICIAL_PROVIDER_USERNAME OFFICIAL_PROVIDER_PASSWORD OFFICIAL_CLIENT_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required repository secret: $name"
+              exit 1
+            fi
+          done
+          if [[ "${#OFFICIAL_CLIENT_TOKEN}" -lt 32 ]]; then
+            echo "OFFICIAL_CLIENT_TOKEN must contain at least 32 characters."
+            exit 1
+          fi
+          printf '%s' "$OFFICIAL_PROVIDER_URL" | wrangler secret put OFFICIAL_PROVIDER_URL --config backend/cloudflare-worker/wrangler.toml
+          printf '%s' "$OFFICIAL_PROVIDER_USERNAME" | wrangler secret put OFFICIAL_PROVIDER_USERNAME --config backend/cloudflare-worker/wrangler.toml
+          printf '%s' "$OFFICIAL_PROVIDER_PASSWORD" | wrangler secret put OFFICIAL_PROVIDER_PASSWORD --config backend/cloudflare-worker/wrangler.toml
+          printf '%s' "$OFFICIAL_CLIENT_TOKEN" | wrangler secret put OFFICIAL_CLIENT_TOKEN --config backend/cloudflare-worker/wrangler.toml
+          wrangler deploy --config backend/cloudflare-worker/wrangler.toml
