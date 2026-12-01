@@ -1371,6 +1371,7 @@ private fun SettingsDialog(
     )
 
     fun saveSettings() {
+        if (isTesting) return
         if (editingProfile?.isOfficial == true) {
             val prefs = AppUiPrefs(
                 brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
@@ -1413,7 +1414,20 @@ private fun SettingsDialog(
             textColorPreset = colorPreset,
             wallpaperUrl = selectedWallpaper
         )
-        onSaveSubAndPrefs(profile, prefs, themeChoice, editingProfile)
+        scope.launch {
+            isTesting = true
+            testMessage = null
+            val connectionCheck = runCatching { manager.testConnection(profile) }
+            isTesting = false
+            connectionCheck.onSuccess {
+                testMessage = "OK — $it"
+                onSaveSubAndPrefs(profile, prefs, themeChoice, editingProfile)
+            }.onFailure {
+                testMessage = "Échec — " + (it.message ?: "Connexion impossible")
+                selectedSection = "PLAYLIST"
+                Toast.makeText(context, "لم يتم حفظ الاشتراك: فشل اختبار الاتصال", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     AlertDialog(
