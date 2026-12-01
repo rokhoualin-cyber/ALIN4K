@@ -756,7 +756,10 @@ fun HomeScreen(
                 palette = palette,
                 initialSection = initialSettingsSection,
                 onSaveSubAndPrefs = { newSub, newPrefs, newTheme, previousSub ->
-                    if (previousSub != null && newSub != null) manager.updateSubscription(previousSub, newSub)
+                    if (newSub?.isOfficial == true) {
+                        manager.saveSubscription(newSub)
+                        manager.setActiveSubscription(newSub)
+                    } else if (previousSub != null && newSub != null) manager.updateSubscription(previousSub, newSub)
                     else if (newSub != null) manager.saveSubscription(newSub)
                     subscription = newSub ?: manager.getSubscription()
                     manager.saveThemeIndex(newTheme)
@@ -1198,9 +1201,9 @@ private fun SettingsDialog(
     var transferProfile by remember { mutableStateOf(currentSub ?: savedProfiles.firstOrNull()) }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
-    var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
-    var username by remember { mutableStateOf(currentSub?.username ?: "") }
-    var password by remember { mutableStateOf(currentSub?.password ?: "") }
+    var serverUrl by remember { mutableStateOf(currentSub?.serverUrl?.takeUnless { currentSub.isOfficial } ?: "") }
+    var username by remember { mutableStateOf(currentSub?.username?.takeUnless { currentSub.isOfficial } ?: "") }
+    var password by remember { mutableStateOf(currentSub?.password?.takeUnless { currentSub.isOfficial } ?: "") }
 
     val hasCamera = remember {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
@@ -1308,6 +1311,20 @@ private fun SettingsDialog(
     )
 
     fun saveSettings() {
+        if (editingProfile?.isOfficial == true) {
+            val prefs = AppUiPrefs(
+                brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                use24HourFormat = use24Hour,
+                showClock = showClock,
+                showDate = showDate,
+                showFilmsRow = showFilmsRow,
+                showSeriesRow = showSeriesRow,
+                textColorPreset = colorPreset,
+                wallpaperUrl = selectedWallpaper
+            )
+            onSaveSubAndPrefs(editingProfile, prefs, themeChoice, editingProfile)
+            return
+        }
         val parsedUrl = runCatching { android.net.Uri.parse(serverUrl.trim()) }.getOrNull()
         if (parsedUrl == null || parsedUrl.scheme !in setOf("http", "https") || parsedUrl.host.isNullOrBlank()) {
             Toast.makeText(context, "أدخل رابط HTTP أو HTTPS صحيح", Toast.LENGTH_SHORT).show()
@@ -1615,9 +1632,9 @@ private fun SettingsDialog(
                                             .clickable {
                                                 subName = profile.name
                                                 selectedType = profile.type
-                                                serverUrl = profile.serverUrl
-                                                username = profile.username
-                                                password = profile.password
+                                                serverUrl = profile.serverUrl.takeUnless { profile.isOfficial }.orEmpty()
+                                                username = profile.username.takeUnless { profile.isOfficial }.orEmpty()
+                                                password = profile.password.takeUnless { profile.isOfficial }.orEmpty()
                                                 isNewProfile = false
                                                 editingProfile = profile
                                                 testMessage = null
@@ -1630,9 +1647,13 @@ private fun SettingsDialog(
                                             Text(profile.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                             Text(profile.type, color = Color(0xFFB5C9DE), fontSize = 10.sp)
                                         }
-                                        if (active) Text("CHOISI", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                        IconButton(onClick = { profileToDelete = profile }) {
-                                            Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer ${profile.name}", tint = Color(0xFFFF8A80))
+                                        if (profile.isOfficial) {
+                                            Text("OFFICIEL • PROTÉGÉ", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        } else {
+                                            if (active) Text("CHOISI", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                            IconButton(onClick = { profileToDelete = profile }) {
+                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer ${profile.name}", tint = Color(0xFFFF8A80))
+                                            }
                                         }
                                     }
                                 }
@@ -1708,13 +1729,20 @@ private fun SettingsDialog(
                                 )
                             }
                         }
-                        ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
-                        ClearInputField(
-                            serverUrl, { serverUrl = it; testMessage = null },
-                            if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
-                            activeDialogPalette
-                        )
-                        if (selectedType == "Xtream") {
+                        if (editingProfile?.isOfficial == true) {
+                            Text(
+                                "الاشتراك الرسمي مدمج ومحمي. بيانات الخادم مخفية ولا يمكن تعديلها أو حذفها من هنا.",
+                                color = gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                            )
+                        } else {
+                            ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
+                            ClearInputField(
+                                serverUrl, { serverUrl = it; testMessage = null },
+                                if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
+                                activeDialogPalette
+                            )
+                        }
+                        if (selectedType == "Xtream" && editingProfile?.isOfficial != true) {
                             ClearInputField(username, { username = it }, "Username", activeDialogPalette)
                             ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
                         }
@@ -1727,7 +1755,7 @@ private fun SettingsDialog(
                             Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
                         }
                         OutlinedButton(
-                            enabled = !isTesting,
+                            enabled = !isTesting && editingProfile?.isOfficial != true,
                             onClick = {
                                 val candidate = SubscriptionProfile(
                                     name = subName.trim().ifBlank { "ALIN4K" },
