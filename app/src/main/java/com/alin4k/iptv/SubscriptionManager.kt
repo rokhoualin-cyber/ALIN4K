@@ -39,6 +39,20 @@ data class ContentLoadResult(
 class SubscriptionManager(context: Context) {
     private val prefs = context.getSharedPreferences("alin4k_prefs", Context.MODE_PRIVATE)
 
+    private fun officialSubscription(): SubscriptionProfile? {
+        val workerBase = BuildConfig.PAIRING_API_BASE_URL.trim().trimEnd('/')
+        val token = BuildConfig.OFFICIAL_CLIENT_TOKEN.trim()
+        if (workerBase.isBlank() || token.isBlank()) return null
+        return SubscriptionProfile(
+            name = "ALIN4K • Officiel",
+            type = "Xtream",
+            serverUrl = "$workerBase/v1/official",
+            username = "alin4k",
+            password = token,
+            isOfficial = true
+        )
+    }
+
     private fun profileToJson(profile: SubscriptionProfile) = JSONObject().apply {
         put("name", profile.name); put("type", profile.type); put("serverUrl", profile.serverUrl)
         put("username", profile.username); put("password", profile.password); put("expiresAt", profile.expiresAt)
@@ -56,22 +70,27 @@ class SubscriptionManager(context: Context) {
     )
 
     fun getSubscriptions(): List<SubscriptionProfile> {
+        val official = officialSubscription()
         val raw = prefs.getString("subscriptions_json", null)
-        if (!raw.isNullOrBlank()) return runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
-                .filter { it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
-        }.getOrDefault(emptyList())
+        if (!raw.isNullOrBlank()) {
+            val users = runCatching {
+                val array = JSONArray(raw)
+                (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
+                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
+            }.getOrDefault(emptyList())
+            return listOfNotNull(official) + users
+        }
         val legacyUrl = prefs.getString("sub_url", null).orEmpty()
-        if (legacyUrl.isBlank()) return emptyList()
+        if (legacyUrl.isBlank()) return listOfNotNull(official)
         val legacyType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
-        if (legacyType !in setOf("M3U", "Xtream")) return emptyList()
-        return listOf(SubscriptionProfile(
+        if (legacyType !in setOf("M3U", "Xtream")) return listOfNotNull(official)
+        val legacy = SubscriptionProfile(
             name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
             type = legacyType, serverUrl = legacyUrl,
             username = prefs.getString("sub_user", "") ?: "",
             password = prefs.getString("sub_pass", "") ?: ""
-        ))
+        )
+        return listOfNotNull(official) + legacy
     }
 
     fun saveSubscription(profile: SubscriptionProfile) {
