@@ -303,12 +303,7 @@ fun HomeScreen(
     val compactHome = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
     var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
-    val palette = remember(uiPrefs.textColorPreset, themeIndex) {
-        val themeAccent = listOf(
-            Color(0xFF69F0AE), Color(0xFFFFC94A), Color(0xFF9B7BFF), Color(0xFF45C8FF)
-        )[Math.floorMod(themeIndex, 4)]
-        textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)].copy(accent = themeAccent)
-    }
+    val palette = textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)]
     var showSettings by remember { mutableStateOf(false) }
     var initialSettingsSection by remember { mutableStateOf<String?>(null) }
     var showRadio by remember { mutableStateOf(false) }
@@ -1624,7 +1619,8 @@ private fun SettingsDialog(
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 savedProfiles.forEach { profile ->
-                                    val active = profile.serverUrl == serverUrl && profile.username == username && profile.type == selectedType
+                                    val active = (profile.isOfficial && editingProfile?.isOfficial == true) ||
+                                        (profile.serverUrl == serverUrl && profile.username == username && profile.type == selectedType)
                                     Row(
                                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                                             .background(if (active) gold.copy(alpha = 0.16f) else Color(0xFF102744))
