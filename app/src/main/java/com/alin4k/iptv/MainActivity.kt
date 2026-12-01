@@ -599,44 +599,29 @@ fun HomeScreen(
                 Spacer(Modifier.width(28.dp))
 
                 val menuItems = listOf(
-                    Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFFC94A)),
-                    Triple("FILMS", Icons.Default.Movie, Color(0xFF299BFF)),
-                    Triple("SÉRIES", Icons.Default.Tv, Color(0xFF8A5CFF)),
-                    Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFF42D96B)),
-                    Triple("KIDS", Icons.Default.ChildCare, Color(0xFFFF4FA3)),
-                    Triple("ISLAM", Icons.Default.Book, Color(0xFFFFC94A)),
-                    Triple("RÉGLAGES", Icons.Default.Settings, Color(0xFF21C8E8))
+                    "LIVE TV" to Color(0xFFFFC94A),
+                    "FILMS" to Color(0xFF299BFF),
+                    "SÉRIES" to Color(0xFF8A5CFF),
+                    "SPORT" to Color(0xFF42D96B),
+                    "KIDS" to Color(0xFFFF4FA3),
+                    "ISLAM" to Color(0xFFFFC94A),
+                    "RÉGLAGES" to Color(0xFF21C8E8)
                 )
 
                 Column(
                     modifier = Modifier
-                         .width(if (compactHome) 146.dp else 226.dp)
+                        .width(if (compactHome) 146.dp else 226.dp)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.End
                 ) {
-                    menuItems.forEach { (label, icon, tint) ->
+                    menuItems.forEach { (label, tint) ->
                         var focused by remember(label) { mutableStateOf(false) }
-                        val iconOnRight = label in setOf("FILMS", "SÉRIES", "SPORT", "KIDS", "ISLAM", "RÉGLAGES")
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(if (compactHome) 41.dp else 52.dp)
                                 .onFocusChanged { focused = it.isFocused }
-                                .clip(RoundedCornerShape(15.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            tint.copy(alpha = if (focused) 0.30f else 0.16f),
-                                            Color(0xFF07152D).copy(alpha = 0.94f)
-                                        )
-                                    )
-                                )
-                                .border(
-                                    width = if (focused) 2.dp else 1.dp,
-                                    color = tint.copy(alpha = if (focused) 1f else 0.72f),
-                                    shape = RoundedCornerShape(15.dp)
-                                )
                                 .clickable {
                                     if (label == "RÉGLAGES") {
                                         showSettings = true
@@ -650,52 +635,18 @@ fun HomeScreen(
                                 .padding(horizontal = if (compactHome) 8.dp else 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (iconOnRight) {
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(if (compactHome) 14.dp else 18.dp)
-                                )
-                                Spacer(Modifier.width(if (compactHome) 5.dp else 9.dp))
-                                Text(
-                                    text = label,
-                                    color = Color.White,
-                                    fontSize = if (compactHome) 11.sp else 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(if (compactHome) 5.dp else 9.dp))
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
-                                )
-                                Spacer(Modifier.width(if (compactHome) 7.dp else 13.dp))
-                                Text(
-                                    text = label,
-                                    color = Color.White,
-                                    fontSize = if (compactHome) 11.sp else 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(if (compactHome) 14.dp else 18.dp)
-                                )
-                            }
+                            Text(
+                                text = label,
+                                color = if (focused) tint else Color.White,
+                                fontSize = if (compactHome) 12.sp else 15.sp,
+                                fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.Bold,
+                                letterSpacing = if (focused) 0.45.sp else 0.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                         Spacer(Modifier.height(if (compactHome) 5.dp else 8.dp))
+                    }
                     }
                 }
             }
