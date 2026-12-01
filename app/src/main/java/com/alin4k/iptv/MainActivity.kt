@@ -610,8 +610,7 @@ fun HomeScreen(
 
                 val menuItems = listOf(
                     "LIVE TV", "FILMS", "SPORT", "SÉRIES",
-                    "RADIO", "FAVORIS", "RÉCENTS", "PARAMÈTRES",
-                    "TRANSFERT", "À PROPOS"
+                    "RADIO", "FAVORIS", "RÉCENTS", "PARAMÈTRES", "À PROPOS"
                 )
 
                 Column(
@@ -639,10 +638,6 @@ fun HomeScreen(
                                     when (label) {
                                         "PARAMÈTRES" -> {
                                             initialSettingsSection = null
-                                            showSettings = true
-                                        }
-                                        "TRANSFERT" -> {
-                                            initialSettingsSection = "TRANSFERT"
                                             showSettings = true
                                         }
                                         "RADIO" -> showRadio = true
