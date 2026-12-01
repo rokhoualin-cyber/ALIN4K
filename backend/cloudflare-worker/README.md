@@ -71,3 +71,9 @@ Then open **Actions → Deploy ALIN4K Official Worker → Run workflow**. The wo
 the provider values as Cloudflare Worker secrets and deploys the proxy. After that, run
 **Build ALIN4K APK** on this same branch to package the matching client token. Never paste
 the provider password or Cloudflare API token into a source file or a chat message.
+
+
+**Transport warning for the supplied trial:** if the upstream provider URL uses plain HTTP
+(port 80), the Cloudflare-to-provider connection is not encrypted. Use an HTTPS provider
+endpoint if one is available, and rotate the temporary provider password after testing.
+The app-to-Worker connection remains HTTPS.
