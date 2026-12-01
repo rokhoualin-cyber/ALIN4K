@@ -53,3 +53,21 @@ upstream URLs. It strips upstream direct-source URLs from API responses. The cli
 is still present in the APK and can be extracted by a determined reverse engineer; rotate
 it if exposed. This hides the provider host/credentials from the normal app UI and keeps
 the provider password server-side, but it is not DRM or a guarantee against stream capture.
+
+
+### One-click deployment from GitHub Actions
+
+To avoid typing any provider password into source files or chat, add these repository
+Actions secrets under **Settings → Secrets and variables → Actions**:
+
+- `CLOUDFLARE_API_TOKEN` — token with permission to deploy Workers and edit Worker secrets
+- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID that owns `alin4k.alin4k.workers.dev`
+- `OFFICIAL_PROVIDER_URL`
+- `OFFICIAL_PROVIDER_USERNAME`
+- `OFFICIAL_PROVIDER_PASSWORD`
+- `OFFICIAL_CLIENT_TOKEN` — at least 32 random characters
+
+Then open **Actions → Deploy ALIN4K Official Worker → Run workflow**. The workflow writes
+the provider values as Cloudflare Worker secrets and deploys the proxy. After that, run
+**Build ALIN4K APK** on this same branch to package the matching client token. Never paste
+the provider password or Cloudflare API token into a source file or a chat message.
