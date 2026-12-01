@@ -1443,10 +1443,11 @@ private fun SettingsDialog(
                     "TRANSFERT" -> {
                         Text("نقل الاشتراك باستعمال QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text("اختر الاشتراك لعرض الرمز، ثم امسحه بالكاميرا في الجهاز الآخر.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
-                        if (savedProfiles.isEmpty()) {
+                        val transferProfiles = savedProfiles.filterNot { it.isOfficial }
+                        if (transferProfiles.isEmpty()) {
                             Text("لا يوجد اشتراك محفوظ. أضف اشتراكاً أولاً من قسم PLAYLIST.", color = Color.White)
                         } else {
-                            savedProfiles.forEach { profile ->
+                            transferProfiles.forEach { profile ->
                                 val selected = transferProfile?.let { it.name == profile.name && it.serverUrl == profile.serverUrl && it.username == profile.username } == true
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
@@ -1462,7 +1463,7 @@ private fun SettingsDialog(
                                     if (selected) Icon(Icons.Default.CheckCircle, null, tint = gold)
                                 }
                             }
-                            val chosen = transferProfile ?: savedProfiles.first()
+                            val chosen = transferProfile?.takeUnless { it.isOfficial } ?: transferProfiles.first()
                             val payload = remember(chosen) {
                                 JSONObject().apply {
                                     put("app", "ALIN4K")
