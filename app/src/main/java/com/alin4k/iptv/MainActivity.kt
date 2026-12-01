@@ -283,7 +283,7 @@ fun SplashScreen(brandTitle: String) {
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0xFF0A2A43), Color(0xFF040B14))
+                    colors = listOf(Color(0xFF21180D), Color(0xFF050403))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -473,7 +473,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF020817))
+            .background(Color(0xFF080706))
             .pointerInput(filmsWithSeriesActive) {
                 detectTapGestures {
                     if (filmsWithSeriesActive) filmsWithSeriesActive = false
@@ -500,10 +500,10 @@ fun HomeScreen(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x44020A18),
-                        0.30f to Color(0x66020A18),
-                        0.66f to Color(0xCC020817),
-                        1.0f to Color(0xFF020817)
+                        0.0f to Color(0x66070402),
+                        0.30f to Color(0x88070402),
+                        0.66f to Color(0xE6080706),
+                        1.0f to Color(0xFF080706)
                     )
                 )
             )
@@ -512,10 +512,10 @@ fun HomeScreen(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xAA020817),
-                        0.42f to Color(0x33020817),
-                        0.72f to Color(0x55020817),
-                        1.0f to Color(0xCC020817)
+                        0.0f to Color(0xCC080604),
+                        0.42f to Color(0x44080604),
+                        0.72f to Color(0x66080604),
+                        1.0f to Color(0xDD080706)
                     )
                 )
             )
@@ -533,8 +533,8 @@ fun HomeScreen(
             ) {
                 BrandLogo(
                     brandTitle = uiPrefs.brandTitle,
-                    accentColor = Color(0xFFFFC94A),
-                    primaryColor = Color.White,
+                    accentColor = Color(0xFFD6AD62),
+                    primaryColor = Color(0xFFF7F0E3),
                     fontSizeSp = if (compactHome) 20 else 27,
                     iconSizeDp = if (compactHome) 32 else 42
                 )
@@ -568,12 +568,12 @@ fun HomeScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .background(Color.White.copy(alpha = 0.10f), CircleShape)
-                        .border(1.dp, Color(0xFF4CA9FF).copy(alpha = 0.7f), CircleShape)
+                        .border(1.dp, Color(0xFFD6AD62).copy(alpha = 0.85f), CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = "الإعدادات",
-                        tint = Color.White,
+                        tint = Color(0xFFE5C27D),
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -594,7 +594,39 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.Top,
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.weight(0.28f))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
+                    ) {
+                        Text(
+                            text = uiPrefs.brandTitle.uppercase(Locale.ROOT),
+                            color = Color(0xFFE7C47E),
+                            fontSize = if (compactHome) 27.sp else 48.sp,
+                            fontWeight = FontWeight.Light,
+                            letterSpacing = if (compactHome) 2.2.sp else 4.5.sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "IPTV  •  PREMIUM",
+                            color = Color(0xFFF3E8D2).copy(alpha = 0.9f),
+                            fontSize = if (compactHome) 10.sp else 15.sp,
+                            letterSpacing = if (compactHome) 2.5.sp else 5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Box(
+                            Modifier.width(if (compactHome) 95.dp else 180.dp)
+                                .height(1.dp)
+                                .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFD6AD62), Color.Transparent)))
+                        )
+                        Text(
+                            text = "Votre expérience TV, à son meilleur.",
+                            color = Color(0xFFE9DFCE),
+                            fontSize = if (compactHome) 10.sp else 14.sp,
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
+                    Spacer(Modifier.weight(0.16f))
                     if (uiPrefs.showFilmsRow) {
                         CircularMediaRow(
                             title = "À LA UNE",
@@ -611,13 +643,13 @@ fun HomeScreen(
                 Spacer(Modifier.width(28.dp))
 
                 val menuItems = listOf(
-                    "LIVE TV" to Color(0xFFFFC94A),
-                    "FILMS" to Color(0xFF299BFF),
-                    "SÉRIES" to Color(0xFF8A5CFF),
-                    "SPORT" to Color(0xFF42D96B),
-                    "KIDS" to Color(0xFFFF4FA3),
-                    "ISLAM" to Color(0xFFFFC94A),
-                    "RÉGLAGES" to Color(0xFF21C8E8)
+                    "LIVE TV" to Color(0xFFD6AD62),
+                    "FILMS" to Color(0xFFD6AD62),
+                    "SÉRIES" to Color(0xFFD6AD62),
+                    "SPORT" to Color(0xFFD6AD62),
+                    "KIDS" to Color(0xFFD6AD62),
+                    "ISLAM" to Color(0xFFD6AD62),
+                    "RÉGLAGES" to Color(0xFFD6AD62)
                 )
 
                 Column(
@@ -635,12 +667,12 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .height(if (compactHome) 41.dp else 52.dp)
                                 .onFocusChanged { focused = it.isFocused }
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (focused || selectedMenu == label) tint.copy(alpha = 0.13f) else Color.Transparent)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(if (focused || selectedMenu == label) Color(0xFF342817).copy(alpha = 0.94f) else Color(0xCC100E0B))
                                 .border(
-                                    width = if (focused || selectedMenu == label) 1.8.dp else 0.7.dp,
-                                    color = tint.copy(alpha = if (focused || selectedMenu == label) 0.98f else 0.22f),
-                                    shape = RoundedCornerShape(12.dp)
+                                    width = if (focused || selectedMenu == label) 2.dp else 0.8.dp,
+                                    color = tint.copy(alpha = if (focused || selectedMenu == label) 1f else 0.48f),
+                                    shape = RoundedCornerShape(13.dp)
                                 )
                                 .clickable {
                                     if (label == "RÉGLAGES") {
@@ -656,12 +688,27 @@ fun HomeScreen(
                                 .padding(horizontal = if (compactHome) 8.dp else 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Icon(
+                                imageVector = when (label) {
+                                    "LIVE TV" -> Icons.Default.LiveTv
+                                    "FILMS" -> Icons.Default.LocalMovies
+                                    "SÉRIES" -> Icons.Default.Theaters
+                                    "SPORT" -> Icons.Default.SportsSoccer
+                                    "KIDS" -> Icons.Default.ChildCare
+                                    "ISLAM" -> Icons.Default.Mosque
+                                    else -> Icons.Default.Settings
+                                },
+                                contentDescription = null,
+                                tint = if (focused) Color(0xFFFFE3A6) else Color(0xFFD6AD62),
+                                modifier = Modifier.size(if (compactHome) 18.dp else 22.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
                             Text(
                                 text = label,
-                                color = if (focused) tint else Color.White,
+                                color = if (focused) Color(0xFFFFE3A6) else Color(0xFFF4EBDD),
                                 fontSize = if (compactHome) 12.sp else 15.sp,
-                                fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.Bold,
-                                letterSpacing = if (focused) 0.45.sp else 0.sp,
+                                fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                letterSpacing = if (focused) 0.7.sp else 0.35.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
                                 modifier = Modifier.weight(1f)
                             )
@@ -689,8 +736,8 @@ fun HomeScreen(
                             .weight(1f)
                             .height(if (compactHome) 38.dp else 48.dp)
                             .clip(RoundedCornerShape(13.dp))
-                            .background(Color(0xCC07152D))
-                            .border(1.dp, tint.copy(alpha = 0.72f), RoundedCornerShape(13.dp))
+                            .background(Color(0xE6110F0C))
+                            .border(1.dp, Color(0xFFD6AD62).copy(alpha = 0.68f), RoundedCornerShape(13.dp))
                             .clickable {
                                 when (label) {
                                     "THÈMES" -> {
@@ -709,15 +756,15 @@ fun HomeScreen(
                         Icon(
                             imageVector = icon,
                             contentDescription = label,
-                            tint = tint,
+                            tint = Color(0xFFD6AD62),
                             modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
                         )
                         Spacer(Modifier.width(7.dp))
                         Text(
                             text = label,
-                            color = Color.White,
+                            color = Color(0xFFF4EBDD),
                             fontSize = if (compactHome) 9.sp else 12.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
                     }
