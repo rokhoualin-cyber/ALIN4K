@@ -41,6 +41,11 @@ export default {
 export class PairingSession {
   constructor(state) { this.state = state; }
 
+  async alarm() {
+    const session = await this.state.storage.get("session");
+    if (!session || session.expiresAt <= Date.now()) await this.state.storage.delete("session");
+  }
+
   async fetch(request) {
     const path = new URL(request.url).pathname;
     const now = Date.now();
@@ -55,7 +60,8 @@ export class PairingSession {
         profile: null,
         accepted: false
       };
-      await this.state.storage.put("session", session, { expirationTtl: TTL_SECONDS });
+      await this.state.storage.put("session", session);
+      await this.state.storage.setAlarm(session.expiresAt);
       return json({ expiresAt: session.expiresAt }, 201);
     }
 
@@ -74,7 +80,7 @@ export class PairingSession {
       }
       if (JSON.stringify(profile).length > 12000) return json({ error: "حجم البيانات كبير." }, 413);
       session.profile = profile;
-      await this.state.storage.put("session", session, { expirationTtl: Math.max(1, Math.ceil((session.expiresAt - now) / 1000)) });
+      await this.state.storage.put("session", session);
       return json({ sent: true, message: "تم إرسال الطلب. ينتظر موافقة الجهاز المستقبل." });
     }
 
@@ -87,7 +93,7 @@ export class PairingSession {
     if (path === "/accept" && request.method === "POST") {
       if (!session.profile) return json({ error: "لا يوجد اشتراك بانتظار الموافقة." }, 409);
       session.accepted = true;
-      await this.state.storage.put("session", session, { expirationTtl: Math.max(1, Math.ceil((session.expiresAt - now) / 1000)) });
+      await this.state.storage.put("session", session);
       return json({ accepted: true });
     }
     if (path === "/receive" && request.method === "GET") {
