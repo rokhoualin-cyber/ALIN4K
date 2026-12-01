@@ -22,6 +22,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Validate the server-side hidden-subscription proxy before packaging Android.
       - name: Validate Cloudflare Worker syntax
         run: node --input-type=module --check < backend/cloudflare-worker/src/index.js
 
