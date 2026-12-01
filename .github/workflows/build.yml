@@ -27,7 +27,12 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK package and version
+        run: |
+          $ANDROID_HOME/build-tools/34.0.0/aapt dump badging app/build/outputs/apk/debug/app-debug.apk | head -n 1
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
 
       - name: Rename APK to ALIN4K.apk
         run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K-Update-04.apk
