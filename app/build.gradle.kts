@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val pairingApiBaseUrl = providers.gradleProperty("PAIRING_API_BASE_URL").orElse("").get()
+
 android {
     namespace = "com.alin4k.iptv"
     compileSdk = 34
@@ -11,8 +13,8 @@ android {
         applicationId = "com.alin4k.iptv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.0-update-4"
+        versionCode = 5
+        versionName = "1.0-update-5"
     }
 
     buildTypes {
@@ -32,6 +34,11 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigField("String", "PAIRING_API_BASE_URL", "\\"$pairingApiBaseUrl\\"")
     }
 
     composeOptions {
