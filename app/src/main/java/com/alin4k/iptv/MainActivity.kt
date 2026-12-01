@@ -301,11 +301,16 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val compactHome = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    val palette = textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)]
-
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
     var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
+    val palette = remember(uiPrefs.textColorPreset, themeIndex) {
+        val themeAccent = listOf(
+            Color(0xFF69F0AE), Color(0xFFFFC94A), Color(0xFF9B7BFF), Color(0xFF45C8FF)
+        )[Math.floorMod(themeIndex, 4)]
+        textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)].copy(accent = themeAccent)
+    }
     var showSettings by remember { mutableStateOf(false) }
+    var initialSettingsSection by remember { mutableStateOf<String?>(null) }
     var showRadio by remember { mutableStateOf(false) }
     var selectedMenu by remember { mutableStateOf<String?>(null) }
     var playingItem by remember { mutableStateOf<MediaItem?>(null) }
@@ -622,6 +627,13 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .height(if (compactHome) 41.dp else 52.dp)
                                 .onFocusChanged { focused = it.isFocused }
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (focused || selectedMenu == label) tint.copy(alpha = 0.13f) else Color.Transparent)
+                                .border(
+                                    width = if (focused || selectedMenu == label) 1.8.dp else 0.7.dp,
+                                    color = tint.copy(alpha = if (focused || selectedMenu == label) 0.98f else 0.22f),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
                                 .clickable {
                                     if (label == "RÉGLAGES") {
                                         showSettings = true
@@ -672,7 +684,10 @@ fun HomeScreen(
                             .border(1.dp, tint.copy(alpha = 0.72f), RoundedCornerShape(13.dp))
                             .clickable {
                                 when (label) {
-                                    "THÈMES" -> showSettings = true
+                                    "THÈMES" -> {
+                                        initialSettingsSection = "APPARENCE"
+                                        showSettings = true
+                                    }
                                     "RADIO" -> showRadio = true
                                     "REPLAY" -> Toast.makeText(context, "إعادة البث غير متوفرة في بيانات الاشتراك الحالية", Toast.LENGTH_SHORT).show()
                                     "HISTORIQUE" -> Toast.makeText(context, "سجل المشاهدة سيُستكمل في تحديث لاحق", Toast.LENGTH_SHORT).show()
@@ -739,6 +754,7 @@ fun HomeScreen(
                 currentTheme = themeIndex,
                 currentUiPrefs = uiPrefs,
                 palette = palette,
+                initialSection = initialSettingsSection,
                 onSaveSubAndPrefs = { newSub, newPrefs, newTheme, previousSub ->
                     if (previousSub != null && newSub != null) manager.updateSubscription(previousSub, newSub)
                     else if (newSub != null) manager.saveSubscription(newSub)
@@ -747,9 +763,13 @@ fun HomeScreen(
                     themeIndex = newTheme
                     onUpdateUiPrefs(newPrefs)
                     showSettings = false
+                    initialSettingsSection = null
                     Toast.makeText(context, "تم حفظ الإعدادات", Toast.LENGTH_SHORT).show()
                 },
-                onDismiss = { showSettings = false }
+                onDismiss = {
+                    showSettings = false
+                    initialSettingsSection = null
+                }
             )
         }
     }
@@ -953,8 +973,15 @@ private fun CategoryOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = if (title == "LIVE TV") "$title  •  ${items.size} chaînes" else title, color = palette.accent, fontSize = if (compactCategory) 17.sp else 22.sp, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Fermer", tint = palette.primary)
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.28f), Color(0xFF102744))))
+                        .border(1.dp, palette.accent.copy(alpha = 0.82f), CircleShape)
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Retour", tint = palette.accent, modifier = Modifier.size(23.dp))
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -1146,6 +1173,7 @@ private fun SettingsDialog(
     currentTheme: Int,
     currentUiPrefs: AppUiPrefs,
     palette: TextPalette,
+    initialSection: String? = null,
     onSaveSubAndPrefs: (SubscriptionProfile?, AppUiPrefs, Int, SubscriptionProfile?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1247,7 +1275,7 @@ private fun SettingsDialog(
     var showFilmsRow by remember { mutableStateOf(currentUiPrefs.showFilmsRow) }
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
     var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
-    var selectedSection by remember { mutableStateOf<String?>(null) }
+    var selectedSection by remember(initialSection) { mutableStateOf(initialSection) }
     var selectedWallpaper by remember { mutableStateOf(currentUiPrefs.wallpaperUrl) }
     var wallpaperCategory by remember { mutableStateOf("Mosquées") }
     val activeDialogPalette = textPalettes[colorPreset]
@@ -1737,7 +1765,22 @@ private fun SettingsDialog(
                                 )
                             }
                         }
-                        Text("COULEUR DU TEXTE", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(cardBlue)
+                                .border(1.dp, activeDialogPalette.accent.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text("APERÇU EN DIRECT", color = activeDialogPalette.accent, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Text("ALIN4K  •  LIVE TV  •  FILMS  •  SPORT", color = Color.White, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(activeDialogPalette.accent))
+                                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(activeDialogPalette.accent.copy(alpha = 0.42f)))
+                                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(activeDialogPalette.accent.copy(alpha = 0.18f)))
+                            }
+                        }
+                        Text("COULEUR DU TEXTE ET DES ACCENTS", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         textPalettes.forEachIndexed { index, item ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
@@ -1787,22 +1830,43 @@ private fun SettingsDialog(
                         Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
                     }
                     "FONDS D'ÉCRAN" -> {
-                        val categories = listOf("Mosquées", "Historiques", "Touristiques", "Nature", "Mer")
+                        val categories = listOf("Mosquées", "Historiques", "Touristiques", "Nature", "Mer", "رياضة", "ملاعب وفرق", "سينما وتقنية")
                         val wallpapers = listOf(
                             Triple("Grande Mosquée d'Alger", "Mosquées", "https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Mosquée Cheikh Zayed", "Mosquées", "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Mosquée au coucher du soleil", "Mosquées", "https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Architecture de mosquée", "Mosquées", "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Cour intérieure islamique", "Mosquées", "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1200&q=88"),
                             Triple("قصر الحمراء – غرناطة", "Historiques", "https://images.unsplash.com/photo-1555993539-1732b0258235?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Taj Mahal – Inde", "Historiques", "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=88"),
-                            Triple("Petra – Jordanie", "Touristiques", "https://images.unsplash.com/photo-1579606032821-4e6161c81bd3?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Petra – Jordanie", "Historiques", "https://images.unsplash.com/photo-1579606032821-4e6161c81bd3?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Colisée de Rome", "Historiques", "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Pyramides d'Égypte", "Historiques", "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Village méditerranéen", "Touristiques", "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Ville bleue", "Touristiques", "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Rue historique", "Touristiques", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Montagnes des Alpes", "Nature", "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Forêt émeraude", "Nature", "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Lac turquoise", "Nature", "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Cascade en forêt", "Nature", "https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Désert et dunes", "Nature", "https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Plage paradisiaque", "Mer", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=88"),
-                            Triple("Côte rocheuse", "Mer", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=88")
+                            Triple("Côte rocheuse", "Mer", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Eau cristalline", "Mer", "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Stade illuminé", "رياضة", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Athlétisme et compétition", "رياضة", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Football et supporters", "ملاعب وفرق", "https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Match de football", "ملاعب وفرق", "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Ambiance cinéma", "سينما وتقنية", "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Projecteur de cinéma", "سينما وتقنية", "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Technologie numérique", "سينما وتقنية", "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Équipe technologique", "سينما وتقنية", "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=88")
                         )
                         Text("اختَر الفئة", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             categories.forEach { category ->
                                 FilterChip(
                                     selected = wallpaperCategory == category,
