@@ -15,7 +15,7 @@ android {
         targetSdk = 34
         versionCode = 5
         versionName = "1.0-update-5"
-        buildConfigField("String", "PAIRING_API_BASE_URL", "\\\"$pairingApiBaseUrl\\\"")
+        buildConfigField("String", "PAIRING_API_BASE_URL", "\"$pairingApiBaseUrl\"")
     }
 
     buildTypes {
@@ -38,10 +38,6 @@ android {
         buildConfig = true
     }
 
-    defaultConfig {
-        buildConfigField("String", "PAIRING_API_BASE_URL", "\\"$pairingApiBaseUrl\\"")
-    }
-
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.8"
     }
@@ -57,17 +53,13 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // ExoPlayer (Media3) لتشغيل القنوات والأفلام
     implementation("androidx.media3:media3-exoplayer:1.2.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.2.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.2.1")
     implementation("androidx.media3:media3-exoplayer-rtsp:1.2.1")
     implementation("androidx.media3:media3-ui:1.2.1")
 
-    // تحميل الصور والشعارات
     implementation("io.coil-kt:coil-compose:2.5.0")
-
-    // توليد ومسح QR Code بالكاميرا
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }
