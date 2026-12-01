@@ -708,7 +708,7 @@ fun HomeScreen(
             ) {
                 val lowerSections = listOf(
                     Triple("RADIO", Icons.Default.Radio, Color(0xFF38C8D8)),
-                    Triple("DIRECT", Icons.Default.LiveTv, Color(0xFFFFC94A)),
+                    Triple("THÈMES", Icons.Default.Palette, Color(0xFFFFC94A)),
                     Triple("REPLAY", Icons.Default.Replay, Color(0xFF8A9BFF)),
                     Triple("HISTORIQUE", Icons.Default.History, Color(0xFF65D6A2))
                 )
@@ -722,7 +722,7 @@ fun HomeScreen(
                             .border(1.dp, tint.copy(alpha = 0.72f), RoundedCornerShape(13.dp))
                             .clickable {
                                 when (label) {
-                                    "DIRECT" -> selectedMenu = "LIVE TV"
+                                    "THÈMES" -> showSettings = true
                                     "RADIO" -> showRadio = true
                                     "REPLAY" -> Toast.makeText(context, "إعادة البث غير متوفرة في بيانات الاشتراك الحالية", Toast.LENGTH_SHORT).show()
                                     "HISTORIQUE" -> Toast.makeText(context, "سجل المشاهدة سيُستكمل في تحديث لاحق", Toast.LENGTH_SHORT).show()
