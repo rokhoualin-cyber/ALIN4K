@@ -433,14 +433,18 @@ fun HomeScreen(
             }
     ) {
         Crossfade(
-            targetState = natureWallpaperIndex,
+            targetState = uiPrefs.wallpaperUrl.ifBlank { natureWallpaperUrls[natureWallpaperIndex] },
             animationSpec = tween(durationMillis = 2400),
             label = "alin4k-cinematic-wallpaper"
-        ) { index ->
+        ) { wallpaper ->
             AsyncImage(
-                model = if (compactHome) natureWallpaperUrls[index].replace("w=1920&h=1080", "w=1080&h=1920") else natureWallpaperUrls[index],
+                model = if (uiPrefs.wallpaperUrl.isBlank() && compactHome) {
+                    wallpaper.replace("w=1920&h=1080", "w=1080&h=1920")
+                } else {
+                    wallpaper
+                },
                 contentDescription = "Fond naturel ALIN4K",
-                contentScale = ContentScale.FillBounds,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
         }
