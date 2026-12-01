@@ -102,7 +102,7 @@ class SubscriptionManager(context: Context) {
             .putString("sub_url", updated.serverUrl)
             .putString("sub_user", updated.username)
             .putString("sub_pass", updated.password)
-
+            .apply()
     }
 
     fun removeSubscription(profile: SubscriptionProfile) {
