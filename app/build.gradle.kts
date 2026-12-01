@@ -17,8 +17,8 @@ android {
         applicationId = "com.alin4k.iptv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 413
-        versionName = "4.1.3"
+        versionCode = 414
+        versionName = "4.1.4"
         buildConfigField("String", "PAIRING_API_BASE_URL", "\"$pairingApiBaseUrl\"")
     }
 
