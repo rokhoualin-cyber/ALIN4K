@@ -29,10 +29,21 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Verify APK package and version
+      - name: Verify APK package, version and signature
+        shell: bash
         run: |
-          $ANDROID_HOME/build-tools/34.0.0/aapt dump badging app/build/outputs/apk/debug/app-debug.apk | head -n 1
-          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          AAPT="$BUILD_TOOLS/aapt"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          test -f "$APK"
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
+          echo "$BADGING"
+          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='4' versionName='1.0-update-4'"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
 
       - name: Rename APK to ALIN4K.apk
         run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K-Update-04.apk
