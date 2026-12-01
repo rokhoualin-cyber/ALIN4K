@@ -10,6 +10,9 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ ok: true, service: "ALIN4K pairing" });
     }
+    if (url.pathname.startsWith("/v1/official/")) {
+      return proxyOfficialSubscription(request, env, url);
+    }
     if (url.pathname === "/v1/pairings" && request.method === "POST") {
       for (let attempt = 0; attempt < 8; attempt++) {
         const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
@@ -138,6 +141,104 @@ export class PairingSession {
     }
     return json({ error: "العملية غير مدعومة." }, 404);
   }
+}
+
+async function proxyOfficialSubscription(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return json({ error: "Method not allowed." }, 405);
+  }
+  const providerUrl = env.OFFICIAL_PROVIDER_URL;
+  const providerUser = env.OFFICIAL_PROVIDER_USERNAME;
+  const providerPass = env.OFFICIAL_PROVIDER_PASSWORD;
+  const clientToken = env.OFFICIAL_CLIENT_TOKEN;
+  if (!providerUrl || !providerUser || !providerPass || !clientToken) {
+    return json({ error: "الاشتراك الرسمي غير مهيأ على الخادم بعد." }, 503);
+  }
+
+  const prefix = "/v1/official";
+  let upstream;
+  if (url.pathname === prefix + "/player_api.php") {
+    const suppliedUser = url.searchParams.get("username") || "";
+    const suppliedPass = url.searchParams.get("password") || "";
+    if (suppliedUser !== "alin4k" || suppliedPass !== clientToken) {
+      return json({ error: "Unauthorized." }, 401);
+    }
+    try {
+      upstream = new URL(providerUrl);
+    } catch {
+      return json({ error: "Official provider configuration is invalid." }, 503);
+    }
+    upstream.pathname = upstream.pathname.replace(/\\/$/, "") + "/player_api.php";
+    upstream.search = "";
+    url.searchParams.forEach((value, key) => {
+      if (key !== "username" && key !== "password") upstream.searchParams.set(key, value);
+    });
+    upstream.searchParams.set("username", providerUser);
+    upstream.searchParams.set("password", providerPass);
+  } else {
+    const match = url.pathname.match(/^\\/v1\\/official\\/(live|movie|series)\\/([^/]+)\\/([^/]+)\\/([^/]+)$/);
+    if (!match || match[2] !== "alin4k" || match[3] !== clientToken) {
+      return json({ error: "Not found." }, 404);
+    }
+    try {
+      upstream = new URL(providerUrl);
+    } catch {
+      return json({ error: "Official provider configuration is invalid." }, 503);
+    }
+    const [, kind, , , file] = match;
+    upstream.pathname = upstream.pathname.replace(/\\/$/, "") + "/" + kind + "/" +
+      encodeURIComponent(providerUser) + "/" + encodeURIComponent(providerPass) + "/" + file;
+    upstream.search = "";
+  }
+
+  let upstreamResponse;
+  try {
+    upstreamResponse = await fetch(upstream.toString(), {
+      method: request.method,
+      headers: { "User-Agent": "ALIN4K/4.1.4", "Accept": "*/*" },
+      redirect: "follow",
+      cf: { cacheTtl: 0, cacheEverything: false }
+    });
+  } catch {
+    return json({ error: "تعذر الاتصال بمصدر الاشتراك الرسمي." }, 502);
+  }
+
+  if (url.pathname === prefix + "/player_api.php") {
+    const body = await upstreamResponse.text();
+    if (!upstreamResponse.ok) return json({ error: "تعذر تحميل بيانات الاشتراك الرسمي." }, 502);
+    try {
+      const data = JSON.parse(body);
+      const sanitized = removeProviderUrls(data);
+      return new Response(JSON.stringify(sanitized), {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "no-store",
+          "access-control-allow-origin": "*"
+        }
+      });
+    } catch {
+      return json({ error: "استجابة مصدر الاشتراك غير صالحة." }, 502);
+    }
+  }
+
+  const headers = new Headers();
+  const contentType = upstreamResponse.headers.get("content-type");
+  if (contentType) headers.set("content-type", contentType);
+  headers.set("cache-control", "no-store");
+  headers.set("access-control-allow-origin", "*");
+  return new Response(upstreamResponse.body, { status: upstreamResponse.status, headers });
+}
+
+function removeProviderUrls(value) {
+  if (Array.isArray(value)) return value.map(removeProviderUrls);
+  if (!value || typeof value !== "object") return value;
+  const clean = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (["direct_source", "stream_url", "stream_url_hls", "url"].includes(key.toLowerCase())) continue;
+    clean[key] = removeProviderUrls(item);
+  }
+  return clean;
 }
 
 function randomToken() {
