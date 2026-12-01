@@ -86,6 +86,24 @@ class SubscriptionManager(context: Context) {
             .putString("sub_pass", profile.password).remove("sub_mac").apply()
     }
 
+    fun updateSubscription(original: SubscriptionProfile, updated: SubscriptionProfile) {
+        val profiles = getSubscriptions().toMutableList()
+        val originalKey = subscriptionKey(original)
+        val index = profiles.indexOfFirst { subscriptionKey(it) == originalKey }
+        if (index >= 0) profiles[index] = updated
+        else profiles.add(updated)
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        val editor = prefs.edit().putString("subscriptions_json", array.toString())
+        if (prefs.getString("active_subscription_key", null) == originalKey) {
+            editor.putString("active_subscription_key", subscriptionKey(updated))
+                .putString("sub_name", updated.name).putString("sub_type", updated.type)
+                .putString("sub_url", updated.serverUrl).putString("sub_user", updated.username)
+                .putString("sub_pass", updated.password)
+        }
+        editor.apply()
+    }
+
     fun removeSubscription(profile: SubscriptionProfile) {
         val profiles = getSubscriptions().filterNot { subscriptionKey(it) == subscriptionKey(profile) }
         val array = JSONArray()
