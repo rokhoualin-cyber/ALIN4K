@@ -647,7 +647,6 @@ fun HomeScreen(
                         }
                         Spacer(Modifier.height(if (compactHome) 5.dp else 8.dp))
                     }
-                    }
                 }
             }
 
