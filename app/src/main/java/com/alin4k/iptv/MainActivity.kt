@@ -1476,62 +1476,96 @@ private fun SettingsDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (selectedSection == null) {
-                    sections.forEach { (name, description, icon) ->
-                        var focused by remember(name) { mutableStateOf(false) }
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF142D4B), Color(0xFF0B1B31), Color(0xFF101A2A))
+                                )
+                            )
+                            .border(1.dp, gold.copy(alpha = 0.42f), RoundedCornerShape(20.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("ALIN4K  •  CENTRE DE CONTRÔLE", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Text("إعداداتك، بطريقة أوضح", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("اختر القسم باستعمال الريموت أو اللمس. الإطار الذهبي يبيّن مكان التركيز.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    sections.chunked(2).forEachIndexed { rowIndex, pair ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(78.dp)
-                                .onFocusChanged { focused = it.isFocused }
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFF17385D), cardBlue, Color(0xFF0B1C33))
-                                    )
-                                )
-                                .border(
-                                    if (focused) 2.5.dp else 1.dp,
-                                    if (focused) gold else Color(0xFF35577D),
-                                    RoundedCornerShape(16.dp)
-                                )
-                                .clickable { selectedSection = name }
-                                .padding(horizontal = 18.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Box(
-                                Modifier.size(48.dp)
-                                    .background(
-                                        Brush.linearGradient(listOf(Color(0xFFFFE39A), gold, Color(0xFFC58A22))),
-                                        RoundedCornerShape(14.dp)
+                            pair.forEach { (name, description, icon) ->
+                                var focused by remember(name) { mutableStateOf(false) }
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 104.dp)
+                                        .onFocusChanged { focused = it.isFocused }
+                                        .clip(RoundedCornerShape(17.dp))
+                                        .background(
+                                            if (focused) Brush.linearGradient(
+                                                listOf(Color(0xFF304665), Color(0xFF1A3452))
+                                            ) else Brush.linearGradient(
+                                                listOf(Color(0xFF142B46), Color(0xFF0C1D33))
+                                            )
+                                        )
+                                        .border(
+                                            if (focused) 2.5.dp else 1.dp,
+                                            if (focused) gold else Color(0xFF294766),
+                                            RoundedCornerShape(17.dp)
+                                        )
+                                        .clickable { selectedSection = name }
+                                        .padding(horizontal = 13.dp, vertical = 13.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            icon,
+                                            contentDescription = null,
+                                            tint = if (focused) gold else Color(0xFFB9CBE0),
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                        Spacer(Modifier.width(7.dp))
+                                        Text(
+                                            when (name) {
+                                                "PLAYLIST" -> "الاشتراكات"
+                                                "FONDS D'ÉCRAN" -> "الخلفيات"
+                                                "TRANSFERT" -> "نقل الاشتراك"
+                                                "APPARENCE" -> "المظهر"
+                                                "HEURE" -> "الساعة والتاريخ"
+                                                "ACCUEIL" -> "الشاشة الرئيسية"
+                                                else -> "حول التطبيق"
+                                            },
+                                            color = if (focused) gold else Color.White,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        description,
+                                        color = Color(0xFFB5C9DE),
+                                        fontSize = 10.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(14.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(icon, contentDescription = name, tint = Color(0xFF10213A), modifier = Modifier.size(25.dp))
+                                    if (focused) {
+                                        Text("محدد  •  اضغط OK للدخول", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    } else {
+                                        Text("فتح القسم  ›", color = Color(0xFF819AB5), fontSize = 9.sp)
+                                    }
+                                }
                             }
-                            Spacer(Modifier.width(13.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    when (name) {
-                                        "PLAYLIST" -> "إدارة الاشتراكات"
-                                        "FONDS D'ÉCRAN" -> "الخلفيات"
-                                        "TRANSFERT" -> "نقل الاشتراك"
-                                        "APPARENCE" -> "المظهر والألوان"
-                                        "HEURE" -> "الساعة والتاريخ"
-                                        "ACCUEIL" -> "الشاشة الرئيسية"
-                                        else -> "حول التطبيق"
-                                    },
-                                    color = Color.White,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Text(description, color = Color(0xFFD0DCEC), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = gold, modifier = Modifier.size(20.dp))
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                     Text(
-                        "Les rubriques ouvrent leurs propres commandes. Les modifications sont appliquées après Enregistrer.",
+                        "تُحفظ التغييرات عند الضغط على «Enregistrer». يمكنك الرجوع إلى هذه القائمة من أي قسم.",
                         color = Color(0xFF9CB6D2),
                         fontSize = 10.sp
                     )
