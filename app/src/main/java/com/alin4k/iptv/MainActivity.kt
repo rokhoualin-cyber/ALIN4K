@@ -286,13 +286,28 @@ fun SplashScreen(brandTitle: String) {
         Box(Modifier.size(310.dp).clip(CircleShape).border(1.dp, Color(0xFFD9B45F).copy(alpha = 0.22f), CircleShape))
         Box(Modifier.size(250.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.07f), CircleShape))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            BrandLogo(
-                brandTitle = "ALIN4K",
-                accentColor = Color(0xFFD9B45F),
-                primaryColor = Color.White,
-                fontSizeSp = 54,
-                iconSizeDp = 68
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "♛",
+                    color = Color(0xFFFFD978),
+                    fontSize = 58.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "Alin Katka",
+                    color = Color(0xFFFFD978),
+                    fontSize = 46.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.5.sp
+                )
+                Text(
+                    text = "4K ENTERTAINMENT",
+                    color = Color.White.copy(alpha = 0.82f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 3.sp
+                )
+            }
             Box(
                 Modifier.width(190.dp).height(3.dp).clip(RoundedCornerShape(50))
                     .background(Brush.horizontalGradient(listOf(Color(0xFF8C672C), Color(0xFFFFD978), Color(0xFF8C672C))))
