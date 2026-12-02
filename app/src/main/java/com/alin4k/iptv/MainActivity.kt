@@ -2061,11 +2061,18 @@ private fun SettingsDialog(
                         }
                         wallpapers.filter { it.second == wallpaperCategory }.forEach { (name, _, imageUrl) ->
                             val selected = selectedWallpaper == imageUrl
+                            var wallpaperFocused by remember(imageUrl) { mutableStateOf(false) }
                             Row(
                                 Modifier.fillMaxWidth().height(92.dp)
+                                    .focusable()
+                                    .onFocusChanged { wallpaperFocused = it.isFocused }
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(cardBlue)
-                                    .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color(0xFF37618B), RoundedCornerShape(14.dp))
+                                    .background(if (selected || wallpaperFocused) gold.copy(alpha = 0.14f) else cardBlue)
+                                    .border(
+                                        if (selected || wallpaperFocused) 2.dp else 1.dp,
+                                        if (selected || wallpaperFocused) gold else Color(0xFF37618B),
+                                        RoundedCornerShape(14.dp)
+                                    )
                                     .clickable { selectedWallpaper = imageUrl }
                                     .padding(7.dp),
                                 verticalAlignment = Alignment.CenterVertically
