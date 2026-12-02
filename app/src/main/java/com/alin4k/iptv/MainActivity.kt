@@ -1414,39 +1414,38 @@ private fun SettingsDialog(
         }
     }
 
-    AlertDialog(
-        modifier = Modifier.fillMaxWidth(0.96f).widthIn(max = 980.dp),
+
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF061226),
-        tonalElevation = 18.dp,
-        title = {
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            Modifier.fillMaxWidth(0.97f)
+                .fillMaxHeight(0.93f)
+                .widthIn(max = 1000.dp)
+                .clip(RoundedCornerShape(27.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF08182C), Color(0xFF061226), Color(0xFF050E1C))))
+                .border(1.dp, Color(0xFF315675), RoundedCornerShape(27.dp))
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (selectedSection != null) {
-                        IconButton(onClick = { selectedSection = null }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Retour", tint = gold)
-                        }
-                    }
-                    Column {
-                        Text(
-                            selectedSection ?: "إعدادات ALIN4K",
-                            color = Color.White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            if (selectedSection == null) "تحكم في التطبيق وتجربة المشاهدة" else "إعدادات التطبيق",
-                            color = Color(0xFFB5C9DE),
-                            fontSize = 11.sp
-                        )
-                    }
+                Box(
+                    Modifier.size(45.dp).clip(RoundedCornerShape(15.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF2C8EAB), Color(0xFF17436A), Color(0xFF10243F)))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Tune, contentDescription = null, tint = Color.White, modifier = Modifier.size(25.dp))
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("ALIN4K  •  CONTROL CENTER", color = Color(0xFF64DCE8), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.15.sp)
+                    Text(if (selectedSection == null) "مركز إعدادات التطبيق" else "إعدادات ALIN4K", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (selectedSection == null) "تحكم كامل في تجربة المشاهدة" else "تعديل الخيارات وحفظ التغييرات", color = Color(0xFF9EB4CB), fontSize = 10.sp)
                 }
                 if (selectedSection == "PLAYLIST") {
-                    TextButton(onClick = {
+                    IconButton(onClick = {
                         val pasted = clipboard.getText()?.text.orEmpty()
                         if (pasted.isNotBlank()) {
                             val parsed = SubscriptionManager(context).parsePastedText(pasted, subName)
@@ -1461,115 +1460,169 @@ private fun SettingsDialog(
                             Toast.makeText(context, "Le presse-papiers est vide", Toast.LENGTH_SHORT).show()
                         }
                     }) {
-                        Icon(Icons.Default.ContentPaste, contentDescription = null, tint = gold)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Coller", color = gold)
+                        Icon(Icons.Default.ContentPaste, contentDescription = "Coller", tint = Color(0xFFFFC94A))
                     }
-                } else {
-                    Icon(Icons.Default.Settings, contentDescription = null, tint = gold, modifier = Modifier.size(25.dp))
+                }
+                if (selectedSection != null) {
+                    IconButton(onClick = { selectedSection = null }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = Color(0xFFB7D4EA))
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق الإعدادات", tint = Color(0xFFB7D4EA))
                 }
             }
-        },
-        text = {
+            Divider(color = Color(0xFF29445F))
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 610.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.weight(1f).fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 17.dp, vertical = 15.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
+
                 if (selectedSection == null) {
                     Column(
                         Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(22.dp))
                             .background(
                                 Brush.linearGradient(
-                                    listOf(Color(0xFF142D4B), Color(0xFF0B1B31), Color(0xFF101A2A))
+                                    listOf(Color(0xFF173B61), Color(0xFF102744), Color(0xFF09182D))
                                 )
                             )
-                            .border(1.dp, gold.copy(alpha = 0.42f), RoundedCornerShape(20.dp))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .border(1.dp, Color(0xFF39C8D8).copy(alpha = 0.52f), RoundedCornerShape(22.dp))
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Text("ALIN4K  •  CENTRE DE CONTRÔLE", color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text("إعداداتك، بطريقة أوضح", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("اختر القسم باستعمال الريموت أو اللمس. الإطار الذهبي يبيّن مكان التركيز.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        Text("ALIN4K  /  CONTROL CENTER", color = Color(0xFF64DCE8), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                        Text("كل إعداداتك في مكان واحد", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("تحكّم في الاشتراكات والخلفيات والمظهر وتجربة المشاهدة من واجهة واحدة.", color = Color(0xFFC0D2E5), fontSize = 12.sp, lineHeight = 19.sp)
                     }
-                    Spacer(Modifier.height(4.dp))
-                    sections.chunked(2).forEachIndexed { rowIndex, pair ->
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF10243C))
+                            .border(1.dp, Color(0xFF294B6A), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(42.dp).clip(CircleShape)
+                                .background(Color(0xFF1D4565)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            pair.forEach { (name, description, icon) ->
-                                var focused by remember(name) { mutableStateOf(false) }
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 104.dp)
-                                        .onFocusChanged { focused = it.isFocused }
-                                        .clip(RoundedCornerShape(17.dp))
-                                        .background(
-                                            if (focused) Brush.linearGradient(
-                                                listOf(Color(0xFF304665), Color(0xFF1A3452))
-                                            ) else Brush.linearGradient(
-                                                listOf(Color(0xFF142B46), Color(0xFF0C1D33))
-                                            )
-                                        )
-                                        .border(
-                                            if (focused) 2.5.dp else 1.dp,
-                                            if (focused) gold else Color(0xFF294766),
-                                            RoundedCornerShape(17.dp)
-                                        )
-                                        .clickable { selectedSection = name }
-                                        .padding(horizontal = 13.dp, vertical = 13.dp),
-                                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            icon,
-                                            contentDescription = null,
-                                            tint = if (focused) gold else Color(0xFFB9CBE0),
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                        Spacer(Modifier.width(7.dp))
-                                        Text(
-                                            when (name) {
-                                                "PLAYLIST" -> "الاشتراكات"
-                                                "FONDS D'ÉCRAN" -> "الخلفيات"
-                                                "TRANSFERT" -> "نقل الاشتراك"
-                                                "APPARENCE" -> "المظهر"
-                                                "HEURE" -> "الساعة والتاريخ"
-                                                "ACCUEIL" -> "الشاشة الرئيسية"
-                                                else -> "حول التطبيق"
-                                            },
-                                            color = if (focused) gold else Color.White,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Text(
-                                        description,
-                                        color = Color(0xFFB5C9DE),
-                                        fontSize = 10.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (focused) {
-                                        Text("محدد  •  اضغط OK للدخول", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                    } else {
-                                        Text("فتح القسم  ›", color = Color(0xFF819AB5), fontSize = 9.sp)
-                                    }
-                                }
+                            Icon(Icons.Default.PlaylistPlay, contentDescription = null, tint = Color(0xFF64DCE8), modifier = Modifier.size(23.dp))
+                        }
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(if (currentSub != null) "الاشتراك النشط" else "لا يوجد اشتراك نشط", color = Color(0xFF9DB6CF), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(currentSub?.name ?: "أضف اشتراكك للبدء", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(if (currentSub != null) "متصل" else "إعداد", color = if (currentSub != null) Color(0xFF69F0AE) else Color(0xFFFFD166), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("إدارة التطبيق", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(Modifier.weight(1f))
+                        Text("7 أقسام", color = Color(0xFF8DA8C5), fontSize = 10.sp)
+                    }
+
+                    sections.forEach { (name, _, icon) ->
+                        var focused by remember(name) { mutableStateOf(false) }
+                        val title = when (name) {
+                            "PLAYLIST" -> "الاشتراكات"
+                            "FONDS D'ÉCRAN" -> "الخلفيات"
+                            "TRANSFERT" -> "نقل الاشتراك"
+                            "APPARENCE" -> "المظهر والألوان"
+                            "HEURE" -> "الساعة والتاريخ"
+                            "ACCUEIL" -> "الشاشة الرئيسية"
+                            else -> "حول التطبيق"
+                        }
+                        val detail = when (name) {
+                            "PLAYLIST" -> "إضافة اشتراك أو تعديله أو حذفه"
+                            "FONDS D'ÉCRAN" -> "صور سينمائية ومساجد وطبيعة وملاعب"
+                            "TRANSFERT" -> "نقل الاشتراك إلى جهاز آخر عبر QR أو PIN"
+                            "APPARENCE" -> "تخصيص الألوان وطابع الواجهة"
+                            "HEURE" -> "الساعة والتاريخ وطريقة العرض"
+                            "ACCUEIL" -> "إظهار أو إخفاء أقسام الشاشة الرئيسية"
+                            else -> "معلومات التطبيق ورقم الإصدار"
+                        }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 76.dp)
+                                .onFocusChanged { focused = it.isFocused }
+                                .clip(RoundedCornerShape(17.dp))
+                                .background(
+                                    if (focused) Brush.linearGradient(listOf(Color(0xFF214968), Color(0xFF17334F)))
+                                    else Brush.linearGradient(listOf(Color(0xFF122A44), Color(0xFF0D2036)))
+                                )
+                                .border(
+                                    if (focused) 2.dp else 1.dp,
+                                    if (focused) Color(0xFFFFC94A) else Color(0xFF294965),
+                                    RoundedCornerShape(17.dp)
+                                )
+                                .clickable { selectedSection = name }
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(43.dp).clip(CircleShape)
+                                    .background(if (focused) Color(0xFFFFC94A).copy(alpha = 0.18f) else Color(0xFF1B3D5B)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(icon, contentDescription = null, tint = if (focused) Color(0xFFFFD166) else Color(0xFF9BC5DF), modifier = Modifier.size(22.dp))
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.width(13.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(title, color = if (focused) Color(0xFFFFD166) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(detail, color = Color(0xFFADC2D8), fontSize = 10.sp, maxLines = 2, lineHeight = 14.sp, overflow = TextOverflow.Ellipsis)
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = "فتح القسم", tint = if (focused) Color(0xFFFFD166) else Color(0xFF7F9AB5), modifier = Modifier.size(23.dp))
                         }
                     }
-                    Text(
-                        "تُحفظ التغييرات عند الضغط على «Enregistrer». يمكنك الرجوع إلى هذه القائمة من أي قسم.",
-                        color = Color(0xFF9CB6D2),
-                        fontSize = 10.sp
-                    )
-                } else when (selectedSection) {
+                    Text("اختر أي قسم للمتابعة. استخدم OK في الريموت أو اضغط على القسم.", color = Color(0xFF8FA9C3), fontSize = 10.sp)
+                } else {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(17.dp))
+                            .background(
+                                Brush.horizontalGradient(listOf(Color(0xFF173B5D), Color(0xFF10243B), Color(0xFF0C1A2D)))
+                            )
+                            .border(1.dp, Color(0xFF355B79), RoundedCornerShape(17.dp))
+                            .padding(horizontal = 15.dp, vertical = 13.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("ALIN4K  /  SETTINGS MODULE", color = Color(0xFF64DCE8), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.25.sp)
+                        Text(
+                            when (selectedSection) {
+                                "PLAYLIST" -> "إدارة الاشتراكات"
+                                "FONDS D'ÉCRAN" -> "الخلفيات السينمائية"
+                                "TRANSFERT" -> "نقل الاشتراك"
+                                "APPARENCE" -> "المظهر والألوان"
+                                "HEURE" -> "الساعة والتاريخ"
+                                "ACCUEIL" -> "تخصيص الشاشة الرئيسية"
+                                else -> "حول ALIN4K"
+                            },
+                            color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            when (selectedSection) {
+                                "PLAYLIST" -> "أدر اشتراكاتك من مكان واحد."
+                                "FONDS D'ÉCRAN" -> "اختر خلفية تناسب ذوقك."
+                                "TRANSFERT" -> "انقل اشتراكك بأمان إلى جهازك الآخر."
+                                "APPARENCE" -> "اضبط الألوان ووضوح النصوص."
+                                "HEURE" -> "تحكم في الساعة والتاريخ."
+                                "ACCUEIL" -> "اختر العناصر التي تظهر في الرئيسية."
+                                else -> "معلومات التطبيق والإصدار المثبت."
+                            },
+                            color = Color(0xFFB8CBE0), fontSize = 10.sp
+                        )
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    when (selectedSection) {
                     "TRANSFERT" -> {
                         Text("نقل الاشتراك برمز QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(
@@ -2151,28 +2204,55 @@ private fun SettingsDialog(
                         }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { if (selectedSection == null) onDismiss() else saveSettings() },
-                colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy)
-            ) {
-                Text(if (selectedSection == null) "Fermer" else "Enregistrer", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            if (selectedSection != null) {
-                TextButton(onClick = { selectedSection = null }) {
-                    Text("Retour", color = Color(0xFFB5C9DE))
                 }
-            } else {
-                TextButton(onClick = onDismiss) {
-                    Text("Annuler", color = Color(0xFFB5C9DE))
+
+            }
+            Divider(color = Color(0xFF29445F))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (selectedSection != null) {
+                    TextButton(onClick = { selectedSection = null }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF9FBBD3))
+                        Spacer(Modifier.width(5.dp))
+                        Text("رجوع", color = Color(0xFFB9D0E3), fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = { saveSettings() },
+                        enabled = !isTesting,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC94A), contentColor = Color(0xFF07152B)),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 11.dp)
+                    ) {
+                        if (isTesting) {
+                            CircularProgressIndicator(Modifier.size(16.dp), color = Color(0xFF07152B), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        } else {
+                            Icon(Icons.Default.Save, contentDescription = null)
+                            Spacer(Modifier.width(7.dp))
+                        }
+                        Text("حفظ التغييرات", fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text("تجربة مشاهدة أكثر تنظيماً", color = Color(0xFF829CB7), fontSize = 10.sp)
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC94A), contentColor = Color(0xFF07152B)),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 25.dp, vertical = 11.dp)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null)
+                        Spacer(Modifier.width(7.dp))
+                        Text("تم", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
-    )
+    }
+
 
     if (profileToDelete != null) {
         val deleting = profileToDelete!!
