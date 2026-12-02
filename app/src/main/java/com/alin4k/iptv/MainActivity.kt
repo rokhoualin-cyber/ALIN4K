@@ -1285,13 +1285,13 @@ private fun SettingsDialog(
     val cardBlue = Color(0xFF102744)
     val gold = Color(0xFFFFC94A)
     val sections = listOf(
-        Triple("PLAYLIST", "Abonnement M3U / Xtream", Icons.Default.PlaylistPlay),
-        Triple("TRANSFERT", "ربط الهاتف بالتلفاز برقم", Icons.Default.Smartphone),
-        Triple("APPARENCE", "Couleurs et thème", Icons.Default.Palette),
-        Triple("HEURE", "Horloge et date", Icons.Default.Schedule),
-        Triple("ACCUEIL", "Éléments de l'écran principal", Icons.Default.Home),
-        Triple("FONDS D'ÉCRAN", "Mosquées, histoire et voyages", Icons.Default.Wallpaper),
-        Triple("À PROPOS", "Informations ALIN4K", Icons.Default.Info)
+        Triple("PLAYLIST", "إضافة الاشتراكات وتعديلها وحذفها", Icons.Default.PlaylistPlay),
+        Triple("FONDS D'ÉCRAN", "خلفيات سينمائية ومساجد وطبيعة وملاعب", Icons.Default.Wallpaper),
+        Triple("TRANSFERT", "نقل الاشتراك إلى جهاز آخر عبر QR أو PIN", Icons.Default.SwapHoriz),
+        Triple("APPARENCE", "الألوان والمظهر السينمائي", Icons.Default.Palette),
+        Triple("HEURE", "الساعة والتاريخ", Icons.Default.Schedule),
+        Triple("ACCUEIL", "تنظيم عناصر الشاشة الرئيسية", Icons.Default.Home),
+        Triple("À PROPOS", "معلومات وإصدار تطبيق ALIN4K", Icons.Default.Info)
     )
 
     fun saveSettings() {
@@ -1355,8 +1355,10 @@ private fun SettingsDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.fillMaxWidth(0.96f).widthIn(max = 980.dp),
         onDismissRequest = onDismiss,
-        containerColor = navy,
+        containerColor = Color(0xFF061226),
+        tonalElevation = 18.dp,
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1371,14 +1373,14 @@ private fun SettingsDialog(
                     }
                     Column {
                         Text(
-                            selectedSection ?: "Paramètres ALIN4K",
+                            selectedSection ?: "إعدادات ALIN4K",
                             color = Color.White,
-                            fontSize = 19.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            if (selectedSection == null) "Choisissez une rubrique" else "Réglages de l'application",
-                            color = Color(0xFF9CB6D2),
+                            if (selectedSection == null) "تحكم في التطبيق وتجربة المشاهدة" else "إعدادات التطبيق",
+                            color = Color(0xFFB5C9DE),
                             fontSize = 11.sp
                         )
                     }
@@ -1410,7 +1412,7 @@ private fun SettingsDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 510.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 610.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (selectedSection == null) {
@@ -1419,7 +1421,8 @@ private fun SettingsDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(72.dp)
+                                .height(78.dp)
+                                .focusable()
                                 .onFocusChanged { focused = it.isFocused }
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(
@@ -1428,26 +1431,42 @@ private fun SettingsDialog(
                                     )
                                 )
                                 .border(
-                                    if (focused) 2.dp else 1.dp,
-                                    if (focused) gold else Color(0xFF37618B),
+                                    if (focused) 2.5.dp else 1.dp,
+                                    if (focused) gold else Color(0xFF35577D),
                                     RoundedCornerShape(16.dp)
                                 )
                                 .clickable { selectedSection = name }
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
-                                Modifier.size(44.dp)
-                                    .background(gold.copy(alpha = 0.14f), CircleShape)
-                                    .border(1.dp, gold.copy(alpha = 0.75f), CircleShape),
+                                Modifier.size(48.dp)
+                                    .background(
+                                        Brush.linearGradient(listOf(Color(0xFFFFE39A), gold, Color(0xFFC58A22))),
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(14.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(icon, contentDescription = name, tint = gold, modifier = Modifier.size(22.dp))
+                                Icon(icon, contentDescription = name, tint = Color(0xFF10213A), modifier = Modifier.size(25.dp))
                             }
                             Spacer(Modifier.width(13.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(description, color = Color(0xFFB5C9DE), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    when (name) {
+                                        "PLAYLIST" -> "إدارة الاشتراكات"
+                                        "FONDS D'ÉCRAN" -> "الخلفيات"
+                                        "TRANSFERT" -> "نقل الاشتراك"
+                                        "APPARENCE" -> "المظهر والألوان"
+                                        "HEURE" -> "الساعة والتاريخ"
+                                        "ACCUEIL" -> "الشاشة الرئيسية"
+                                        else -> "حول التطبيق"
+                                    },
+                                    color = Color.White,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(description, color = Color(0xFFD0DCEC), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = gold, modifier = Modifier.size(20.dp))
                         }
