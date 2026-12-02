@@ -198,7 +198,7 @@ async function proxyOfficialSubscription(request, env, url) {
   try {
     upstreamResponse = await fetch(upstream.toString(), {
       method: request.method,
-      headers: { "User-Agent": "ALIN4K/4.1.4", "Accept": "*/*" },
+      headers: { "User-Agent": "ALIN4K/4.1.5", "Accept": "*/*" },
       redirect: "follow",
       cf: { cacheTtl: 0, cacheEverything: false }
     });
