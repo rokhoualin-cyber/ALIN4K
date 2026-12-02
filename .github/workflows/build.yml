@@ -59,11 +59,12 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          IPTV_DEFAULT_SUBSCRIPTION_URL: ${{ secrets.IPTV_DEFAULT_SUBSCRIPTION_URL }}
         run: |
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
-          gradle assembleRelease --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev" -POFFICIAL_CLIENT_TOKEN="${{ secrets.OFFICIAL_CLIENT_TOKEN }}"
+          gradle assembleRelease --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev" -POFFICIAL_CLIENT_TOKEN="${{ secrets.OFFICIAL_CLIENT_TOKEN }}" -PIPTV_DEFAULT_SUBSCRIPTION_URL="$IPTV_DEFAULT_SUBSCRIPTION_URL"
 
       - name: Verify APK package, version and stable signature
         shell: bash
