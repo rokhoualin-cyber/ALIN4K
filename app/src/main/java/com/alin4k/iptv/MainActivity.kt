@@ -1219,6 +1219,11 @@ private fun SettingsDialog(
                         password = ""
                     }
                 }
+                // A scanned QR imports a new profile. Always take the user to
+                // PLAYLIST so the Save action validates and persists the decoded data.
+                isNewProfile = true
+                editingProfile = null
+                selectedSection = "PLAYLIST"
                 testMessage = null
                 Toast.makeText(context, "تمت قراءة QR. راجع البيانات ثم احفظ الاشتراك.", Toast.LENGTH_LONG).show()
             }.onFailure {
@@ -1645,7 +1650,7 @@ private fun SettingsDialog(
                                 colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy)
                             ) {
                                 if (pairingBusy) CircularProgressIndicator(Modifier.size(16.dp), color = navy, strokeWidth = 2.dp)
-                                else Icon(Icons.Default.AddLink, contentDescription = null)
+                                else Icon(Icons.Default.QrCode2, contentDescription = null)
                                 Spacer(Modifier.width(7.dp))
                                 Text("إنشاء رمز استقبال")
                             }
