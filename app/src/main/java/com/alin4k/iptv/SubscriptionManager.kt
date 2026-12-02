@@ -181,32 +181,40 @@ class SubscriptionManager(context: Context) {
 
     fun getThemeIndex(): Int = prefs.getInt("theme_index", 0)
 
+    fun normalizeProfile(profile: SubscriptionProfile): SubscriptionProfile {
+        val raw = profile.serverUrl.trim()
+        if (profile.type != "Xtream") return profile.copy(serverUrl = raw)
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return profile.copy(serverUrl = raw.trimEnd('/'))
+        val path = uri.path.orEmpty()
+        val endpoint = path.endsWith("/get.php", true) || path.endsWith("/player_api.php", true) || path.endsWith("/panel_api.php", true)
+        if (!endpoint) return profile.copy(serverUrl = raw.trimEnd('/'))
+        val basePath = path.substringBeforeLast('/').trimEnd('/')
+        val base = buildString {
+            append(uri.scheme ?: "http").append("://").append(uri.host.orEmpty())
+            if (uri.port != -1) append(":").append(uri.port)
+            if (basePath.isNotBlank()) append(basePath)
+        }
+        return profile.copy(
+            serverUrl = base.trimEnd('/'),
+            username = profile.username.ifBlank { uri.getQueryParameter("username").orEmpty() },
+            password = profile.password.ifBlank { uri.getQueryParameter("password").orEmpty() }
+        )
+    }
+
     fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
         val text = raw.trim()
         val label = customName.ifBlank { "ALIN4K" }
         val uri = runCatching { Uri.parse(text) }.getOrNull()
-
-        if (uri != null && text.contains("get.php", true) &&
+        if (uri != null && (text.contains("get.php", true) || text.contains("player_api.php", true)) &&
             !uri.getQueryParameter("username").isNullOrBlank() &&
             !uri.getQueryParameter("password").isNullOrBlank()
         ) {
-            val host = buildString {
-                append(uri.scheme ?: "http")
-                append("://")
-                append(uri.host ?: "")
-                if (uri.port != -1) append(":").append(uri.port)
-                val basePath = uri.path.orEmpty().substringBeforeLast('/', "").trimEnd('/')
-                if (basePath.isNotEmpty()) append(basePath)
-            }
-            return SubscriptionProfile(
-                name = "$label Xtream",
-                type = "Xtream",
-                serverUrl = host,
+            return normalizeProfile(SubscriptionProfile(
+                name = "$label Xtream", type = "Xtream", serverUrl = text,
                 username = uri.getQueryParameter("username").orEmpty(),
                 password = uri.getQueryParameter("password").orEmpty()
-            )
+            ))
         }
-
         return SubscriptionProfile(name = "$label M3U", type = "M3U", serverUrl = text)
     }
 
