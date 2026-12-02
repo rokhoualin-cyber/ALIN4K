@@ -186,7 +186,7 @@ fun Alin4kApp(manager: SubscriptionManager) {
     var showSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(2200)
+        delay(4000)
         showSplash = false
     }
 
@@ -277,23 +277,120 @@ fun BrandLogo(
 
 @Composable
 fun SplashScreen(brandTitle: String) {
+    val cleanTitle = brandTitle.trim().ifBlank { "ALIN4K" }
+    val has4K = cleanTitle.endsWith("4K", ignoreCase = true) && cleanTitle.length > 2
+    val prefix = if (has4K) cleanTitle.dropLast(2) else cleanTitle
+    val suffix = if (has4K) cleanTitle.takeLast(2) else ""
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0xFF21180D), Color(0xFF050403))
+                    colors = listOf(
+                        Color(0xFF123C69),
+                        Color(0xFF07182D),
+                        Color(0xFF020711)
+                    )
                 )
             ),
         contentAlignment = Alignment.Center
     ) {
-        BrandLogo(
-            brandTitle = brandTitle,
-            accentColor = Color(0xFF00E5FF),
-            primaryColor = Color.White,
-            fontSizeSp = 48,
-            iconSizeDp = 46
+        // Subtle cinematic light accents behind the logo.
+        Box(
+            Modifier
+                .size(300.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF00C8F0).copy(alpha = 0.045f))
+                .align(Alignment.TopEnd)
         )
+        Box(
+            Modifier
+                .size(240.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFFFC94A).copy(alpha = 0.035f))
+                .align(Alignment.BottomStart)
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(112.dp)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF00D9F5), Color(0xFF176ED1), Color(0xFF102D59))
+                        )
+                    )
+                    .border(1.5.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(30.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Tv,
+                    contentDescription = "ALIN4K",
+                    tint = Color.White,
+                    modifier = Modifier.size(62.dp)
+                )
+            }
+
+            Spacer(Modifier.height(25.dp))
+
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = prefix,
+                    color = Color.White,
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-1.8).sp,
+                    maxLines = 1
+                )
+                if (suffix.isNotEmpty()) {
+                    Text(
+                        text = suffix,
+                        color = Color(0xFF00D9F5),
+                        fontSize = 54.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-1.5).sp,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(7.dp))
+            Text(
+                text = "SMART IPTV  •  ULTRA HD",
+                color = Color(0xFFB9D9F0),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 2.2.sp
+            )
+
+            Spacer(Modifier.height(28.dp))
+            Box(
+                Modifier
+                    .width(150.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFF176ED1), Color(0xFF00D9F5), Color(0xFFFFC94A))
+                        )
+                    )
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "عالم الترفيه بين يديك",
+                color = Color.White.copy(alpha = 0.78f),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }
 
