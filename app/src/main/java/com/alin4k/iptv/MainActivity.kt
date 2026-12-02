@@ -235,12 +235,21 @@ fun BrandLogo(
                 .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Tv,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(markIconSize)
-            )
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(markIconSize + 5.dp)) {
+                Text(
+                    text = "A",
+                    color = Color.White,
+                    fontSize = (markIconSize.value + 5).sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-2).sp
+                )
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = Color(0xFFFFD978),
+                    modifier = Modifier.size(markIconSize * 0.72f).offset(x = 4.dp, y = 2.dp)
+                )
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -287,12 +296,16 @@ fun SplashScreen(brandTitle: String) {
         Box(Modifier.size(250.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.07f), CircleShape))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = "♛",
-                    color = Color(0xFFFFD978),
-                    fontSize = 58.sp,
-                    fontWeight = FontWeight.Black
-                )
+                Box(
+                    modifier = Modifier.size(112.dp).clip(CircleShape)
+                        .border(1.5.dp, Color(0xFFFFD978).copy(alpha = 0.85f), CircleShape)
+                        .background(Brush.radialGradient(listOf(Color(0xFF17385D), Color(0xFF071326)))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(Modifier.fillMaxSize().padding(7.dp).border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape))
+                    Text("A", color = Color(0xFFFFD978), fontSize = 76.sp, fontWeight = FontWeight.Black, letterSpacing = (-7).sp)
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(43.dp).offset(x = 13.dp, y = 8.dp))
+                }
                 Text(
                     text = "ALIN4K",
                     color = Color(0xFFFFD978),
