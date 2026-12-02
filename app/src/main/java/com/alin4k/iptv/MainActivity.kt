@@ -1178,6 +1178,8 @@ private fun SettingsDialog(
     var pairingMessage by remember { mutableStateOf<String?>(null) }
     var incomingPending by remember { mutableStateOf(false) }
     var transferProfile by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial } ?: savedProfiles.firstOrNull { !it.isOfficial }) }
+    // Declared before the QR activity callback so the callback can navigate safely.
+    var selectedSection by remember(initialSection) { mutableStateOf(initialSection) }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.serverUrl.orEmpty()) }
@@ -1266,7 +1268,6 @@ private fun SettingsDialog(
     var showFilmsRow by remember { mutableStateOf(currentUiPrefs.showFilmsRow) }
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
     var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
-    var selectedSection by remember(initialSection) { mutableStateOf(initialSection) }
     var selectedWallpaper by remember { mutableStateOf(currentUiPrefs.wallpaperUrl) }
     var wallpaperCategory by remember { mutableStateOf("Mosquées") }
     val activeDialogPalette = textPalettes[colorPreset]
