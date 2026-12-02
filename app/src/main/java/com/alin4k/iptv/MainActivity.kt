@@ -15,6 +15,15 @@ import org.json.JSONObject
 import android.content.pm.PackageManager
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -186,7 +195,7 @@ fun Alin4kApp(manager: SubscriptionManager) {
     var showSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(4000)
+        delay(12_000)
         showSplash = false
     }
 
@@ -277,119 +286,143 @@ fun BrandLogo(
 
 @Composable
 fun SplashScreen(brandTitle: String) {
-    val cleanTitle = brandTitle.trim().ifBlank { "ALIN4K" }
-    val has4K = cleanTitle.endsWith("4K", ignoreCase = true) && cleanTitle.length > 2
-    val prefix = if (has4K) cleanTitle.dropLast(2) else cleanTitle
-    val suffix = if (has4K) cleanTitle.takeLast(2) else ""
+    val orbit = rememberInfiniteTransition(label = "golden-star-orbit")
+    val orbitAngle by orbit.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 9_000, easing = LinearEasing)
+        ),
+        label = "orbit-angle"
+    )
+    val twinkle by orbit.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_300, easing = LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "star-twinkle"
+    )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF123C69),
-                        Color(0xFF07182D),
-                        Color(0xFF020711)
-                    )
-                )
-            ),
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(Color(0xFF020611)),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle cinematic light accents behind the logo.
-        Box(
-            Modifier
-                .size(300.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF00C8F0).copy(alpha = 0.045f))
-                .align(Alignment.TopEnd)
-        )
-        Box(
-            Modifier
-                .size(240.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFFFC94A).copy(alpha = 0.035f))
-                .align(Alignment.BottomStart)
-        )
+        val gold = Color(0xFFFFD36A)
+        val width = maxWidth
+        val height = maxHeight
+
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height * 0.43f
+            val planetRadius = minOf(size.width * 0.285f, size.height * 0.255f)
+
+            // Deep-space nebula glows and distant stars.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFF124D9B).copy(alpha = 0.42f), Color.Transparent),
+                    center = Offset(cx, cy),
+                    radius = planetRadius * 2.7f
+                ),
+                radius = planetRadius * 2.7f,
+                center = Offset(cx, cy)
+            )
+            for (i in 0 until 72) {
+                val x = ((i * 137.5f) % size.width)
+                val y = ((i * 79.3f) % size.height)
+                val r = if (i % 7 == 0) 2.1f else 1.0f
+                drawCircle(Color(0xFFB8D9FF).copy(alpha = if (i % 3 == 0) twinkle else 0.45f), r, Offset(x, y))
+            }
+
+            // Glowing planet.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF3E9BFF), Color(0xFF0750A5), Color(0xFF03152F), Color(0xFF010713)),
+                    center = Offset(cx - planetRadius * 0.34f, cy - planetRadius * 0.38f),
+                    radius = planetRadius * 1.55f
+                ),
+                radius = planetRadius,
+                center = Offset(cx, cy)
+            )
+            drawCircle(
+                color = Color(0xFF72C8FF).copy(alpha = 0.72f),
+                radius = planetRadius,
+                center = Offset(cx, cy),
+                style = Stroke(width = 3.5f)
+            )
+            // Stylized illuminated continents.
+            drawOval(
+                color = Color(0xFF68C99A).copy(alpha = 0.30f),
+                topLeft = Offset(cx - planetRadius * 0.62f, cy - planetRadius * 0.46f),
+                size = androidx.compose.ui.geometry.Size(planetRadius * 0.72f, planetRadius * 0.46f)
+            )
+            drawOval(
+                color = Color(0xFFFFD27A).copy(alpha = 0.22f),
+                topLeft = Offset(cx + planetRadius * 0.03f, cy + planetRadius * 0.02f),
+                size = androidx.compose.ui.geometry.Size(planetRadius * 0.52f, planetRadius * 0.35f)
+            )
+
+            // Golden orbital rings and stars circling the planet.
+            rotate(orbitAngle, pivot = Offset(cx, cy)) {
+                drawOval(
+                    color = gold.copy(alpha = 0.82f),
+                    topLeft = Offset(cx - planetRadius * 1.72f, cy - planetRadius * 0.56f),
+                    size = androidx.compose.ui.geometry.Size(planetRadius * 3.44f, planetRadius * 1.12f),
+                    style = Stroke(width = 2.2f)
+                )
+                for (i in 0 until 12) {
+                    val a = (i * 30f) * (Math.PI.toFloat() / 180f)
+                    val rx = planetRadius * 1.72f
+                    val ry = planetRadius * 0.56f
+                    val x = cx + cos(a) * rx
+                    val y = cy + sin(a) * ry
+                    val radius = if (i % 3 == 0) 5.5f else 3.2f
+                    drawCircle(Color(0xFFFFE7A3).copy(alpha = twinkle), radius * 2.2f, Offset(x, y))
+                    drawCircle(gold, radius, Offset(x, y))
+                }
+            }
+        }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(112.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFF00D9F5), Color(0xFF176ED1), Color(0xFF102D59))
-                        )
-                    )
-                    .border(1.5.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(30.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Tv,
-                    contentDescription = "ALIN4K",
-                    tint = Color.White,
-                    modifier = Modifier.size(62.dp)
-                )
-            }
-
-            Spacer(Modifier.height(25.dp))
-
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = prefix,
-                    color = Color.White,
-                    fontSize = 54.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-1.8).sp,
-                    maxLines = 1
-                )
-                if (suffix.isNotEmpty()) {
-                    Text(
-                        text = suffix,
-                        color = Color(0xFF00D9F5),
-                        fontSize = 54.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = (-1.5).sp,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(height * 0.23f))
             Text(
-                text = "SMART IPTV  •  ULTRA HD",
-                color = Color(0xFFB9D9F0),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 2.2.sp
+                text = "ألين كاتكا",
+                fontSize = if (width < 400.dp) 34.sp else 43.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.2.sp,
+                color = gold,
+                style = androidx.compose.ui.text.TextStyle(
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFFF0B0), Color(0xFFFFC12E), Color(0xFFB87512)))
+                ),
+                textAlign = TextAlign.Center,
+                maxLines = 1
             )
-
-            Spacer(Modifier.height(28.dp))
-            Box(
-                Modifier
-                    .width(150.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFF176ED1), Color(0xFF00D9F5), Color(0xFFFFC94A))
-                        )
-                    )
-            )
-            Spacer(Modifier.height(14.dp))
             Text(
-                text = "عالم الترفيه بين يديك",
-                color = Color.White.copy(alpha = 0.78f),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
+                text = "ALIN KATKA",
+                color = Color(0xFFFFD36A),
+                fontSize = 19.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 3.sp
             )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = "4K  •  عالم الترفيه بين يديك",
+                color = Color(0xFFFFE8AE),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(24.dp))
+            Box(
+                Modifier.width(190.dp).height(4.dp).clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF9B5A0B), Color(0xFFFFE7A0), Color(0xFFFFB51D))))
+            )
+            Spacer(Modifier.height(10.dp))
+            Text("جاري التحميل ...", color = Color(0xFFFFD36A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
