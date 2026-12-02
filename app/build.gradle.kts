@@ -5,10 +5,12 @@ plugins {
 
 val pairingApiBaseUrl = providers.gradleProperty("PAIRING_API_BASE_URL").orElse("").get()
 val officialClientToken = providers.gradleProperty("OFFICIAL_CLIENT_TOKEN").orElse("").get()
+val defaultIptvSubscriptionUrl = providers.gradleProperty("IPTV_DEFAULT_SUBSCRIPTION_URL").orElse("").get()
 val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+fun String.asBuildConfigString(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.alin4k.iptv"
@@ -20,8 +22,9 @@ android {
         targetSdk = 34
         versionCode = 420
         versionName = "4.1.10"
-        buildConfigField("String", "PAIRING_API_BASE_URL", "\"$pairingApiBaseUrl\"")
-        buildConfigField("String", "OFFICIAL_CLIENT_TOKEN", "\"$officialClientToken\"")
+        buildConfigField("String", "PAIRING_API_BASE_URL", pairingApiBaseUrl.asBuildConfigString())
+        buildConfigField("String", "OFFICIAL_CLIENT_TOKEN", officialClientToken.asBuildConfigString())
+        buildConfigField("String", "IPTV_DEFAULT_SUBSCRIPTION_URL", defaultIptvSubscriptionUrl.asBuildConfigString())
     }
 
     signingConfigs {
