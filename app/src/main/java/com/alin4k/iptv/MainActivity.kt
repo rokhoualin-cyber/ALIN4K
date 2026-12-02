@@ -568,53 +568,60 @@ fun HomeScreen(
                 }
             }
 
-            Column(
+            Row(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = if (compactHome) 7.dp else 14.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compactHome) 8.dp else 13.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compactHome) 16.dp else 28.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("اكتشف عالم ALIN4K", color = themeAccent, fontSize = if (compactHome) 13.sp else 18.sp, fontWeight = FontWeight.ExtraBold)
-                val homeTiles = listOf(
-                    Triple("LIVE TV", Icons.Default.Tv, "القنوات المباشرة"),
-                    Triple("FILMS", Icons.Default.Movie, "الأفلام"),
-                    Triple("SÉRIES", Icons.Default.VideoLibrary, "المسلسلات"),
-                    Triple("SPORT", Icons.Default.SportsSoccer, "الرياضة"),
-                    Triple("KIDS", Icons.Default.ChildCare, "الأطفال"),
-                    Triple("RADIO", Icons.Default.Radio, "الموسيقى والراديو")
-                )
-                homeTiles.chunked(3).forEach { tileRow ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compactHome) 8.dp else 14.dp)) {
-                        tileRow.forEach { (key, icon, label) ->
-                            var tileFocused by remember(key) { mutableStateOf(false) }
-                            Column(
-                                Modifier.weight(1f).height(if (compactHome) 86.dp else 126.dp)
-                                    .onFocusChanged { tileFocused = it.isFocused }
-                                    .clip(RoundedCornerShape(17.dp))
-                                    .background(if (tileFocused) Brush.linearGradient(listOf(Color(0xFF174A83), Color(0xFF0A1B38))) else Brush.linearGradient(listOf(Color(0xE6102B52), Color(0xE906142B))))
-                                    .border(if (tileFocused) 2.dp else 1.dp, if (tileFocused) Color(0xFFFFC94A) else Color(0xFF42618A), RoundedCornerShape(17.dp))
-                                    .clickable { selectedMenu = key }
-                                    .padding(if (compactHome) 7.dp else 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(icon, contentDescription = label, tint = if (tileFocused) Color(0xFFFFD166) else themeAccent, modifier = Modifier.size(if (compactHome) 25.dp else 37.dp))
-                                Spacer(Modifier.height(5.dp))
-                                Text(label, color = Color.White, fontSize = if (compactHome) 10.sp else 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(key, color = Color(0xFFB9CBE0), fontSize = if (compactHome) 7.sp else 9.sp, maxLines = 1)
-                            }
-                        }
+                // Featured cinematic poster panel, matching the supplied ALIN4K reference.
+                Box(
+                    Modifier.weight(1.15f).fillMaxHeight(if (compactHome) 0.84f else 0.88f)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xFF071A31))
+                        .border(2.dp, Color(0xFFFFD166), RoundedCornerShape(22.dp))
+                        .clickable { selectedMenu = "FILMS" }
+                ) {
+                    AsyncImage(
+                        model = uiPrefs.wallpaperUrl.ifBlank { wallpaperUrls[wallpaperIndex] },
+                        contentDescription = "ALIN4K cinéma",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD030A17)))))
+                    Row(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xDD020914)).padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF00D7E9)))
+                        Spacer(Modifier.width(7.dp))
+                        Text("ALIN4K • LIVE", color = Color.White, fontSize = if (compactHome) 9.sp else 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.align(Alignment.BottomStart).padding(if (compactHome) 13.dp else 22.dp)) {
+                        Text("أفلام عالمية", color = Color.White, fontSize = if (compactHome) 19.sp else 29.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("مشاهدة ممتعة بجودة عالية", color = Color(0xFFE0EAF5), fontSize = if (compactHome) 10.sp else 15.sp)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Triple("FAVORITES", Icons.Default.Star, "المفضلة"), Triple("RECENT", Icons.Default.History, "مشاهدة لاحقاً"), Triple("GUIDE", Icons.Default.CalendarMonth, "دليل البرامج")).forEach { (key, icon, label) ->
-                        Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xE90A1B35))
-                                .border(1.dp, Color(0xFF34577C), RoundedCornerShape(12.dp)).clickable { selectedMenu = key }
-                                .padding(vertical = if (compactHome) 7.dp else 10.dp, horizontal = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(icon, null, tint = themeAccent, modifier = Modifier.size(if (compactHome) 14.dp else 18.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text(label, color = Color.White, fontSize = if (compactHome) 8.sp else 11.sp, maxLines = 1)
+                Column(
+                    Modifier.weight(0.95f).fillMaxHeight(if (compactHome) 0.84f else 0.88f),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text("عالم الترفيه", color = Color.White, fontSize = if (compactHome) 31.sp else 48.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.End, lineHeight = if (compactHome) 38.sp else 56.sp)
+                    Text("بين يديك", color = Color.White, fontSize = if (compactHome) 31.sp else 48.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.End, lineHeight = if (compactHome) 38.sp else 56.sp)
+                    Spacer(Modifier.height(if (compactHome) 8.dp else 14.dp))
+                    Box(Modifier.fillMaxWidth(0.92f).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF00C9F2), Color.Transparent))))
+                    Spacer(Modifier.height(if (compactHome) 9.dp else 16.dp))
+                    Text("قنوات مباشرة، أفلام، مسلسلات\nورياضة بجودة عالية", color = Color(0xFFE3ECF6), fontSize = if (compactHome) 12.sp else 20.sp, textAlign = TextAlign.End, lineHeight = if (compactHome) 17.sp else 28.sp)
+                    Spacer(Modifier.height(if (compactHome) 14.dp else 24.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.clip(RoundedCornerShape(30.dp)).background(Color(0xFF00BDEB)).clickable { selectedMenu = "LIVE TV" }.padding(horizontal = if (compactHome) 13.dp else 22.dp, vertical = if (compactHome) 8.dp else 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("شاهد الآن", color = Color(0xFF06172C), fontSize = if (compactHome) 12.sp else 17.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(7.dp))
+                            Icon(Icons.Default.PlayArrow, null, tint = Color(0xFF06172C), modifier = Modifier.size(if (compactHome) 16.dp else 22.dp))
+                        }
+                        Row(Modifier.clip(RoundedCornerShape(30.dp)).border(2.dp, Color(0xFFFFD166), RoundedCornerShape(30.dp)).clickable { selectedMenu = "FILMS" }.padding(horizontal = if (compactHome) 12.dp else 20.dp, vertical = if (compactHome) 7.dp else 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("اكتشف الأفلام", color = Color.White, fontSize = if (compactHome) 11.sp else 16.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Default.Movie, null, tint = Color.White, modifier = Modifier.size(if (compactHome) 15.dp else 20.dp))
                         }
                     }
                 }
