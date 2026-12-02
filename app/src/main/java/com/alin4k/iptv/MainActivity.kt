@@ -423,7 +423,7 @@ fun HomeScreen(
         listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)),
         listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
     )
-    var bgIndex by remember { mutableStateOf(Math.floorMod(themeIndex, backgrounds.size)) }
+    val bgIndex = Math.floorMod(themeIndex, backgrounds.size)
     val themeAccent = when (Math.floorMod(themeIndex, 4)) {
         0 -> Color(0xFF69F0AE) // Émeraude
         1 -> Color(0xFFFFC94A) // Cinéma
@@ -458,14 +458,6 @@ fun HomeScreen(
                 delay(120_000L)
                 wallpaperIndex = (wallpaperIndex + 1) % wallpaperUrls.size
             }
-        }
-    }
-
-    LaunchedEffect(themeIndex) {
-        bgIndex = Math.floorMod(themeIndex, backgrounds.size)
-        while (true) {
-            delay(15 * 60 * 1000L)
-            bgIndex = (bgIndex + 1) % backgrounds.size
         }
     }
 
