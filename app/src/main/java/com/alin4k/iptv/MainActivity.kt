@@ -568,98 +568,53 @@ fun HomeScreen(
                 }
             }
 
-            Row(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = if (compactHome) 10.dp else 22.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compactHome) 14.dp else 34.dp)
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = if (compactHome) 7.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compactHome) 8.dp else 13.dp)
             ) {
-                Box(
-                    modifier = Modifier.weight(1.05f).fillMaxHeight(if (compactHome) 0.78f else 0.84f)
-                        .clip(RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
-                        .border(1.5.dp, themeAccent, RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
-                ) {
-                    AsyncImage(
-                        model = if (uiPrefs.wallpaperUrl.isNotBlank()) uiPrefs.wallpaperUrl else wallpaperUrls[wallpaperIndex],
-                        contentDescription = "واجهة ALIN4K السينمائية",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(Modifier.fillMaxSize().background(
-                        Brush.horizontalGradient(listOf(Color(0x11020B18), Color(0xAA020B18), Color(0x22020B18)))
-                    ))
-                    Row(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(if (compactHome) 9.dp else 16.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0xE6101726))
-                            .border(1.5.dp, themeAccent, RoundedCornerShape(50))
-                            .padding(horizontal = if (compactHome) 10.dp else 15.dp, vertical = if (compactHome) 5.dp else 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Movie, contentDescription = null, tint = themeAccent,
-                            modifier = Modifier.size(if (compactHome) 15.dp else 21.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("أفلام", color = themeAccent,
-                            fontSize = if (compactHome) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Column(
-                        modifier = Modifier.align(Alignment.BottomStart).padding(if (compactHome) 12.dp else 22.dp)
-                    ) {
-                        Text("ALIN4K  •  ULTRA HD", color = themeAccent, fontSize = if (compactHome) 9.sp else 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                        Text(
-                            text = when {
-                                filmsList.isNotEmpty() -> filmsList.first().title
-                                liveList.isNotEmpty() -> "LIVE TV"
-                                else -> "SMART ENTERTAINMENT"
-                            },
-                            color = Color.White, fontSize = if (compactHome) 17.sp else 25.sp,
-                            fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                        Text(if (isLoadingContent) "جاري تحميل المحتوى..." else "سينما • رياضة • قنوات مباشرة",
-                            color = Color.White.copy(alpha = 0.82f), fontSize = if (compactHome) 10.sp else 13.sp)
+                Text("اكتشف عالم ALIN4K", color = themeAccent, fontSize = if (compactHome) 13.sp else 18.sp, fontWeight = FontWeight.ExtraBold)
+                val homeTiles = listOf(
+                    Triple("LIVE TV", Icons.Default.Tv, "القنوات المباشرة"),
+                    Triple("FILMS", Icons.Default.Movie, "الأفلام"),
+                    Triple("SÉRIES", Icons.Default.VideoLibrary, "المسلسلات"),
+                    Triple("SPORT", Icons.Default.SportsSoccer, "الرياضة"),
+                    Triple("KIDS", Icons.Default.ChildCare, "الأطفال"),
+                    Triple("RADIO", Icons.Default.Radio, "الموسيقى والراديو")
+                )
+                homeTiles.chunked(3).forEach { tileRow ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compactHome) 8.dp else 14.dp)) {
+                        tileRow.forEach { (key, icon, label) ->
+                            var tileFocused by remember(key) { mutableStateOf(false) }
+                            Column(
+                                Modifier.weight(1f).height(if (compactHome) 86.dp else 126.dp)
+                                    .onFocusChanged { tileFocused = it.isFocused }
+                                    .clip(RoundedCornerShape(17.dp))
+                                    .background(if (tileFocused) Brush.linearGradient(listOf(Color(0xFF174A83), Color(0xFF0A1B38))) else Brush.linearGradient(listOf(Color(0xE6102B52), Color(0xE906142B))))
+                                    .border(if (tileFocused) 2.dp else 1.dp, if (tileFocused) Color(0xFFFFC94A) else Color(0xFF42618A), RoundedCornerShape(17.dp))
+                                    .clickable { selectedMenu = key }
+                                    .padding(if (compactHome) 7.dp else 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(icon, contentDescription = label, tint = if (tileFocused) Color(0xFFFFD166) else themeAccent, modifier = Modifier.size(if (compactHome) 25.dp else 37.dp))
+                                Spacer(Modifier.height(5.dp))
+                                Text(label, color = Color.White, fontSize = if (compactHome) 10.sp else 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(key, color = Color(0xFFB9CBE0), fontSize = if (compactHome) 7.sp else 9.sp, maxLines = 1)
+                            }
+                        }
                     }
                 }
-
-                Column(
-                    modifier = Modifier.weight(0.95f).padding(horizontal = if (compactHome) 2.dp else 10.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        "عالم الترفيه", color = themeAccent,
-                        fontSize = if (compactHome) 12.sp else 17.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp
-                    )
-                    Text(
-                        "كل ما تحبّه\nفي مكان واحد",
-                        color = Color.White, fontSize = if (compactHome) 27.sp else 43.sp,
-                        fontWeight = FontWeight.ExtraBold, lineHeight = if (compactHome) 32.sp else 52.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End
-                    )
-                    Spacer(Modifier.height(if (compactHome) 8.dp else 14.dp))
-                    Text(
-                        "استمتع بالقنوات المباشرة والأفلام والمسلسلات والرياضة، بتجربة مشاهدة أنيقة وسهلة.",
-                        color = Color.White.copy(alpha = 0.82f),
-                        fontSize = if (compactHome) 10.sp else 14.sp, lineHeight = if (compactHome) 16.sp else 23.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 3
-                    )
-                    Spacer(Modifier.height(if (compactHome) 12.dp else 22.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = { selectedMenu = "LIVE TV" },
-                            colors = ButtonDefaults.buttonColors(containerColor = themeAccent, contentColor = Color(0xFF03151D)),
-                            shape = RoundedCornerShape(8.dp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(Triple("FAVORITES", Icons.Default.Star, "المفضلة"), Triple("RECENT", Icons.Default.History, "مشاهدة لاحقاً"), Triple("GUIDE", Icons.Default.CalendarMonth, "دليل البرامج")).forEach { (key, icon, label) ->
+                        Row(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xE90A1B35))
+                                .border(1.dp, Color(0xFF34577C), RoundedCornerShape(12.dp)).clickable { selectedMenu = key }
+                                .padding(vertical = if (compactHome) 7.dp else 10.dp, horizontal = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
                         ) {
-                            Icon(Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("شاهد الآن", fontWeight = FontWeight.Bold)
-                        }
-                        if (uiPrefs.showFilmsRow) {
-                            OutlinedButton(
-                                onClick = { selectedMenu = "FILMS" },
-                                border = androidx.compose.foundation.BorderStroke(1.dp, themeAccent),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                shape = RoundedCornerShape(8.dp)
-                            ) { Text("اكتشف الأفلام") }
+                            Icon(icon, null, tint = themeAccent, modifier = Modifier.size(if (compactHome) 14.dp else 18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(label, color = Color.White, fontSize = if (compactHome) 8.sp else 11.sp, maxLines = 1)
                         }
                     }
                 }
@@ -1530,57 +1485,48 @@ private fun SettingsDialog(
                         Text("7 أقسام", color = Color(0xFF8DA8C5), fontSize = 10.sp)
                     }
 
-                    sections.forEach { (name, _, icon) ->
-                        var focused by remember(name) { mutableStateOf(false) }
-                        val title = when (name) {
-                            "PLAYLIST" -> "الاشتراكات"
-                            "FONDS D'ÉCRAN" -> "الخلفيات"
-                            "TRANSFERT" -> "نقل الاشتراك"
-                            "APPARENCE" -> "المظهر والألوان"
-                            "HEURE" -> "الساعة والتاريخ"
-                            "ACCUEIL" -> "الشاشة الرئيسية"
-                            else -> "حول التطبيق"
-                        }
-                        val detail = when (name) {
-                            "PLAYLIST" -> "إضافة اشتراك أو تعديله أو حذفه"
-                            "FONDS D'ÉCRAN" -> "صور سينمائية ومساجد وطبيعة وملاعب"
-                            "TRANSFERT" -> "نقل الاشتراك إلى جهاز آخر عبر QR أو PIN"
-                            "APPARENCE" -> "تخصيص الألوان وطابع الواجهة"
-                            "HEURE" -> "الساعة والتاريخ وطريقة العرض"
-                            "ACCUEIL" -> "إظهار أو إخفاء أقسام الشاشة الرئيسية"
-                            else -> "معلومات التطبيق ورقم الإصدار"
-                        }
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .heightIn(min = 76.dp)
-                                .onFocusChanged { focused = it.isFocused }
-                                .clip(RoundedCornerShape(17.dp))
-                                .background(
-                                    if (focused) Brush.linearGradient(listOf(Color(0xFF214968), Color(0xFF17334F)))
-                                    else Brush.linearGradient(listOf(Color(0xFF122A44), Color(0xFF0D2036)))
-                                )
-                                .border(
-                                    if (focused) 2.dp else 1.dp,
-                                    if (focused) Color(0xFFFFC94A) else Color(0xFF294965),
-                                    RoundedCornerShape(17.dp)
-                                )
-                                .clickable { selectedSection = name }
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                Modifier.size(43.dp).clip(CircleShape)
-                                    .background(if (focused) Color(0xFFFFC94A).copy(alpha = 0.18f) else Color(0xFF1B3D5B)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(icon, contentDescription = null, tint = if (focused) Color(0xFFFFD166) else Color(0xFF9BC5DF), modifier = Modifier.size(22.dp))
+                    sections.chunked(2).forEach { sectionRow ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            sectionRow.forEach { (name, _, icon) ->
+                                var focused by remember(name) { mutableStateOf(false) }
+                                val title = when (name) {
+                                    "PLAYLIST" -> "الاشتراكات"
+                                    "FONDS D'ÉCRAN" -> "الخلفيات"
+                                    "TRANSFERT" -> "نقل الاشتراك و QR"
+                                    "APPARENCE" -> "المظهر والألوان"
+                                    "HEURE" -> "الساعة والتاريخ"
+                                    "ACCUEIL" -> "الشاشة الرئيسية"
+                                    else -> "حول التطبيق"
+                                }
+                                val detail = when (name) {
+                                    "PLAYLIST" -> "إضافة وتعديل وحذف الاشتراكات"
+                                    "FONDS D'ÉCRAN" -> "مساجد وطبيعة وسينما وملاعب"
+                                    "TRANSFERT" -> "نقل بين الأجهزة عبر QR أو PIN"
+                                    "APPARENCE" -> "ألوان ووضوح النصوص"
+                                    "HEURE" -> "ضبط الساعة والتاريخ"
+                                    "ACCUEIL" -> "تنظيم أقسام الشاشة الرئيسية"
+                                    else -> "معلومات وإصدار ALIN4K"
+                                }
+                                Row(
+                                    Modifier.weight(1f).heightIn(min = 70.dp)
+                                        .onFocusChanged { focused = it.isFocused }
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (focused) Brush.linearGradient(listOf(Color(0xFF183C68), Color(0xFF0D2344))) else Brush.linearGradient(listOf(Color(0xFF0E2342), Color(0xFF091A34))))
+                                        .border(if (focused) 2.dp else 1.dp, if (focused) gold else Color(0xFF294B75), RoundedCornerShape(14.dp))
+                                        .clickable { selectedSection = name }
+                                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(icon, contentDescription = null, tint = if (focused) gold else Color(0xFFFFD166), modifier = Modifier.size(25.dp))
+                                    Spacer(Modifier.width(9.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(detail, color = Color(0xFFB5C9DE), fontSize = 9.sp, maxLines = 2, lineHeight = 12.sp, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Icon(Icons.Default.ChevronRight, null, tint = gold, modifier = Modifier.size(19.dp))
+                                }
                             }
-                            Spacer(Modifier.width(13.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(title, color = if (focused) Color(0xFFFFD166) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(detail, color = Color(0xFFADC2D8), fontSize = 10.sp, maxLines = 2, lineHeight = 14.sp, overflow = TextOverflow.Ellipsis)
-                            }
-                            Icon(Icons.Default.ChevronRight, contentDescription = "فتح القسم", tint = if (focused) Color(0xFFFFD166) else Color(0xFF7F9AB5), modifier = Modifier.size(23.dp))
+                            if (sectionRow.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                     Text("اختر أي قسم للمتابعة. استخدم OK في الريموت أو اضغط على القسم.", color = Color(0xFF8FA9C3), fontSize = 10.sp)
