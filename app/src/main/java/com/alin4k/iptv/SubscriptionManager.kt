@@ -164,9 +164,10 @@ class SubscriptionManager(context: Context) {
         "${profile.type}|${profile.serverUrl}|${profile.username}"
 
     suspend fun getSubscriptionExpiry(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
-        if (profile.type != "Xtream") return@withContext "غير متاح في M3U"
-        val base = profile.serverUrl.trim().trimEnd('/')
-        val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
+        val normalized = normalizeProfile(profile)
+        if (normalized.type != "Xtream") return@withContext "غير متاح في M3U"
+        val base = normalized.serverUrl.trim().trimEnd('/')
+        val url = "$base/player_api.php?username=${Uri.encode(normalized.username)}&password=${Uri.encode(normalized.password)}"
         val userInfo = JSONObject(readResponse(url)).optJSONObject("user_info")
             ?: return@withContext "غير متاح"
         val rawExpiry = userInfo.optString("exp_date").toLongOrNull() ?: 0L
@@ -224,7 +225,7 @@ class SubscriptionManager(context: Context) {
             require(normalized.serverUrl.isNotBlank()) { "عنوان الخادم فارغ" }
             when (normalized.type) {
                 "Xtream" -> {
-                    require(profile.username.isNotBlank() && profile.password.isNotBlank()) {
+                    require(normalized.username.isNotBlank() && normalized.password.isNotBlank()) {
                         "أدخل اسم المستخدم وكلمة المرور"
                     }
                     val warnings = mutableListOf<String>()
@@ -264,21 +265,22 @@ class SubscriptionManager(context: Context) {
         }
 
     suspend fun testConnection(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
-        require(profile.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
-        when (profile.type) {
+        val normalized = normalizeProfile(profile)
+        require(normalized.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
+        when (normalized.type) {
             "M3U" -> {
-                val content = readResponse(profile.serverUrl.trim())
+                val content = readResponse(normalized.serverUrl.trim())
                 require(content.contains("#EXTM3U", ignoreCase = true)) {
                     "Le lien répond, mais ne semble pas être une playlist M3U valide."
                 }
                 "Playlist M3U accessible."
             }
             "Xtream" -> {
-                require(profile.username.isNotBlank() && profile.password.isNotBlank()) {
+                require(normalized.username.isNotBlank() && normalized.password.isNotBlank()) {
                     "Nom d’utilisateur ou mot de passe manquant."
                 }
-                val base = profile.serverUrl.trim().trimEnd('/')
-                val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
+                val base = normalized.serverUrl.trim().trimEnd('/')
+                val url = "$base/player_api.php?username=${Uri.encode(normalized.username)}&password=${Uri.encode(normalized.password)}"
                 val response = JSONObject(readResponse(url))
                 val userInfo = response.optJSONObject("user_info")
                     ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
