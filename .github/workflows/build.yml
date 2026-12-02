@@ -76,24 +76,24 @@ jobs:
           test -f "$APK"
           BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
           echo "$BADGING"
-          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='418' versionName='4.1.8'"
+          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='419' versionName='4.1.9'"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.8.apk
+        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.9.apk
 
-      - name: Upload ALIN4K 4.1.8 APK
+      - name: Upload ALIN4K 4.1.9 APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN4K-4.1.8
-          path: ALIN4K-4.1.8.apk
+          name: ALIN4K-4.1.9
+          path: ALIN4K-4.1.9.apk
       - name: Publish public download release
         if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/fix/full-audit-repairs')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.1.8-cinematic-dashboard
-          name: ALIN4K 4.1.8 — CINEMATIC HOME AND SETTINGS
+          tag_name: v4.1.9-subscription-save-fix
+          name: ALIN4K 4.1.9 — SUBSCRIPTION SAVE FIX
           body: Complete redesigned settings interface with retained subscription, wallpaper, pairing, appearance, clock and home options.
           prerelease: true
-          files: ALIN4K-4.1.8.apk
+          files: ALIN4K-4.1.9.apk
           make_latest: false
