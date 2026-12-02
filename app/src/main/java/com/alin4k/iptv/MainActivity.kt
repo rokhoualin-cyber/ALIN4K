@@ -424,6 +424,12 @@ fun HomeScreen(
         listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
     )
     var bgIndex by remember { mutableStateOf(Math.floorMod(themeIndex, backgrounds.size)) }
+    val themeAccent = when (Math.floorMod(themeIndex, 4)) {
+        0 -> Color(0xFF69F0AE) // Émeraude
+        1 -> Color(0xFFFFC94A) // Cinéma
+        2 -> Color(0xFF8EA7FF) // Royal
+        else -> Color(0xFFB0BEC5) // Carbone
+    }
 
     // Cinematic wallpapers: movies, stadiums, nature and modern technology.
     val wallpaperUrls = remember {
@@ -471,7 +477,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF080706))
+            .background(backgrounds[bgIndex][2])
             .pointerInput(filmsWithSeriesActive) {
                 detectTapGestures {
                     if (filmsWithSeriesActive) filmsWithSeriesActive = false
@@ -498,10 +504,10 @@ fun HomeScreen(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x66070402),
-                        0.30f to Color(0x88070402),
-                        0.66f to Color(0xE6080706),
-                        1.0f to Color(0xFF080706)
+                        0.0f to backgrounds[bgIndex][0].copy(alpha = 0.52f),
+                        0.30f to backgrounds[bgIndex][1].copy(alpha = 0.58f),
+                        0.66f to backgrounds[bgIndex][2].copy(alpha = 0.91f),
+                        1.0f to Color(0xFF03060C)
                     )
                 )
             )
@@ -530,7 +536,7 @@ fun HomeScreen(
             ) {
                 BrandLogo(
                     brandTitle = uiPrefs.brandTitle,
-                    accentColor = Color(0xFF45D5E8),
+                    accentColor = themeAccent,
                     primaryColor = Color.White,
                     fontSizeSp = if (compactHome) 21 else 29,
                     iconSizeDp = if (compactHome) 31 else 42
@@ -551,9 +557,9 @@ fun HomeScreen(
                 IconButton(
                     onClick = { showSettings = true },
                     modifier = Modifier.size(if (compactHome) 36.dp else 42.dp)
-                        .border(1.dp, Color(0xFFD4B65D), CircleShape)
+                       .border(1.dp, themeAccent, CircleShape)
                 ) {
-                    Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = Color(0xFFE8D58B))
+                    Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = themeAccent)
                 }
             }
 
@@ -565,7 +571,7 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier.weight(1.05f).fillMaxHeight(if (compactHome) 0.78f else 0.84f)
                         .clip(RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
-                        .border(1.5.dp, Color(0xFFD3B75D), RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
+                        .border(1.5.dp, themeAccent, RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
                 ) {
                     AsyncImage(
                         model = if (uiPrefs.wallpaperUrl.isNotBlank()) uiPrefs.wallpaperUrl else wallpaperUrls[wallpaperIndex],
@@ -580,20 +586,20 @@ fun HomeScreen(
                         modifier = Modifier.align(Alignment.TopEnd).padding(if (compactHome) 9.dp else 16.dp)
                             .clip(RoundedCornerShape(50))
                             .background(Color(0xE6101726))
-                            .border(1.5.dp, Color(0xFFFFC94D), RoundedCornerShape(50))
+                            .border(1.5.dp, themeAccent, RoundedCornerShape(50))
                             .padding(horizontal = if (compactHome) 10.dp else 15.dp, vertical = if (compactHome) 5.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Movie, contentDescription = null, tint = Color(0xFFFFD45B),
+                        Icon(Icons.Default.Movie, contentDescription = null, tint = themeAccent,
                             modifier = Modifier.size(if (compactHome) 15.dp else 21.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("أفلام", color = Color(0xFFFFD45B),
+                        Text("أفلام", color = themeAccent,
                             fontSize = if (compactHome) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Column(
                         modifier = Modifier.align(Alignment.BottomStart).padding(if (compactHome) 12.dp else 22.dp)
                     ) {
-                        Text("ALIN4K  •  ULTRA HD", color = Color(0xFF65E2EE), fontSize = if (compactHome) 9.sp else 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text("ALIN4K  •  ULTRA HD", color = themeAccent, fontSize = if (compactHome) 9.sp else 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Text(
                             text = when {
                                 filmsList.isNotEmpty() -> filmsList.first().title
@@ -614,7 +620,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        "عالم الترفيه", color = Color(0xFF65DCEB),
+                        "عالم الترفيه", color = themeAccent,
                         fontSize = if (compactHome) 12.sp else 17.sp, fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp
                     )
@@ -635,7 +641,7 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = { selectedMenu = "LIVE TV" },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF35C4D8), contentColor = Color(0xFF03151D)),
+                            colors = ButtonDefaults.buttonColors(containerColor = themeAccent, contentColor = Color(0xFF03151D)),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Icon(Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -644,7 +650,7 @@ fun HomeScreen(
                         }
                         OutlinedButton(
                             onClick = { selectedMenu = "FILMS" },
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD3B75D)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, themeAccent),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                             shape = RoundedCornerShape(8.dp)
                         ) { Text("اكتشف الأفلام") }
@@ -673,7 +679,7 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (focused) Color(0xFF174A70) else Color.Transparent)
+                            .background(if (focused) themeAccent.copy(alpha = 0.28f) else Color.Transparent)
                             .clickable {
                                 when (key) {
                                     "HOME" -> { selectedMenu = null; showRadio = false }
@@ -685,7 +691,7 @@ fun HomeScreen(
                             }.focusable().padding(vertical = if (compactHome) 4.dp else 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(icon, contentDescription = label, tint = if (focused) Color.White else Color(0xFF23435A),
+                        Icon(icon, contentDescription = label, tint = if (focused) themeAccent else Color(0xFF23435A),
                             modifier = Modifier.size(if (compactHome) 17.dp else 21.dp))
                         Text(label, color = if (focused) Color.White else Color(0xFF17354A),
                             fontSize = if (compactHome) 8.sp else 11.sp,
