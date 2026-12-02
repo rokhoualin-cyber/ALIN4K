@@ -16,8 +16,8 @@ export default {
     // Rate-limit both PIN creation and PIN submissions by the Cloudflare edge IP.
     // The CF-Connecting-IP header is added by Cloudflare, not trusted from clients.
     if (request.method === "POST" &&
-        (url.pathname === "/v1/pairings" || /\\/v1\\/pairings\\/\\d{6}\\/send$/.test(url.pathname))) {
-      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+        (url.pathname === "/v1/pairings" ||
+         (url.pathname.startsWith("/v1/pairings/") && url.pathname.endsWith("/send")))) {
       const limiter = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName("rate:" + clientIp));
       const limitResponse = await limiter.fetch("https://pairing.internal/rate-check", { method: "POST" });
       if (limitResponse.status === 429) {
