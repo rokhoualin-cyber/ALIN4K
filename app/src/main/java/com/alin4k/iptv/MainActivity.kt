@@ -584,7 +584,7 @@ fun HomeScreen(
                         Text("ALIN4K  •  ULTRA HD", color = Color(0xFF65E2EE), fontSize = if (compactHome) 9.sp else 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                         Text(
                             text = when {
-                                filmsList.isNotEmpty() -> filmsList.first().name
+                                filmsList.isNotEmpty() -> filmsList.first().title
                                 liveList.isNotEmpty() -> "LIVE TV"
                                 else -> "SMART ENTERTAINMENT"
                             },
