@@ -226,7 +226,6 @@ fun BrandLogo(
     val prefix = if (has4K) clean.dropLast(2) else clean
     val suffix = if (has4K) clean.takeLast(2) else ""
     val markSize = if (iconSizeDp > 0) iconSizeDp.dp else 38.dp
-    val markIconSize = if (iconSizeDp >= 42) 27.dp else 22.dp
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -235,21 +234,40 @@ fun BrandLogo(
         Box(
             modifier = Modifier
                 .size(markSize)
-                .clip(RoundedCornerShape(13.dp))
+                .clip(CircleShape)
                 .background(
-                    Brush.linearGradient(
-                        listOf(accentColor, Color(0xFF176ED1), Color(0xFF0A294A))
+                    Brush.radialGradient(
+                        listOf(Color(0xFF174F91), Color(0xFF07172F), Color(0xFF020814))
                     )
                 )
-                .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
+                .border(1.dp, Color(0xFFFFD36A).copy(alpha = 0.8f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Tv,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(markIconSize)
-            )
+            Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension * 0.29f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color(0xFF69C7FF), Color(0xFF1260B5), Color(0xFF04152F)),
+                        center = Offset(center.x - radius * 0.28f, center.y - radius * 0.3f),
+                        radius = radius * 1.8f
+                    ),
+                    radius = radius,
+                    center = center
+                )
+                rotate(-24f, pivot = center) {
+                    drawOval(
+                        color = Color(0xFFFFD36A),
+                        topLeft = Offset(center.x - radius * 1.65f, center.y - radius * 0.48f),
+                        size = androidx.compose.ui.geometry.Size(radius * 3.3f, radius * 0.96f),
+                        style = Stroke(width = (size.minDimension * 0.055f).coerceAtLeast(1.2f))
+                    )
+                }
+                drawCircle(Color.White, radius = (size.minDimension * 0.035f).coerceAtLeast(1f),
+                    center = Offset(size.width * 0.22f, size.height * 0.25f))
+                drawCircle(Color(0xFFFFD36A), radius = (size.minDimension * 0.045f).coerceAtLeast(1f),
+                    center = Offset(size.width * 0.78f, size.height * 0.72f))
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
