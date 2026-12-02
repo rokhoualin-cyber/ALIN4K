@@ -652,15 +652,15 @@ fun HomeScreen(
                 }
             }
 
-            val navItems = listOf(
-                Triple("HOME", Icons.Default.Home, "الرئيسية"),
-                Triple("LIVE TV", Icons.Default.Tv, "بث مباشر"),
-                Triple("FILMS", Icons.Default.Movie, "أفلام"),
-                Triple("SÉRIES", Icons.Default.VideoLibrary, "مسلسلات"),
-                Triple("SPORT", Icons.Default.Explore, "رياضة"),
-                Triple("RADIO", Icons.Default.Radio, "راديو"),
-                Triple("PARAMÈTRES", Icons.Default.Settings, "الإعدادات")
-            )
+            val navItems = buildList {
+                add(Triple("HOME", Icons.Default.Home, "الرئيسية"))
+                add(Triple("LIVE TV", Icons.Default.Tv, "بث مباشر"))
+                if (uiPrefs.showFilmsRow) add(Triple("FILMS", Icons.Default.Movie, "أفلام"))
+                if (uiPrefs.showSeriesRow) add(Triple("SÉRIES", Icons.Default.VideoLibrary, "مسلسلات"))
+                add(Triple("SPORT", Icons.Default.Explore, "رياضة"))
+                add(Triple("RADIO", Icons.Default.Radio, "راديو"))
+                add(Triple("PARAMÈTRES", Icons.Default.Settings, "الإعدادات"))
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                     .background(Color(0xEAF5F8FC))
@@ -1971,11 +1971,11 @@ private fun SettingsDialog(
                     "ACCUEIL" -> {
                         Text("ÉLÉMENTS DE L'ÉCRAN PRINCIPAL", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Afficher la rangée Films", color = Color.White, modifier = Modifier.weight(1f))
+                            Text("إظهار قسم الأفلام في القائمة الرئيسية", color = Color.White, modifier = Modifier.weight(1f))
                             Switch(checked = showFilmsRow, onCheckedChange = { showFilmsRow = it })
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Afficher la rangée Séries", color = Color.White, modifier = Modifier.weight(1f))
+                            Text("إظهار قسم المسلسلات في القائمة الرئيسية", color = Color.White, modifier = Modifier.weight(1f))
                             Switch(checked = showSeriesRow, onCheckedChange = { showSeriesRow = it })
                         }
                         Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
