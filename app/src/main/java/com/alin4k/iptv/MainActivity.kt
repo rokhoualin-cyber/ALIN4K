@@ -1468,8 +1468,8 @@ private fun SettingsDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(78.dp)
-                                .focusable()
                                 .onFocusChanged { focused = it.isFocused }
+                                .focusable()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(
                                     Brush.horizontalGradient(
@@ -1540,8 +1540,8 @@ private fun SettingsDialog(
                                 } == true
                                 Row(
                                     Modifier.fillMaxWidth()
-                                        .focusable()
                                         .onFocusChanged { focused = it.isFocused }
+                                        .focusable()
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(if (focused || selected) gold.copy(alpha = 0.16f) else cardBlue)
                                         .border(
@@ -1751,8 +1751,8 @@ private fun SettingsDialog(
                                         (profile.serverUrl == serverUrl && profile.username == username && profile.type == selectedType)
                                     Row(
                                         Modifier.fillMaxWidth()
-                                            .focusable()
                                             .onFocusChanged { profileFocused = it.isFocused }
+                                            .focusable()
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(if (active || profileFocused) gold.copy(alpha = 0.16f) else Color(0xFF102744))
                                             .border(
@@ -2058,8 +2058,8 @@ private fun SettingsDialog(
                             var wallpaperFocused by remember(imageUrl) { mutableStateOf(false) }
                             Row(
                                 Modifier.fillMaxWidth().height(92.dp)
-                                    .focusable()
                                     .onFocusChanged { wallpaperFocused = it.isFocused }
+                                    .focusable()
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(if (selected || wallpaperFocused) gold.copy(alpha = 0.14f) else cardBlue)
                                     .border(
