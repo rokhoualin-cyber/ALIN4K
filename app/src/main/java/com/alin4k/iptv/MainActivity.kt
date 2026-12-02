@@ -75,10 +75,8 @@ data class AppUiPrefs(
 private fun loadUiPrefs(context: Context): AppUiPrefs {
     val sp = context.getSharedPreferences("alin4k_ui_prefs", Context.MODE_PRIVATE)
     if (!sp.getBoolean("home_design_v2_wallpaper_migrated", false)) {
-        sp.edit()
-            .remove("wallpaper_url")
-            .putBoolean("home_design_v2_wallpaper_migrated", true)
-            .apply()
+        // Mark the migration without clearing a wallpaper selected by the user.
+        sp.edit().putBoolean("home_design_v2_wallpaper_migrated", true).apply()
     }
     return AppUiPrefs(
         brandTitle = sp.getString("brand_title", "ALIN4K") ?: "ALIN4K",
@@ -1174,11 +1172,12 @@ private fun SettingsDialog(
     val pairingClient = remember { PairingClient() }
     var receiverPin by remember { mutableStateOf("") }
     var receiverToken by remember { mutableStateOf("") }
+    var receiverExpiresAt by remember { mutableLongStateOf(0L) }
     var senderPin by remember { mutableStateOf("") }
     var pairingBusy by remember { mutableStateOf(false) }
     var pairingMessage by remember { mutableStateOf<String?>(null) }
     var incomingPending by remember { mutableStateOf(false) }
-    var transferProfile by remember { mutableStateOf(currentSub ?: savedProfiles.firstOrNull()) }
+    var transferProfile by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial } ?: savedProfiles.firstOrNull { !it.isOfficial }) }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
     var serverUrl by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.serverUrl.orEmpty()) }
@@ -1281,6 +1280,32 @@ private fun SettingsDialog(
         }
     }
 
+    LaunchedEffect(receiverPin, receiverToken, receiverExpiresAt) {
+        if (receiverPin.isNotBlank() && receiverToken.isNotBlank() && receiverExpiresAt > 0L) {
+            incomingPending = false
+            while (System.currentTimeMillis() < receiverExpiresAt && !incomingPending) {
+                val result = runCatching { pairingClient.status(receiverPin, receiverToken) }
+                if (result.isSuccess && result.getOrNull()?.pending == true) {
+                    incomingPending = true
+                    pairingMessage = "وصل طلب النقل. راجع الجهاز المرسل ثم وافق على الاستيراد."
+                    break
+                }
+                if (result.isFailure) {
+                    pairingMessage = "تعذر متابعة حالة الرمز: " +
+                        (result.exceptionOrNull()?.message ?: "تحقق من الإنترنت.")
+                    break
+                }
+                delay(1500L)
+            }
+            if (!incomingPending && System.currentTimeMillis() >= receiverExpiresAt) {
+                pairingMessage = "انتهت صلاحية الرمز. أنشئ رمز استقبال جديداً."
+                receiverPin = ""
+                receiverToken = ""
+                receiverExpiresAt = 0L
+            }
+        }
+    }
+
     val navy = Color(0xFF07152B)
     val cardBlue = Color(0xFF102744)
     val gold = Color(0xFFFFC94A)
@@ -1296,6 +1321,22 @@ private fun SettingsDialog(
 
     fun saveSettings() {
         if (isTesting) return
+        // Appearance, clock, home and wallpaper settings must be saveable
+        // even when the user has not configured a playlist yet.
+        if (selectedSection != "PLAYLIST") {
+            val prefs = AppUiPrefs(
+                brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                use24HourFormat = use24Hour,
+                showClock = showClock,
+                showDate = showDate,
+                showFilmsRow = showFilmsRow,
+                showSeriesRow = showSeriesRow,
+                textColorPreset = colorPreset,
+                wallpaperUrl = selectedWallpaper
+            )
+            onSaveSubAndPrefs(null, prefs, themeChoice, null)
+            return
+        }
         if (editingProfile?.isOfficial == true) {
             val prefs = AppUiPrefs(
                 brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
@@ -1478,25 +1519,41 @@ private fun SettingsDialog(
                     )
                 } else when (selectedSection) {
                     "TRANSFERT" -> {
-                        Text("نقل الاشتراك باستعمال QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text("اختر الاشتراك لعرض الرمز، ثم امسحه بالكاميرا في الجهاز الآخر.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        Text("نقل الاشتراك برمز QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(
+                            "استعمل أسهم الريموت لاختيار الاشتراك. سيظهر الرمز على التلفاز، وامسحه بهاتف الجهاز الآخر.",
+                            color = Color(0xFFB5C9DE), fontSize = 11.sp
+                        )
                         val transferProfiles = savedProfiles.filterNot { it.isOfficial }
                         if (transferProfiles.isEmpty()) {
-                            Text("لا يوجد اشتراك محفوظ. أضف اشتراكاً أولاً من قسم PLAYLIST.", color = Color.White)
+                            Text("لا يوجد اشتراك شخصي محفوظ. أضف اشتراكاً من قسم PLAYLIST أولاً.", color = Color.White)
                         } else {
                             transferProfiles.forEach { profile ->
-                                val selected = transferProfile?.let { it.name == profile.name && it.serverUrl == profile.serverUrl && it.username == profile.username } == true
+                                var focused by remember(profile.type, profile.serverUrl, profile.username) { mutableStateOf(false) }
+                                val selected = transferProfile?.let {
+                                    it.type == profile.type && it.serverUrl == profile.serverUrl && it.username == profile.username
+                                } == true
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                        .background(if (selected) gold.copy(alpha = 0.14f) else cardBlue)
-                                        .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color(0xFF37618B), RoundedCornerShape(10.dp))
+                                    Modifier.fillMaxWidth()
+                                        .focusable()
+                                        .onFocusChanged { focused = it.isFocused }
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (focused || selected) gold.copy(alpha = 0.16f) else cardBlue)
+                                        .border(
+                                            if (focused || selected) 2.dp else 1.dp,
+                                            if (focused || selected) gold else Color(0xFF37618B),
+                                            RoundedCornerShape(12.dp)
+                                        )
                                         .clickable { transferProfile = profile }
-                                        .padding(11.dp),
+                                        .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.PlaylistPlay, null, tint = if (selected) gold else Color.White)
+                                    Icon(Icons.Default.PlaylistPlay, null, tint = if (focused || selected) gold else Color.White)
                                     Spacer(Modifier.width(9.dp))
-                                    Text(profile.name, color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(profile.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                        Text(profile.type, color = Color(0xFFB5C9DE), fontSize = 10.sp)
+                                    }
                                     if (selected) Icon(Icons.Default.CheckCircle, null, tint = gold)
                                 }
                             }
@@ -1514,40 +1571,166 @@ private fun SettingsDialog(
                             val transferQr = remember(payload) { createSubscriptionQr(payload) }
                             Column(
                                 Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(14.dp))
-                                    .border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(14.dp)).padding(14.dp),
+                                    .border(1.dp, gold.copy(alpha = 0.65f), RoundedCornerShape(14.dp)).padding(14.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("رمز QR لنقل الاشتراك", color = gold, fontWeight = FontWeight.Bold)
+                                Text("امسح هذا الرمز من الجهاز الآخر", color = gold, fontWeight = FontWeight.Bold)
                                 if (transferQr != null) {
                                     Image(
                                         bitmap = transferQr.asImageBitmap(),
-                                        contentDescription = "QR subscription transfer",
-                                        modifier = Modifier.size(220.dp).clip(RoundedCornerShape(8.dp))
+                                        contentDescription = "رمز QR لنقل اشتراك ALIN4K",
+                                        modifier = Modifier.size(250.dp).clip(RoundedCornerShape(8.dp))
                                     )
-                                    Text("افتح قسم PLAYLIST في الجهاز المستقبل واضغط مسح QR بالكاميرا.", color = Color.White, fontSize = 11.sp)
+                                    Text("خلي الشاشة مفتوحة حتى يكمل الجهاز الآخر قراءة الرمز.", color = Color.White, fontSize = 11.sp)
                                 } else {
                                     Text("تعذر إنشاء رمز QR لهذا الاشتراك.", color = Color(0xFFFF8A80), fontSize = 11.sp)
                                 }
-                                Text("تنبيه: الرمز يحتوي بيانات الدخول. لا تعرضه إلا على جهاز موثوق.", color = Color(0xFFFFCC80), fontSize = 10.sp)
+                                Text(
+                                    "تنبيه أمني: رمز QR يحتوي بيانات الدخول كاملة. اعرضه فقط أمام جهاز تثق به.",
+                                    color = Color(0xFFFFCC80), fontSize = 10.sp
+                                )
                             }
-                            if (hasCamera) {
-                                OutlinedButton(
-                                    onClick = {
-                                        val options = ScanOptions().apply {
-                                            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                            setPrompt("امسح رمز اشتراك ALIN4K من الجهاز المرسل")
-                                            setBeepEnabled(false)
-                                            setOrientationLocked(false)
+                        }
+                        if (hasCamera) {
+                            OutlinedButton(
+                                onClick = {
+                                    val options = ScanOptions().apply {
+                                        setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                        setPrompt("امسح رمز اشتراك ALIN4K")
+                                        setBeepEnabled(false)
+                                        setOrientationLocked(false)
+                                    }
+                                    qrScanner.launch(options)
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                            ) {
+                                Icon(Icons.Default.QrCodeScanner, null)
+                                Spacer(Modifier.width(7.dp))
+                                Text("مسح QR بالكاميرا")
+                            }
+                        }
+
+                        Divider(color = Color(0xFF35577D))
+                        Text("النقل عبر PIN — بديل عند تعذر مسح QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Column(
+                            Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(14.dp))
+                                .border(1.dp, Color(0xFF35577D), RoundedCornerShape(14.dp)).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("الجهاز المستقبل", color = gold, fontWeight = FontWeight.Bold)
+                            Button(
+                                enabled = !pairingBusy,
+                                onClick = {
+                                    scope.launch {
+                                        pairingBusy = true
+                                        pairingMessage = null
+                                        incomingPending = false
+                                        receiverPin = ""
+                                        receiverToken = ""
+                                        receiverExpiresAt = 0L
+                                        try {
+                                            val session = pairingClient.createSession()
+                                            receiverPin = session.pin
+                                            receiverToken = session.receiverToken
+                                            receiverExpiresAt = session.expiresAt
+                                            pairingMessage = "الرمز صالح لمدة 120 ثانية. اترك هذه الشاشة مفتوحة."
+                                        } catch (error: Exception) {
+                                            pairingMessage = error.message ?: "تعذر إنشاء رمز الاستقبال."
+                                        } finally {
+                                            pairingBusy = false
                                         }
-                                        qrScanner.launch(options)
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy)
+                            ) {
+                                if (pairingBusy) CircularProgressIndicator(Modifier.size(16.dp), color = navy, strokeWidth = 2.dp)
+                                else Icon(Icons.Default.AddLink, contentDescription = null)
+                                Spacer(Modifier.width(7.dp))
+                                Text("إنشاء رمز استقبال")
+                            }
+                            if (receiverPin.isNotBlank()) {
+                                Text(
+                                    receiverPin.chunked(3).joinToString(" "),
+                                    color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 5.sp
+                                )
+                            }
+                            if (incomingPending && receiverToken.isNotBlank()) {
+                                Text("وصل طلب نقل وينتظر موافقتك.", color = Color(0xFF69F0AE), fontWeight = FontWeight.SemiBold)
+                                OutlinedButton(
+                                    enabled = !pairingBusy,
+                                    onClick = {
+                                        scope.launch {
+                                            pairingBusy = true
+                                            try {
+                                                val received = pairingClient.acceptAndReceive(receiverPin, receiverToken)
+                                                manager.saveSubscription(received)
+                                                savedProfiles = manager.getSubscriptions()
+                                                Toast.makeText(context, "تمت الموافقة واستيراد الاشتراك.", Toast.LENGTH_LONG).show()
+                                                onSaveSubAndPrefs(received, currentUiPrefs, themeChoice, null)
+                                            } catch (error: Exception) {
+                                                pairingMessage = error.message ?: "تعذر استيراد الاشتراك."
+                                            } finally {
+                                                pairingBusy = false
+                                            }
+                                        }
                                     },
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
                                 ) {
-                                    Icon(Icons.Default.QrCodeScanner, null)
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null)
                                     Spacer(Modifier.width(7.dp))
-                                    Text("مسح QR واستيراد اشتراك")
+                                    Text("موافقة واستيراد الاشتراك")
                                 }
+                            }
+                            Text("الجهاز المرسل", color = gold, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(
+                                value = senderPin,
+                                onValueChange = { value -> senderPin = value.filter { it.isDigit() }.take(6) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("رمز PIN من 6 أرقام") },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = gold,
+                                    unfocusedBorderColor = Color(0xFF55718F),
+                                    focusedLabelColor = gold,
+                                    unfocusedLabelColor = Color(0xFFB5C9DE),
+                                    cursorColor = gold
+                                )
+                            )
+                            Button(
+                                enabled = !pairingBusy && senderPin.length == 6 && savedProfiles.any { !it.isOfficial },
+                                onClick = {
+                                    val chosen = transferProfile?.takeUnless { it.isOfficial }
+                                        ?: savedProfiles.firstOrNull { !it.isOfficial }
+                                    if (chosen == null) {
+                                        pairingMessage = "أضف اشتراكاً أولاً من قسم PLAYLIST."
+                                    } else {
+                                        scope.launch {
+                                            pairingBusy = true
+                                            pairingMessage = null
+                                            try {
+                                                pairingClient.send(senderPin, chosen)
+                                                pairingMessage = "تم إرسال طلب النقل. وافق على الجهاز المستقبل لإكمال العملية."
+                                                senderPin = ""
+                                            } catch (error: Exception) {
+                                                pairingMessage = error.message ?: "فشل إرسال الاشتراك."
+                                            } finally {
+                                                pairingBusy = false
+                                            }
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C4772), contentColor = Color.White)
+                            ) {
+                                Icon(Icons.Default.Send, contentDescription = null)
+                                Spacer(Modifier.width(7.dp))
+                                Text("إرسال الاشتراك عبر PIN")
+                            }
+                            pairingMessage?.let {
+                                Text(it, color = if (incomingPending) Color(0xFF69F0AE) else Color(0xFFFFD98A), fontSize = 11.sp)
                             }
                         }
                     }
