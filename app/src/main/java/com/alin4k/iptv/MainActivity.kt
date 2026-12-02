@@ -80,7 +80,7 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         sp.edit().putBoolean("home_design_v2_wallpaper_migrated", true).apply()
     }
     return AppUiPrefs(
-        brandTitle = sp.getString("brand_title", "ALIN4K") ?: "ALIN4K",
+        brandTitle = "ALIN4K",
         use24HourFormat = sp.getBoolean("use_24h", true),
         showClock = sp.getBoolean("show_clock", true),
         showDate = sp.getBoolean("show_date", true),
@@ -94,7 +94,7 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
 private fun saveUiPrefs(context: Context, prefs: AppUiPrefs) {
     val sp = context.getSharedPreferences("alin4k_ui_prefs", Context.MODE_PRIVATE)
     sp.edit()
-        .putString("brand_title", prefs.brandTitle.trim().ifBlank { "ALIN4K" })
+        .putString("brand_title", "ALIN4K")
         .putBoolean("use_24h", prefs.use24HourFormat)
         .putBoolean("show_clock", prefs.showClock)
         .putBoolean("show_date", prefs.showDate)
@@ -191,7 +191,7 @@ fun Alin4kApp(manager: SubscriptionManager) {
     }
 
     if (showSplash) {
-        SplashScreen(brandTitle = uiPrefs.value.brandTitle)
+        SplashScreen(brandTitle = "ALIN4K")
     } else {
         HomeScreen(
             manager = manager,
@@ -278,22 +278,28 @@ fun BrandLogo(
 @Composable
 fun SplashScreen(brandTitle: String) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(Color(0xFF21180D), Color(0xFF050403))
-                )
-            ),
+        modifier = Modifier.fillMaxSize().background(
+            Brush.radialGradient(colors = listOf(Color(0xFF102B4B), Color(0xFF071326), Color(0xFF030812)))
+        ),
         contentAlignment = Alignment.Center
     ) {
-        BrandLogo(
-            brandTitle = brandTitle,
-            accentColor = Color(0xFF00E5FF),
-            primaryColor = Color.White,
-            fontSizeSp = 48,
-            iconSizeDp = 46
-        )
+        Box(Modifier.size(310.dp).clip(CircleShape).border(1.dp, Color(0xFFD9B45F).copy(alpha = 0.22f), CircleShape))
+        Box(Modifier.size(250.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.07f), CircleShape))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            BrandLogo(
+                brandTitle = "ALIN4K",
+                accentColor = Color(0xFFD9B45F),
+                primaryColor = Color.White,
+                fontSizeSp = 54,
+                iconSizeDp = 68
+            )
+            Box(
+                Modifier.width(190.dp).height(3.dp).clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF8C672C), Color(0xFFFFD978), Color(0xFF8C672C))))
+            )
+            Text("عالم الترفيه بين يديك", color = Color(0xFFE8D5A5), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("ULTRA HD  •  IPTV", color = Color(0xFF9EB4CB), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        }
     }
 }
 
@@ -1560,7 +1566,7 @@ private fun SettingsDialog(
         }
     }
     var themeChoice by remember { mutableStateOf(currentTheme) }
-    var brandTitle by remember { mutableStateOf(currentUiPrefs.brandTitle) }
+    val brandTitle = "ALIN4K"
     var use24Hour by remember { mutableStateOf(currentUiPrefs.use24HourFormat) }
     var showClock by remember { mutableStateOf(currentUiPrefs.showClock) }
     var showDate by remember { mutableStateOf(currentUiPrefs.showDate) }
@@ -2296,7 +2302,7 @@ private fun SettingsDialog(
                         }
                     }
                     "APPARENCE" -> {
-                        ClearInputField(brandTitle, { brandTitle = it }, "Nom affiché", activeDialogPalette)
+                        Text("ALIN4K", color = activeDialogPalette.primary, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                         Text("THÈME DE L'APPLICATION", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Émeraude", "Cinéma", "Royal", "Carbone").forEachIndexed { index, name ->
