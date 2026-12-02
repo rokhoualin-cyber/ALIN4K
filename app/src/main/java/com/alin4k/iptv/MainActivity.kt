@@ -682,7 +682,7 @@ fun HomeScreen(
                                     "FILMS" -> { filmsWithSeriesActive = false; selectedMenu = key }
                                     else -> selectedMenu = key
                                 }
-                            }.focusable().padding(vertical = if (compactHome) 4.dp else 7.dp),
+                            }.padding(vertical = if (compactHome) 4.dp else 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(icon, contentDescription = label, tint = if (focused) themeAccent else Color(0xFF23435A),
@@ -1469,7 +1469,6 @@ private fun SettingsDialog(
                                 .fillMaxWidth()
                                 .height(78.dp)
                                 .onFocusChanged { focused = it.isFocused }
-                                .focusable()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(
                                     Brush.horizontalGradient(
@@ -1541,7 +1540,6 @@ private fun SettingsDialog(
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .onFocusChanged { focused = it.isFocused }
-                                        .focusable()
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(if (focused || selected) gold.copy(alpha = 0.16f) else cardBlue)
                                         .border(
@@ -1752,7 +1750,6 @@ private fun SettingsDialog(
                                     Row(
                                         Modifier.fillMaxWidth()
                                             .onFocusChanged { profileFocused = it.isFocused }
-                                            .focusable()
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(if (active || profileFocused) gold.copy(alpha = 0.16f) else Color(0xFF102744))
                                             .border(
@@ -2059,7 +2056,6 @@ private fun SettingsDialog(
                             Row(
                                 Modifier.fillMaxWidth().height(92.dp)
                                     .onFocusChanged { wallpaperFocused = it.isFocused }
-                                    .focusable()
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(if (selected || wallpaperFocused) gold.copy(alpha = 0.14f) else cardBlue)
                                     .border(
