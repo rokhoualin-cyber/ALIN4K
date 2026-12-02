@@ -314,6 +314,14 @@ fun HomeScreen(
     var showRadio by remember { mutableStateOf(false) }
     var selectedMenu by remember { mutableStateOf<String?>(null) }
     var favoriteItems by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var favoriteTitles by remember {
+        mutableStateOf(context.getSharedPreferences("alin4k_favorites", Context.MODE_PRIVATE)
+            .getStringSet("titles", emptySet())?.toSet() ?: emptySet())
+    }
+    LaunchedEffect(liveList, filmsList, seriesList, favoriteTitles) {
+        favoriteItems = (liveList + filmsList + seriesList).distinctBy { it.title }
+            .filter { it.title in favoriteTitles }
+    }
     var playingItem by remember { mutableStateOf<MediaItem?>(null) }
     val homeMenuFocusRequester = remember { FocusRequester() }
 
@@ -628,11 +636,31 @@ fun HomeScreen(
                                         .border(1.dp, Color(0xFFD39C18), RoundedCornerShape(12.dp))
                                         .clickable { playingItem = item }
                                 ) {
-                                    AsyncImage(
-                                        model = item.iconUrl, contentDescription = item.title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.weight(1f).fillMaxWidth()
-                                    )
+                                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                                        AsyncImage(
+                                            model = item.iconUrl, contentDescription = item.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                val updated = favoriteTitles.toMutableSet()
+                                                if (item.title in updated) updated.remove(item.title)
+                                                else updated.add(item.title)
+                                                favoriteTitles = updated
+                                                context.getSharedPreferences("alin4k_favorites", Context.MODE_PRIVATE)
+                                                    .edit().putStringSet("titles", updated).apply()
+                                            },
+                                            modifier = Modifier.align(Alignment.TopEnd).size(if (compactHome) 25.dp else 34.dp)
+                                        ) {
+                                            Icon(
+                                                if (item.title in favoriteTitles) Icons.Default.Star else Icons.Default.StarBorder,
+                                                contentDescription = "إضافة للمفضلة",
+                                                tint = Color(0xFFFFD34E),
+                                                modifier = Modifier.size(if (compactHome) 15.dp else 22.dp)
+                                            )
+                                        }
+                                    }
                                     Text(item.title, color = Color.White,
                                         fontSize = if (compactHome) 8.sp else 11.sp,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis,
