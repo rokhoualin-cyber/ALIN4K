@@ -1361,20 +1361,11 @@ private fun SettingsDialog(
             textColorPreset = colorPreset,
             wallpaperUrl = selectedWallpaper
         )
-        scope.launch {
-            isTesting = true
-            testMessage = null
-            val connectionCheck = runCatching { manager.testConnection(profile) }
-            isTesting = false
-            connectionCheck.onSuccess {
-                testMessage = "OK — $it"
-                onSaveSubAndPrefs(profile, prefs, themeChoice, editingProfile)
-            }.onFailure {
-                testMessage = "Échec — " + (it.message ?: "Connexion impossible")
-                selectedSection = "PLAYLIST"
-                Toast.makeText(context, "لم يتم حفظ الاشتراك: فشل اختبار الاتصال", Toast.LENGTH_LONG).show()
-            }
-        }
+        // Saving a valid profile must not depend on the provider being reachable
+        // at this exact moment. Connection testing remains available separately.
+        testMessage = null
+        onSaveSubAndPrefs(profile, prefs, themeChoice, editingProfile)
+        Toast.makeText(context, "تم حفظ الاشتراك بنجاح. يمكنك اختبار الاتصال بشكل منفصل.", Toast.LENGTH_LONG).show()
     }
 
 
