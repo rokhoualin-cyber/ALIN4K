@@ -91,9 +91,9 @@ jobs:
         if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/fix/full-audit-repairs')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.1.8-settings-redesign
+          tag_name: v4.1.8-cinematic-home
           name: ALIN4K 4.1.8 — CINEMATIC HOME REDESIGN
-          body: Complete redesigned settings interface with retained subscription, wallpaper, pairing, appearance, clock and home options.
+          body: New cinematic navy-and-gold Android TV home layout with remote-friendly live TV, films, series, sports, kids, radio and subscription shortcuts.
           prerelease: true
           files: ALIN4K-4.1.8.apk
           make_latest: false
