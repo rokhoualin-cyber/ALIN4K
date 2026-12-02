@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val manager = SubscriptionManager(this)
+        manager.seedConfiguredSubscriptionOnce()
         setContent {
             Alin4kApp(manager)
         }
