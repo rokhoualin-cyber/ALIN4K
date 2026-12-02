@@ -1344,13 +1344,18 @@ private fun SettingsDialog(
             selectedSection = "PLAYLIST"
             return
         }
-        val profile = SubscriptionProfile(
+        val profile = manager.normalizeProfile(SubscriptionProfile(
             name = subName.trim().ifBlank { "ALIN4K" },
             type = selectedType,
             serverUrl = serverUrl.trim(),
             username = username.trim(),
             password = password
-        )
+        ))
+        if (profile.type == "Xtream" && (profile.username.isBlank() || profile.password.isBlank())) {
+            Toast.makeText(context, "بيانات Xtream ناقصة: أدخل اسم المستخدم وكلمة المرور أو الصق رابط get.php الكامل", Toast.LENGTH_LONG).show()
+            selectedSection = "PLAYLIST"
+            return
+        }
         val prefs = AppUiPrefs(
             brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
             use24HourFormat = use24Hour,
