@@ -15,7 +15,8 @@ data class SubscriptionProfile(
     val serverUrl: String,
     val username: String = "",
     val password: String = "",
-    val expiresAt: String = ""
+    val expiresAt: String = "",
+    val isOfficial: Boolean = false
 )
 
 data class MediaItem(
@@ -38,9 +39,24 @@ data class ContentLoadResult(
 class SubscriptionManager(context: Context) {
     private val prefs = context.getSharedPreferences("alin4k_prefs", Context.MODE_PRIVATE)
 
+    private fun officialSubscription(): SubscriptionProfile? {
+        val workerBase = BuildConfig.PAIRING_API_BASE_URL.trim().trimEnd('/')
+        val token = BuildConfig.OFFICIAL_CLIENT_TOKEN.trim()
+        if (workerBase.isBlank() || token.isBlank()) return null
+        return SubscriptionProfile(
+            name = "ALIN4K • Officiel",
+            type = "Xtream",
+            serverUrl = "$workerBase/v1/official",
+            username = "alin4k",
+            password = token,
+            isOfficial = true
+        )
+    }
+
     private fun profileToJson(profile: SubscriptionProfile) = JSONObject().apply {
         put("name", profile.name); put("type", profile.type); put("serverUrl", profile.serverUrl)
         put("username", profile.username); put("password", profile.password); put("expiresAt", profile.expiresAt)
+        put("isOfficial", profile.isOfficial)
     }
 
     private fun jsonToProfile(json: JSONObject) = SubscriptionProfile(
@@ -49,32 +65,39 @@ class SubscriptionManager(context: Context) {
         serverUrl = json.optString("serverUrl"),
         username = json.optString("username"),
         password = json.optString("password"),
-        expiresAt = json.optString("expiresAt")
+        expiresAt = json.optString("expiresAt"),
+        isOfficial = json.optBoolean("isOfficial", false)
     )
 
     fun getSubscriptions(): List<SubscriptionProfile> {
+        val official = officialSubscription()
         val raw = prefs.getString("subscriptions_json", null)
-        if (!raw.isNullOrBlank()) return runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
-                .filter { it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
-        }.getOrDefault(emptyList())
+        if (!raw.isNullOrBlank()) {
+            val users = runCatching {
+                val array = JSONArray(raw)
+                (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
+                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
+            }.getOrDefault(emptyList())
+            return listOfNotNull(official) + users
+        }
         val legacyUrl = prefs.getString("sub_url", null).orEmpty()
-        if (legacyUrl.isBlank()) return emptyList()
+        if (legacyUrl.isBlank()) return listOfNotNull(official)
         val legacyType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
-        if (legacyType !in setOf("M3U", "Xtream")) return emptyList()
-        return listOf(SubscriptionProfile(
+        if (legacyType !in setOf("M3U", "Xtream")) return listOfNotNull(official)
+        val legacy = SubscriptionProfile(
             name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
             type = legacyType, serverUrl = legacyUrl,
             username = prefs.getString("sub_user", "") ?: "",
             password = prefs.getString("sub_pass", "") ?: ""
-        ))
+        )
+        return listOfNotNull(official) + legacy
     }
 
     fun saveSubscription(profile: SubscriptionProfile) {
         val profiles = getSubscriptions().toMutableList()
         val index = profiles.indexOfFirst {
-            it.serverUrl == profile.serverUrl && it.username == profile.username
+            !it.isOfficial && !profile.isOfficial &&
+                it.serverUrl == profile.serverUrl && it.username == profile.username
         }
         if (index >= 0) profiles[index] = profile else profiles.add(profile)
         val array = JSONArray()
@@ -86,7 +109,28 @@ class SubscriptionManager(context: Context) {
             .putString("sub_pass", profile.password).remove("sub_mac").apply()
     }
 
+    fun updateSubscription(original: SubscriptionProfile, updated: SubscriptionProfile) {
+        if (original.isOfficial || updated.isOfficial) return
+        val profiles = getSubscriptions().toMutableList()
+        val originalKey = subscriptionKey(original)
+        val index = profiles.indexOfFirst { subscriptionKey(it) == originalKey }
+        if (index >= 0) profiles[index] = updated
+        else profiles.add(updated)
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        val editor = prefs.edit()
+            .putString("subscriptions_json", array.toString())
+            .putString("active_subscription_key", subscriptionKey(updated))
+            .putString("sub_name", updated.name)
+            .putString("sub_type", updated.type)
+            .putString("sub_url", updated.serverUrl)
+            .putString("sub_user", updated.username)
+            .putString("sub_pass", updated.password)
+            .apply()
+    }
+
     fun removeSubscription(profile: SubscriptionProfile) {
+        if (profile.isOfficial) return
         val profiles = getSubscriptions().filterNot { subscriptionKey(it) == subscriptionKey(profile) }
         val array = JSONArray()
         profiles.forEach { array.put(profileToJson(it)) }
@@ -291,12 +335,12 @@ class SubscriptionManager(context: Context) {
         }.getOrDefault(emptyMap())
         val body = readResponse(apiUrl(profile, action))
         val array = JSONArray(body)
-        val result = ArrayList<MediaItem>(minOf(array.length(), 1000))
+        val result = ArrayList<MediaItem>(minOf(array.length(), 3000))
         val base = profile.serverUrl.trimEnd('/')
         val user = Uri.encode(profile.username)
         val pass = Uri.encode(profile.password)
 
-        for (index in 0 until minOf(array.length(), 1000)) {
+        for (index in 0 until minOf(array.length(), 3000)) {
             val item = array.optJSONObject(index) ?: continue
             val name = item.optString("name").ifBlank { "Item ${index + 1}" }
             val id = item.optString("stream_id").ifBlank { item.optString("series_id") }
@@ -309,7 +353,10 @@ class SubscriptionManager(context: Context) {
                 "FILMS" -> "$base/movie/$user/$pass/$id.$extension"
                 else -> continue
             }
-            val detectedCategory = detectCategory(name, category)
+            val detectedCategory = detectCategory(
+                "$name ${categoryNames[item.optString("category_id")].orEmpty()}",
+                category
+            )
             result.add(
                 MediaItem(
                     id = id,

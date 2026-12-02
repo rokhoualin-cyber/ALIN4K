@@ -30,7 +30,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -212,31 +217,62 @@ fun BrandLogo(
     val has4K = clean.endsWith("4K", ignoreCase = true) && clean.length > 2
     val prefix = if (has4K) clean.dropLast(2) else clean
     val suffix = if (has4K) clean.takeLast(2) else ""
+    val markSize = if (iconSizeDp > 0) iconSizeDp.dp else 38.dp
+    val markIconSize = if (iconSizeDp >= 42) 27.dp else 22.dp
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = prefix,
-            color = primaryColor,
-            fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (suffix.isNotEmpty()) {
-            Text(
-                text = suffix,
-                color = accentColor,
-                fontSize = fontSizeSp.sp,
-                fontWeight = FontWeight.ExtraBold
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(markSize)
+                .clip(RoundedCornerShape(13.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(accentColor, Color(0xFF176ED1), Color(0xFF0A294A))
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Tv,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(markIconSize)
             )
         }
-        Spacer(modifier = Modifier.width(6.dp))
-        Icon(
-            imageVector = Icons.Default.Tv,
-            contentDescription = null,
-            tint = accentColor,
-            modifier = Modifier.size(iconSizeDp.dp)
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = prefix,
+                    color = primaryColor,
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.8).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (suffix.isNotEmpty()) {
+                    Text(
+                        text = suffix,
+                        color = accentColor,
+                        fontSize = fontSizeSp.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.6).sp
+                    )
+                }
+            }
+            Text(
+                text = "ULTRA HD  •  IPTV",
+                color = primaryColor.copy(alpha = 0.72f),
+                fontSize = if (fontSizeSp >= 40) 10.sp else 7.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.15.sp,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -247,7 +283,7 @@ fun SplashScreen(brandTitle: String) {
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0xFF0A2A43), Color(0xFF040B14))
+                    colors = listOf(Color(0xFF21180D), Color(0xFF050403))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -270,14 +306,22 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val compactHome = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    val palette = textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)]
-
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
     var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
+    val palette = textPalettes[uiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)]
     var showSettings by remember { mutableStateOf(false) }
+    var initialSettingsSection by remember { mutableStateOf<String?>(null) }
     var showRadio by remember { mutableStateOf(false) }
     var selectedMenu by remember { mutableStateOf<String?>(null) }
     var playingItem by remember { mutableStateOf<MediaItem?>(null) }
+    val homeMenuFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(showSettings, showRadio, selectedMenu) {
+        if (!showSettings && !showRadio && selectedMenu == null) {
+            delay(120)
+            runCatching { homeMenuFocusRequester.requestFocus() }
+        }
+    }
 
     var liveList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var filmsList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
@@ -429,12 +473,11 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF020817))
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) {
-                if (filmsWithSeriesActive) filmsWithSeriesActive = false
+            .background(Color(0xFF080706))
+            .pointerInput(filmsWithSeriesActive) {
+                detectTapGestures {
+                    if (filmsWithSeriesActive) filmsWithSeriesActive = false
+                }
             }
     ) {
         Crossfade(
@@ -457,10 +500,10 @@ fun HomeScreen(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0x44020A18),
-                        0.30f to Color(0x66020A18),
-                        0.66f to Color(0xCC020817),
-                        1.0f to Color(0xFF020817)
+                        0.0f to Color(0x66070402),
+                        0.30f to Color(0x88070402),
+                        0.66f to Color(0xE6080706),
+                        1.0f to Color(0xFF080706)
                     )
                 )
             )
@@ -469,10 +512,10 @@ fun HomeScreen(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xAA020817),
-                        0.42f to Color(0x33020817),
-                        0.72f to Color(0x55020817),
-                        1.0f to Color(0xCC020817)
+                        0.0f to Color(0xCC080604),
+                        0.42f to Color(0x44080604),
+                        0.72f to Color(0x66080604),
+                        1.0f to Color(0xDD080706)
                     )
                 )
             )
@@ -481,244 +524,178 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 30.dp, vertical = 18.dp)
+                .padding(horizontal = if (compactHome) 16.dp else 42.dp, vertical = if (compactHome) 12.dp else 22.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Wifi,
-                    contentDescription = "Wi-Fi",
-                    tint = Color.White,
-                    modifier = Modifier.size(23.dp)
+                BrandLogo(
+                    brandTitle = uiPrefs.brandTitle,
+                    accentColor = Color(0xFF45D5E8),
+                    primaryColor = Color.White,
+                    fontSizeSp = if (compactHome) 21 else 29,
+                    iconSizeDp = if (compactHome) 31 else 42
                 )
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.weight(1f))
+                if (uiPrefs.showDate && dateText.isNotEmpty()) {
+                    Text(dateText, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
+                    Spacer(Modifier.width(16.dp))
+                }
                 if (uiPrefs.showClock && timeText.isNotEmpty()) {
-                    Text(
-                        text = timeText,
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.width(18.dp))
+                    Text(timeText, color = Color.White, fontSize = if (compactHome) 15.sp else 19.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(16.dp))
                 }
                 if (isLoadingContent) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = Color(0xFFFFC94A),
-                        strokeWidth = 2.dp
-                    )
+                    CircularProgressIndicator(Modifier.size(17.dp), color = Color(0xFF48D8E8), strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))
                 }
                 IconButton(
                     onClick = { showSettings = true },
-                    modifier = Modifier
-                        .size(38.dp)
-                        .background(Color.White.copy(alpha = 0.10f), CircleShape)
-                        .border(1.dp, Color(0xFF4CA9FF).copy(alpha = 0.7f), CircleShape)
+                    modifier = Modifier.size(if (compactHome) 36.dp else 42.dp)
+                        .border(1.dp, Color(0xFFD4B65D), CircleShape)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "الإعدادات",
-                        tint = Color.White,
-                        modifier = Modifier.size(21.dp)
-                    )
+                    Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = Color(0xFFE8D58B))
                 }
             }
 
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = if (compactHome) 10.dp else 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compactHome) 14.dp else 34.dp)
+            ) {
+                Box(
+                    modifier = Modifier.weight(1.05f).fillMaxHeight(if (compactHome) 0.78f else 0.84f)
+                        .clip(RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
+                        .border(1.5.dp, Color(0xFFD3B75D), RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
+                ) {
+                    AsyncImage(
+                        model = if (uiPrefs.wallpaperUrl.isNotBlank()) uiPrefs.wallpaperUrl else wallpaperUrls[wallpaperIndex],
+                        contentDescription = "واجهة ALIN4K السينمائية",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(Modifier.fillMaxSize().background(
+                        Brush.horizontalGradient(listOf(Color(0x11020B18), Color(0xAA020B18), Color(0x22020B18)))
+                    ))
+                    Row(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(if (compactHome) 9.dp else 16.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xE6101726))
+                            .border(1.5.dp, Color(0xFFFFC94D), RoundedCornerShape(50))
+                            .padding(horizontal = if (compactHome) 10.dp else 15.dp, vertical = if (compactHome) 5.dp else 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Movie, contentDescription = null, tint = Color(0xFFFFD45B),
+                            modifier = Modifier.size(if (compactHome) 15.dp else 21.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("أفلام", color = Color(0xFFFFD45B),
+                            fontSize = if (compactHome) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomStart).padding(if (compactHome) 12.dp else 22.dp)
+                    ) {
+                        Text("ALIN4K  •  ULTRA HD", color = Color(0xFF65E2EE), fontSize = if (compactHome) 9.sp else 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text(
+                            text = when {
+                                filmsList.isNotEmpty() -> filmsList.first().title
+                                liveList.isNotEmpty() -> "LIVE TV"
+                                else -> "SMART ENTERTAINMENT"
+                            },
+                            color = Color.White, fontSize = if (compactHome) 17.sp else 25.sp,
+                            fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        Text(if (isLoadingContent) "جاري تحميل المحتوى..." else "سينما • رياضة • قنوات مباشرة",
+                            color = Color.White.copy(alpha = 0.82f), fontSize = if (compactHome) 10.sp else 13.sp)
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(0.95f).padding(horizontal = if (compactHome) 2.dp else 10.dp),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        "عالم الترفيه", color = Color(0xFF65DCEB),
+                        fontSize = if (compactHome) 12.sp else 17.sp, fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp
+                    )
+                    Text(
+                        "كل ما تحبّه\nفي مكان واحد",
+                        color = Color.White, fontSize = if (compactHome) 27.sp else 43.sp,
+                        fontWeight = FontWeight.ExtraBold, lineHeight = if (compactHome) 32.sp else 52.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End
+                    )
+                    Spacer(Modifier.height(if (compactHome) 8.dp else 14.dp))
+                    Text(
+                        "استمتع بالقنوات المباشرة والأفلام والمسلسلات والرياضة، بتجربة مشاهدة أنيقة وسهلة.",
+                        color = Color.White.copy(alpha = 0.82f),
+                        fontSize = if (compactHome) 10.sp else 14.sp, lineHeight = if (compactHome) 16.sp else 23.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 3
+                    )
+                    Spacer(Modifier.height(if (compactHome) 12.dp else 22.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = { selectedMenu = "LIVE TV" },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF35C4D8), contentColor = Color(0xFF03151D)),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Icon(Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("شاهد الآن", fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = { selectedMenu = "FILMS" },
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD3B75D)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            shape = RoundedCornerShape(8.dp)
+                        ) { Text("اكتشف الأفلام") }
+                    }
+                }
+            }
+
+            val navItems = listOf(
+                Triple("HOME", Icons.Default.Home, "الرئيسية"),
+                Triple("LIVE TV", Icons.Default.Tv, "بث مباشر"),
+                Triple("FILMS", Icons.Default.Movie, "أفلام"),
+                Triple("SÉRIES", Icons.Default.VideoLibrary, "مسلسلات"),
+                Triple("SPORT", Icons.Default.Explore, "رياضة"),
+                Triple("RADIO", Icons.Default.Radio, "راديو"),
+                Triple("PARAMÈTRES", Icons.Default.Settings, "الإعدادات")
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xEAF5F8FC))
+                    .padding(horizontal = if (compactHome) 4.dp else 12.dp, vertical = if (compactHome) 5.dp else 9.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(top = 12.dp),
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    BrandLogo(
-                        brandTitle = uiPrefs.brandTitle,
-                        accentColor = Color(0xFFFFC94A),
-                        primaryColor = Color.White,
-                        fontSizeSp = 22,
-                        iconSizeDp = 0
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (uiPrefs.showFilmsRow) {
-                        CircularMediaRow(
-                            title = "À LA UNE",
-                            items = displayedFilmsItems.take(2),
-                            titleColor = Color.White,
-                            itemTextColor = Color(0xFFEAF2FF),
-                            accentColor = Color(0xFFFFC94A),
-                            showImages = true,
-                            onItemClick = { playingItem = it }
-                        )
-                    }
-                }
-
-                Spacer(Modifier.width(28.dp))
-
-                val menuItems = listOf(
-                    Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFFC94A)),
-                    Triple("FILMS", Icons.Default.Movie, Color(0xFF299BFF)),
-                    Triple("SÉRIES", Icons.Default.Tv, Color(0xFF8A5CFF)),
-                    Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFF42D96B)),
-                    Triple("KIDS", Icons.Default.ChildCare, Color(0xFFFF4FA3)),
-                    Triple("ISLAM", Icons.Default.Book, Color(0xFFFFC94A)),
-                    Triple("RÉGLAGES", Icons.Default.Settings, Color(0xFF21C8E8))
-                )
-
-                Column(
-                    modifier = Modifier
-                         .width(if (compactHome) 146.dp else 226.dp)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.End
-                ) {
-                    menuItems.forEach { (label, icon, tint) ->
-                        var focused by remember(label) { mutableStateOf(false) }
-                        val iconOnRight = label in setOf("FILMS", "SÉRIES", "SPORT", "KIDS", "ISLAM", "RÉGLAGES")
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(if (compactHome) 43.dp else 55.dp)
-                                .onFocusChanged { focused = it.isFocused }
-                                .clip(RoundedCornerShape(15.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            tint.copy(alpha = if (focused) 0.30f else 0.16f),
-                                            Color(0xFF07152D).copy(alpha = 0.94f)
-                                        )
-                                    )
-                                )
-                                .border(
-                                    width = if (focused) 2.dp else 1.dp,
-                                    color = tint.copy(alpha = if (focused) 1f else 0.72f),
-                                    shape = RoundedCornerShape(15.dp)
-                                )
-                                .clickable {
-                                    if (label == "RÉGLAGES") {
-                                        showSettings = true
-                                    } else if (label == "FILMS") {
-                                        filmsWithSeriesActive = false
-                                        selectedMenu = label
-                                    } else {
-                                        selectedMenu = label
-                                    }
-                                }
-                                .padding(horizontal = if (compactHome) 8.dp else 13.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (iconOnRight) {
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
-                                )
-                                Spacer(Modifier.width(if (compactHome) 5.dp else 9.dp))
-                                Text(
-                                    text = label,
-                                    color = Color.White,
-                                    fontSize = if (compactHome) 11.sp else 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(if (compactHome) 5.dp else 9.dp))
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(if (compactHome) 19.dp else 25.dp)
-                                )
-                                Spacer(Modifier.width(if (compactHome) 7.dp else 13.dp))
-                                Text(
-                                    text = label,
-                                    color = Color.White,
-                                    fontSize = if (compactHome) 11.sp else 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(if (compactHome) 15.dp else 20.dp)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(if (compactHome) 5.dp else 8.dp))
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val lowerSections = listOf(
-                    Triple("RADIO", Icons.Default.Radio, Color(0xFF38C8D8)),
-                    Triple("DIRECT", Icons.Default.LiveTv, Color(0xFFFFC94A)),
-                    Triple("REPLAY", Icons.Default.Replay, Color(0xFF8A9BFF)),
-                    Triple("HISTORIQUE", Icons.Default.History, Color(0xFF65D6A2))
-                )
-                lowerSections.forEach { (label, icon, tint) ->
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(if (compactHome) 38.dp else 48.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(Color(0xCC07152D))
-                            .border(1.dp, tint.copy(alpha = 0.72f), RoundedCornerShape(13.dp))
+                navItems.forEach { (key, icon, label) ->
+                    var focused by remember(key) { mutableStateOf(false) }
+                    Column(
+                        modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (focused) Color(0xFF174A70) else Color.Transparent)
                             .clickable {
-                                when (label) {
-                                    "DIRECT" -> selectedMenu = "LIVE TV"
+                                when (key) {
+                                    "HOME" -> { selectedMenu = null; showRadio = false }
+                                    "PARAMÈTRES" -> { initialSettingsSection = null; showSettings = true }
                                     "RADIO" -> showRadio = true
-                                    "REPLAY" -> Toast.makeText(context, "إعادة البث غير متوفرة في بيانات الاشتراك الحالية", Toast.LENGTH_SHORT).show()
-                                    "HISTORIQUE" -> Toast.makeText(context, "سجل المشاهدة سيُستكمل في تحديث لاحق", Toast.LENGTH_SHORT).show()
+                                    "FILMS" -> { filmsWithSeriesActive = false; selectedMenu = key }
+                                    else -> selectedMenu = key
                                 }
-                            }
-                            .padding(horizontal = if (compactHome) 7.dp else 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                            }.focusable().padding(vertical = if (compactHome) 4.dp else 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = tint,
-                            modifier = Modifier.size(if (compactHome) 17.dp else 21.dp)
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = label,
-                            color = Color.White,
-                            fontSize = if (compactHome) 9.sp else 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
+                        Icon(icon, contentDescription = label, tint = if (focused) Color.White else Color(0xFF23435A),
+                            modifier = Modifier.size(if (compactHome) 17.dp else 21.dp))
+                        Text(label, color = if (focused) Color.White else Color(0xFF17354A),
+                            fontSize = if (compactHome) 8.sp else 11.sp,
+                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                     }
                 }
             }
         }
-
         if (showRadio) {
             RadioScreen(
                 onBack = { showRadio = false },
@@ -757,16 +734,25 @@ fun HomeScreen(
                 currentTheme = themeIndex,
                 currentUiPrefs = uiPrefs,
                 palette = palette,
-                onSaveSubAndPrefs = { newSub, newPrefs, newTheme ->
-                    manager.saveSubscription(newSub)
-                    subscription = newSub
+                initialSection = initialSettingsSection,
+                onSaveSubAndPrefs = { newSub, newPrefs, newTheme, previousSub ->
+                    if (newSub?.isOfficial == true) {
+                        manager.saveSubscription(newSub)
+                        manager.setActiveSubscription(newSub)
+                    } else if (previousSub != null && newSub != null) manager.updateSubscription(previousSub, newSub)
+                    else if (newSub != null) manager.saveSubscription(newSub)
+                    subscription = newSub ?: manager.getSubscription()
                     manager.saveThemeIndex(newTheme)
                     themeIndex = newTheme
                     onUpdateUiPrefs(newPrefs)
                     showSettings = false
+                    initialSettingsSection = null
                     Toast.makeText(context, "تم حفظ الإعدادات", Toast.LENGTH_SHORT).show()
                 },
-                onDismiss = { showSettings = false }
+                onDismiss = {
+                    showSettings = false
+                    initialSettingsSection = null
+                }
             )
         }
     }
@@ -822,8 +808,8 @@ fun CircularMediaRow(
     onItemClick: (MediaItem) -> Unit
 ) {
     val compactPosters = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    val posterWidth = if (compactPosters) 72.dp else 112.dp
-    val posterHeight = if (compactPosters) 102.dp else 158.dp
+    val posterWidth = if (compactPosters) 76.dp else 84.dp
+    val posterHeight = if (compactPosters) 106.dp else 118.dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -846,12 +832,12 @@ fun CircularMediaRow(
                     }
                 )
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compactPosters) 7.dp else 10.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(if (compactPosters) 9.dp else 14.dp, Alignment.CenterHorizontally)) {
             if (items.isEmpty()) {
                 items(2) { idx ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(if (compactPosters) 64.dp else 88.dp)
+                        modifier = Modifier.width(if (compactPosters) 88.dp else 104.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -888,7 +874,7 @@ fun CircularMediaRow(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(if (compactPosters) 64.dp else 88.dp)
+                            .width(posterWidth + 8.dp)
                             .clickable { onItemClick(item) }
                     ) {
                         if (showImages) {
@@ -897,7 +883,7 @@ fun CircularMediaRow(
                                 contentDescription = item.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(82.dp, 116.dp)
+                                    .size(posterWidth, posterHeight)
                                     .clip(RoundedCornerShape(9.dp))
                                     .background(Color.DarkGray)
                                     .border(1.5.dp, ringColor, RoundedCornerShape(9.dp))
@@ -905,7 +891,7 @@ fun CircularMediaRow(
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(82.dp, 116.dp)
+                                    .size(posterWidth, posterHeight)
                                     .clip(RoundedCornerShape(9.dp))
                                     .background(Color.White.copy(alpha = 0.10f))
                                     .border(1.5.dp, ringColor, RoundedCornerShape(9.dp)),
@@ -970,8 +956,15 @@ private fun CategoryOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = if (title == "LIVE TV") "$title  •  ${items.size} chaînes" else title, color = palette.accent, fontSize = if (compactCategory) 17.sp else 22.sp, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Fermer", tint = palette.primary)
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.28f), Color(0xFF102744))))
+                        .border(1.dp, palette.accent.copy(alpha = 0.82f), CircleShape)
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Retour", tint = palette.accent, modifier = Modifier.size(23.dp))
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -1163,7 +1156,8 @@ private fun SettingsDialog(
     currentTheme: Int,
     currentUiPrefs: AppUiPrefs,
     palette: TextPalette,
-    onSaveSubAndPrefs: (SubscriptionProfile, AppUiPrefs, Int) -> Unit,
+    initialSection: String? = null,
+    onSaveSubAndPrefs: (SubscriptionProfile?, AppUiPrefs, Int, SubscriptionProfile?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
@@ -1173,6 +1167,8 @@ private fun SettingsDialog(
     var testMessage by remember { mutableStateOf<String?>(null) }
     var selectedType by remember { mutableStateOf(currentSub?.type?.takeIf { it == "M3U" || it == "Xtream" } ?: "Xtream") }
     var savedProfiles by remember { mutableStateOf(manager.getSubscriptions()) }
+    var editingProfile by remember { mutableStateOf(currentSub) }
+    var profileToDelete by remember { mutableStateOf<SubscriptionProfile?>(null) }
     var expiryPreview by remember { mutableStateOf("—") }
     var isNewProfile by remember { mutableStateOf(false) }
     val pairingClient = remember { PairingClient() }
@@ -1185,9 +1181,9 @@ private fun SettingsDialog(
     var transferProfile by remember { mutableStateOf(currentSub ?: savedProfiles.firstOrNull()) }
 
     var subName by remember { mutableStateOf(currentSub?.name ?: "ALIN4K") }
-    var serverUrl by remember { mutableStateOf(currentSub?.serverUrl ?: "") }
-    var username by remember { mutableStateOf(currentSub?.username ?: "") }
-    var password by remember { mutableStateOf(currentSub?.password ?: "") }
+    var serverUrl by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.serverUrl.orEmpty()) }
+    var username by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.username.orEmpty()) }
+    var password by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.password.orEmpty()) }
 
     val hasCamera = remember {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
@@ -1243,8 +1239,12 @@ private fun SettingsDialog(
         }.toString()
     }
     val qrBitmap = remember(qrPayload) { qrPayload.takeIf { it.isNotBlank() }?.let(::createSubscriptionQr) }
-    LaunchedEffect(selectedType, serverUrl, username, password) {
-        expiryPreview = if (selectedType == "M3U") "غير متاح في M3U" else "جاري جلب تاريخ الانتهاء…"
+    LaunchedEffect(selectedType, serverUrl, username, password, editingProfile?.isOfficial) {
+        expiryPreview = when {
+            editingProfile?.isOfficial == true -> "اشتراك ALIN4K الرسمي"
+            selectedType == "M3U" -> "غير متاح في M3U"
+            else -> "جاري جلب تاريخ الانتهاء…"
+        }
         if (selectedType == "Xtream" && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
             expiryPreview = runCatching {
                 manager.getSubscriptionExpiry(SubscriptionProfile(
@@ -1262,7 +1262,7 @@ private fun SettingsDialog(
     var showFilmsRow by remember { mutableStateOf(currentUiPrefs.showFilmsRow) }
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
     var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
-    var selectedSection by remember { mutableStateOf<String?>(null) }
+    var selectedSection by remember(initialSection) { mutableStateOf(initialSection) }
     var selectedWallpaper by remember { mutableStateOf(currentUiPrefs.wallpaperUrl) }
     var wallpaperCategory by remember { mutableStateOf("Mosquées") }
     val activeDialogPalette = textPalettes[colorPreset]
@@ -1285,16 +1285,31 @@ private fun SettingsDialog(
     val cardBlue = Color(0xFF102744)
     val gold = Color(0xFFFFC94A)
     val sections = listOf(
-        Triple("PLAYLIST", "Abonnement M3U / Xtream", Icons.Default.PlaylistPlay),
-        Triple("TRANSFERT", "ربط الهاتف بالتلفاز برقم", Icons.Default.Smartphone),
-        Triple("APPARENCE", "Couleurs et thème", Icons.Default.Palette),
-        Triple("HEURE", "Horloge et date", Icons.Default.Schedule),
-        Triple("ACCUEIL", "Éléments de l'écran principal", Icons.Default.Home),
-        Triple("FONDS D'ÉCRAN", "Mosquées, histoire et voyages", Icons.Default.Wallpaper),
-        Triple("À PROPOS", "Informations ALIN4K", Icons.Default.Info)
+        Triple("PLAYLIST", "إضافة الاشتراكات وتعديلها وحذفها", Icons.Default.PlaylistPlay),
+        Triple("FONDS D'ÉCRAN", "خلفيات سينمائية ومساجد وطبيعة وملاعب", Icons.Default.Wallpaper),
+        Triple("TRANSFERT", "نقل الاشتراك إلى جهاز آخر عبر QR أو PIN", Icons.Default.SwapHoriz),
+        Triple("APPARENCE", "الألوان والمظهر السينمائي", Icons.Default.Palette),
+        Triple("HEURE", "الساعة والتاريخ", Icons.Default.Schedule),
+        Triple("ACCUEIL", "تنظيم عناصر الشاشة الرئيسية", Icons.Default.Home),
+        Triple("À PROPOS", "معلومات وإصدار تطبيق ALIN4K", Icons.Default.Info)
     )
 
     fun saveSettings() {
+        if (isTesting) return
+        if (editingProfile?.isOfficial == true) {
+            val prefs = AppUiPrefs(
+                brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                use24HourFormat = use24Hour,
+                showClock = showClock,
+                showDate = showDate,
+                showFilmsRow = showFilmsRow,
+                showSeriesRow = showSeriesRow,
+                textColorPreset = colorPreset,
+                wallpaperUrl = selectedWallpaper
+            )
+            onSaveSubAndPrefs(editingProfile, prefs, themeChoice, editingProfile)
+            return
+        }
         val parsedUrl = runCatching { android.net.Uri.parse(serverUrl.trim()) }.getOrNull()
         if (parsedUrl == null || parsedUrl.scheme !in setOf("http", "https") || parsedUrl.host.isNullOrBlank()) {
             Toast.makeText(context, "أدخل رابط HTTP أو HTTPS صحيح", Toast.LENGTH_SHORT).show()
@@ -1323,12 +1338,27 @@ private fun SettingsDialog(
             textColorPreset = colorPreset,
             wallpaperUrl = selectedWallpaper
         )
-        onSaveSubAndPrefs(profile, prefs, themeChoice)
+        scope.launch {
+            isTesting = true
+            testMessage = null
+            val connectionCheck = runCatching { manager.testConnection(profile) }
+            isTesting = false
+            connectionCheck.onSuccess {
+                testMessage = "OK — $it"
+                onSaveSubAndPrefs(profile, prefs, themeChoice, editingProfile)
+            }.onFailure {
+                testMessage = "Échec — " + (it.message ?: "Connexion impossible")
+                selectedSection = "PLAYLIST"
+                Toast.makeText(context, "لم يتم حفظ الاشتراك: فشل اختبار الاتصال", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     AlertDialog(
+        modifier = Modifier.fillMaxWidth(0.96f).widthIn(max = 980.dp),
         onDismissRequest = onDismiss,
-        containerColor = navy,
+        containerColor = Color(0xFF061226),
+        tonalElevation = 18.dp,
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1343,14 +1373,14 @@ private fun SettingsDialog(
                     }
                     Column {
                         Text(
-                            selectedSection ?: "Paramètres ALIN4K",
+                            selectedSection ?: "إعدادات ALIN4K",
                             color = Color.White,
-                            fontSize = 19.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            if (selectedSection == null) "Choisissez une rubrique" else "Réglages de l'application",
-                            color = Color(0xFF9CB6D2),
+                            if (selectedSection == null) "تحكم في التطبيق وتجربة المشاهدة" else "إعدادات التطبيق",
+                            color = Color(0xFFB5C9DE),
                             fontSize = 11.sp
                         )
                     }
@@ -1382,46 +1412,63 @@ private fun SettingsDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 510.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 610.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (selectedSection == null) {
-                    sections.chunked(2).forEach { rowSections ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            rowSections.forEach { (name, description, icon) ->
-                                var focused by remember(name) { mutableStateOf(false) }
-                                Column(
-                                    modifier = Modifier.weight(1f).height(132.dp)
-                                        .onFocusChanged { focused = it.isFocused }
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(Color(0xFF17385D), cardBlue, Color(0xFF0B1C33))
-                                            )
-                                        )
-                                        .border(
-                                            if (focused) 2.dp else 1.dp,
-                                            if (focused) gold else Color(0xFF37618B),
-                                            RoundedCornerShape(20.dp)
-                                        )
-                                        .clickable { selectedSection = name }
-                                        .padding(10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Box(
-                                        Modifier.size(48.dp).background(gold.copy(alpha = 0.14f), CircleShape)
-                                            .border(1.dp, gold.copy(alpha = 0.75f), CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(icon, contentDescription = name, tint = gold, modifier = Modifier.size(25.dp))
-                                    }
-                                    Spacer(Modifier.height(7.dp))
-                                    Text(name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                    Text(description, color = Color(0xFFB5C9DE), fontSize = 9.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                }
+                    sections.forEach { (name, description, icon) ->
+                        var focused by remember(name) { mutableStateOf(false) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(78.dp)
+                                .focusable()
+                                .onFocusChanged { focused = it.isFocused }
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFF17385D), cardBlue, Color(0xFF0B1C33))
+                                    )
+                                )
+                                .border(
+                                    if (focused) 2.5.dp else 1.dp,
+                                    if (focused) gold else Color(0xFF35577D),
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .clickable { selectedSection = name }
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(48.dp)
+                                    .background(
+                                        Brush.linearGradient(listOf(Color(0xFFFFE39A), gold, Color(0xFFC58A22))),
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(14.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(icon, contentDescription = name, tint = Color(0xFF10213A), modifier = Modifier.size(25.dp))
                             }
-                            if (rowSections.size == 1) Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.width(13.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    when (name) {
+                                        "PLAYLIST" -> "إدارة الاشتراكات"
+                                        "FONDS D'ÉCRAN" -> "الخلفيات"
+                                        "TRANSFERT" -> "نقل الاشتراك"
+                                        "APPARENCE" -> "المظهر والألوان"
+                                        "HEURE" -> "الساعة والتاريخ"
+                                        "ACCUEIL" -> "الشاشة الرئيسية"
+                                        else -> "حول التطبيق"
+                                    },
+                                    color = Color.White,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(description, color = Color(0xFFD0DCEC), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = gold, modifier = Modifier.size(20.dp))
                         }
                     }
                     Text(
@@ -1431,161 +1478,78 @@ private fun SettingsDialog(
                     )
                 } else when (selectedSection) {
                     "TRANSFERT" -> {
-                        Text("ربط الأجهزة عبر الإنترنت برقم PIN", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text("يعمل بين هاتف وتلفاز أو هاتفين، حتى لو كان كل جهاز على شبكة إنترنت مختلفة.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
-
-                        Column(
-                            Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp))
-                                .border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(Icons.Default.Phonelink, contentDescription = null, tint = gold, modifier = Modifier.size(30.dp))
-                            Text("الجهاز المستقبل — أنشئ كوداً", color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("افتح هذا القسم على التلفاز أو الهاتف الذي سيستقبل الاشتراك.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
-                            OutlinedButton(
-                                enabled = !pairingBusy,
-                                onClick = {
-                                    // Give immediate visible feedback even on TV devices.
-                                    pairingBusy = true
-                                    pairingMessage = "جارٍ الاتصال بخادم الربط لإنشاء الكود..."
-                                    Toast.makeText(context, "جارٍ إنشاء كود الربط...", Toast.LENGTH_SHORT).show()
-                                    scope.launch {
-                                        try {
-                                            val session = pairingClient.createSession()
-                                            receiverPin = session.pin
-                                            receiverToken = session.receiverToken
-                                            incomingPending = false
-                                            pairingMessage = "تم إنشاء الكود بنجاح. صالح لمدة دقيقتين ويُستخدم مرة واحدة."
-                                            Toast.makeText(context, "تم إنشاء كود الربط.", Toast.LENGTH_LONG).show()
-                                        } catch (error: Exception) {
-                                            val reason = error.message?.takeIf { it.isNotBlank() } ?: "خطأ غير معروف"
-                                            pairingMessage = "تعذر إنشاء الكود: $reason"
-                                            Toast.makeText(context, "تعذر إنشاء الكود: $reason", Toast.LENGTH_LONG).show()
-                                        } finally {
-                                            pairingBusy = false
-                                        }
-                                    }
-                                },
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
+                        Text("نقل الاشتراك باستعمال QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("اختر الاشتراك لعرض الرمز، ثم امسحه بالكاميرا في الجهاز الآخر.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        val transferProfiles = savedProfiles.filterNot { it.isOfficial }
+                        if (transferProfiles.isEmpty()) {
+                            Text("لا يوجد اشتراك محفوظ. أضف اشتراكاً أولاً من قسم PLAYLIST.", color = Color.White)
+                        } else {
+                            transferProfiles.forEach { profile ->
+                                val selected = transferProfile?.let { it.name == profile.name && it.serverUrl == profile.serverUrl && it.username == profile.username } == true
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                        .background(if (selected) gold.copy(alpha = 0.14f) else cardBlue)
+                                        .border(if (selected) 2.dp else 1.dp, if (selected) gold else Color(0xFF37618B), RoundedCornerShape(10.dp))
+                                        .clickable { transferProfile = profile }
+                                        .padding(11.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.PlaylistPlay, null, tint = if (selected) gold else Color.White)
+                                    Spacer(Modifier.width(9.dp))
+                                    Text(profile.name, color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                                    if (selected) Icon(Icons.Default.CheckCircle, null, tint = gold)
+                                }
+                            }
+                            val chosen = transferProfile?.takeUnless { it.isOfficial } ?: transferProfiles.first()
+                            val payload = remember(chosen) {
+                                JSONObject().apply {
+                                    put("app", "ALIN4K")
+                                    put("type", chosen.type)
+                                    put("serverUrl", chosen.serverUrl)
+                                    put("username", chosen.username)
+                                    put("password", chosen.password)
+                                    put("name", chosen.name)
+                                }.toString()
+                            }
+                            val transferQr = remember(payload) { createSubscriptionQr(payload) }
+                            Column(
+                                Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(14.dp))
+                                    .border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(14.dp)).padding(14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                if (pairingBusy) CircularProgressIndicator(Modifier.size(16.dp), color = gold, strokeWidth = 2.dp)
-                                else Icon(Icons.Default.VpnKey, contentDescription = null)
-                                Spacer(Modifier.width(7.dp))
-                                Text("إنشاء كود الربط")
+                                Text("رمز QR لنقل الاشتراك", color = gold, fontWeight = FontWeight.Bold)
+                                if (transferQr != null) {
+                                    Image(
+                                        bitmap = transferQr.asImageBitmap(),
+                                        contentDescription = "QR subscription transfer",
+                                        modifier = Modifier.size(220.dp).clip(RoundedCornerShape(8.dp))
+                                    )
+                                    Text("افتح قسم PLAYLIST في الجهاز المستقبل واضغط مسح QR بالكاميرا.", color = Color.White, fontSize = 11.sp)
+                                } else {
+                                    Text("تعذر إنشاء رمز QR لهذا الاشتراك.", color = Color(0xFFFF8A80), fontSize = 11.sp)
+                                }
+                                Text("تنبيه: الرمز يحتوي بيانات الدخول. لا تعرضه إلا على جهاز موثوق.", color = Color(0xFFFFCC80), fontSize = 10.sp)
                             }
-                            if (receiverPin.isNotBlank()) {
-                                Text(receiverPin.chunked(3).joinToString(" "), color = gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                                Text("أدخل هذا الرقم في الجهاز المرسل قبل انتهاء الدقيقتين.", color = Color.White, fontSize = 11.sp)
+                            if (hasCamera) {
                                 OutlinedButton(
-                                    enabled = !pairingBusy,
                                     onClick = {
-                                        scope.launch {
-                                            pairingBusy = true
-                                            runCatching { pairingClient.status(receiverPin, receiverToken) }
-                                                .onSuccess {
-                                                    incomingPending = it.pending
-                                                    pairingMessage = if (it.pending) "وصل اشتراك. راجع طلب النقل ثم اضغط قبول واستلام."
-                                                        else "لا يوجد طلب نقل حتى الآن."
-                                                }
-                                                .onFailure { pairingMessage = it.message ?: "تعذر فحص الطلب." }
-                                            pairingBusy = false
+                                        val options = ScanOptions().apply {
+                                            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                            setPrompt("امسح رمز اشتراك ALIN4K من الجهاز المرسل")
+                                            setBeepEnabled(false)
+                                            setOrientationLocked(false)
                                         }
+                                        qrScanner.launch(options)
                                     },
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
                                 ) {
-                                    Icon(Icons.Default.Refresh, contentDescription = null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("التحقق من وصول الاشتراك")
-                                }
-                                if (incomingPending) {
-                                    Button(
-                                        enabled = !pairingBusy,
-                                        onClick = {
-                                            scope.launch {
-                                                pairingBusy = true
-                                                runCatching { pairingClient.acceptAndReceive(receiverPin, receiverToken) }
-                                                    .onSuccess { received ->
-                                                        val newPrefs = AppUiPrefs(
-                                                            brandTitle = brandTitle,
-                                                            use24HourFormat = use24Hour,
-                                                            showClock = showClock,
-                                                            showDate = showDate,
-                                                            showFilmsRow = showFilmsRow,
-                                                            showSeriesRow = showSeriesRow,
-                                                            textColorPreset = colorPreset,
-                                                            wallpaperUrl = selectedWallpaper
-                                                        )
-                                                        onSaveSubAndPrefs(received, newPrefs, themeChoice)
-                                                    }
-                                                    .onFailure { pairingMessage = it.message ?: "تعذر استلام الاشتراك." }
-                                                pairingBusy = false
-                                            }
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy)
-                                    ) {
-                                        Icon(Icons.Default.CheckCircle, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("أوافق — استلام الاشتراك")
-                                    }
-                                }
-                            }
-                        }
-
-                        Column(
-                            Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp))
-                                .border(1.dp, Color(0xFF37618B), RoundedCornerShape(16.dp)).padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text("الجهاز المرسل — أرسل اشتراكاً", color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("اختر اشتراكاً محفوظاً ثم أدخل كود الجهاز المستقبل.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
-                            if (savedProfiles.isEmpty()) {
-                                Text("لا يوجد اشتراك محفوظ لإرساله. أضف اشتراكاً أولاً من قسم PLAYLIST.", color = Color(0xFFFFCC80), fontSize = 11.sp)
-                            } else {
-                                savedProfiles.forEach { profile ->
-                                    val selected = transferProfile?.let { it.serverUrl == profile.serverUrl && it.username == profile.username && it.type == profile.type } == true
-                                    Row(
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                            .background(if (selected) gold.copy(alpha = 0.14f) else Color(0xFF0A1B30))
-                                            .border(1.dp, if (selected) gold else Color(0xFF37618B), RoundedCornerShape(10.dp))
-                                            .clickable { transferProfile = profile }.padding(9.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Default.PlaylistPlay, null, tint = if (selected) gold else Color.White)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(profile.name, color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
-                                        if (selected) Icon(Icons.Default.CheckCircle, null, tint = gold)
-                                    }
-                                }
-                                ClearInputField(senderPin, { senderPin = it.filter { char -> char.isDigit() }.take(6) }, "كود الجهاز المستقبل — 6 أرقام", activeDialogPalette)
-                                OutlinedButton(
-                                    enabled = !pairingBusy && senderPin.length == 6 && transferProfile != null,
-                                    onClick = {
-                                        val selectedProfile = transferProfile
-                                        if (selectedProfile != null) scope.launch {
-                                            pairingBusy = true
-                                            pairingMessage = null
-                                            runCatching { pairingClient.send(senderPin, selectedProfile) }
-                                                .onSuccess { pairingMessage = "تم إرسال الاشتراك. ينتظر موافقة الجهاز المستقبل." }
-                                                .onFailure { pairingMessage = it.message ?: "فشل إرسال الاشتراك." }
-                                            pairingBusy = false
-                                        }
-                                    },
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = gold)
-                                ) {
-                                    Icon(Icons.Default.Send, contentDescription = null)
+                                    Icon(Icons.Default.QrCodeScanner, null)
                                     Spacer(Modifier.width(7.dp))
-                                    Text("إرسال الاشتراك")
+                                    Text("مسح QR واستيراد اشتراك")
                                 }
                             }
                         }
-                        pairingMessage?.let {
-                            Text(it, color = if (it.startsWith("تم")) Color(0xFF69F0AE) else Color(0xFFFFCC80), fontSize = 11.sp)
-                        }
-                        Text(
-                            "النقل يتم عبر HTTPS. بيانات الاشتراك تبقى مؤقتاً في خادم الربط لمدة لا تتجاوز دقيقتين حتى يستلمها الجهاز المستقبل؛ ليست هذه ميزة تشفير طرف إلى طرف.",
-                            color = Color(0xFF9CB6D2), fontSize = 10.sp
-                        )
                     }
                     "PLAYLIST" -> {
                         Text("MES ABONNEMENTS  •  ${savedProfiles.size}", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -1594,7 +1558,8 @@ private fun SettingsDialog(
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 savedProfiles.forEach { profile ->
-                                    val active = profile.serverUrl == serverUrl && profile.username == username && profile.type == selectedType
+                                    val active = (profile.isOfficial && editingProfile?.isOfficial == true) ||
+                                        (profile.serverUrl == serverUrl && profile.username == username && profile.type == selectedType)
                                     Row(
                                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                                             .background(if (active) gold.copy(alpha = 0.16f) else Color(0xFF102744))
@@ -1602,10 +1567,11 @@ private fun SettingsDialog(
                                             .clickable {
                                                 subName = profile.name
                                                 selectedType = profile.type
-                                                serverUrl = profile.serverUrl
-                                                username = profile.username
-                                                password = profile.password
+                                                serverUrl = profile.serverUrl.takeUnless { profile.isOfficial }.orEmpty()
+                                                username = profile.username.takeUnless { profile.isOfficial }.orEmpty()
+                                                password = profile.password.takeUnless { profile.isOfficial }.orEmpty()
                                                 isNewProfile = false
+                                                editingProfile = profile
                                                 testMessage = null
                                             }.padding(horizontal = 12.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically
@@ -1616,7 +1582,14 @@ private fun SettingsDialog(
                                             Text(profile.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                             Text(profile.type, color = Color(0xFFB5C9DE), fontSize = 10.sp)
                                         }
-                                        if (active) Text("CHOISI", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        if (profile.isOfficial) {
+                                            Text("OFFICIEL • PROTÉGÉ", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        } else {
+                                            if (active) Text("CHOISI", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                            IconButton(onClick = { profileToDelete = profile }) {
+                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer ${profile.name}", tint = Color(0xFFFF8A80))
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1624,6 +1597,7 @@ private fun SettingsDialog(
                         OutlinedButton(
                             onClick = {
                                 isNewProfile = true
+                                editingProfile = null
                                 subName = "Nouvel abonnement"
                                 selectedType = "Xtream"
                                 serverUrl = ""
@@ -1690,13 +1664,20 @@ private fun SettingsDialog(
                                 )
                             }
                         }
-                        ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
-                        ClearInputField(
-                            serverUrl, { serverUrl = it; testMessage = null },
-                            if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
-                            activeDialogPalette
-                        )
-                        if (selectedType == "Xtream") {
+                        if (editingProfile?.isOfficial == true) {
+                            Text(
+                                "الاشتراك الرسمي مدمج ومحمي. بيانات الخادم مخفية ولا يمكن تعديلها أو حذفها من هنا.",
+                                color = gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                            )
+                        } else {
+                            ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
+                            ClearInputField(
+                                serverUrl, { serverUrl = it; testMessage = null },
+                                if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
+                                activeDialogPalette
+                            )
+                        }
+                        if (selectedType == "Xtream" && editingProfile?.isOfficial != true) {
                             ClearInputField(username, { username = it }, "Username", activeDialogPalette)
                             ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
                         }
@@ -1709,7 +1690,7 @@ private fun SettingsDialog(
                             Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
                         }
                         OutlinedButton(
-                            enabled = !isTesting,
+                            enabled = !isTesting && editingProfile?.isOfficial != true,
                             onClick = {
                                 val candidate = SubscriptionProfile(
                                     name = subName.trim().ifBlank { "ALIN4K" },
@@ -1747,7 +1728,22 @@ private fun SettingsDialog(
                                 )
                             }
                         }
-                        Text("COULEUR DU TEXTE", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(cardBlue)
+                                .border(1.dp, activeDialogPalette.accent.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text("APERÇU EN DIRECT", color = activeDialogPalette.accent, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Text("ALIN4K  •  LIVE TV  •  FILMS  •  SPORT", color = Color.White, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(activeDialogPalette.accent))
+                                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(activeDialogPalette.accent.copy(alpha = 0.42f)))
+                                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(8.dp)).background(activeDialogPalette.accent.copy(alpha = 0.18f)))
+                            }
+                        }
+                        Text("COULEUR DU TEXTE ET DES ACCENTS", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         textPalettes.forEachIndexed { index, item ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
@@ -1797,22 +1793,43 @@ private fun SettingsDialog(
                         Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
                     }
                     "FONDS D'ÉCRAN" -> {
-                        val categories = listOf("Mosquées", "Historiques", "Touristiques", "Nature", "Mer")
+                        val categories = listOf("Mosquées", "Historiques", "Touristiques", "Nature", "Mer", "رياضة", "ملاعب وفرق", "سينما وتقنية")
                         val wallpapers = listOf(
                             Triple("Grande Mosquée d'Alger", "Mosquées", "https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Mosquée Cheikh Zayed", "Mosquées", "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Mosquée au coucher du soleil", "Mosquées", "https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Architecture de mosquée", "Mosquées", "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Cour intérieure islamique", "Mosquées", "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1200&q=88"),
                             Triple("قصر الحمراء – غرناطة", "Historiques", "https://images.unsplash.com/photo-1555993539-1732b0258235?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Taj Mahal – Inde", "Historiques", "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=88"),
-                            Triple("Petra – Jordanie", "Touristiques", "https://images.unsplash.com/photo-1579606032821-4e6161c81bd3?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Petra – Jordanie", "Historiques", "https://images.unsplash.com/photo-1579606032821-4e6161c81bd3?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Colisée de Rome", "Historiques", "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Pyramides d'Égypte", "Historiques", "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Village méditerranéen", "Touristiques", "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Ville bleue", "Touristiques", "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Rue historique", "Touristiques", "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Montagnes des Alpes", "Nature", "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Forêt émeraude", "Nature", "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Lac turquoise", "Nature", "https://images.unsplash.com/photo-1501785888041-af3ef2852f70?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Cascade en forêt", "Nature", "https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Désert et dunes", "Nature", "https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1200&q=88"),
                             Triple("Plage paradisiaque", "Mer", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=88"),
-                            Triple("Côte rocheuse", "Mer", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=88")
+                            Triple("Côte rocheuse", "Mer", "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Eau cristalline", "Mer", "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Stade illuminé", "رياضة", "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Athlétisme et compétition", "رياضة", "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Football et supporters", "ملاعب وفرق", "https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Match de football", "ملاعب وفرق", "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Ambiance cinéma", "سينما وتقنية", "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Projecteur de cinéma", "سينما وتقنية", "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Technologie numérique", "سينما وتقنية", "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=88"),
+                            Triple("Équipe technologique", "سينما وتقنية", "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=88")
                         )
                         Text("اختَر الفئة", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             categories.forEach { category ->
                                 FilterChip(
                                     selected = wallpaperCategory == category,
@@ -1837,7 +1854,7 @@ private fun SettingsDialog(
                                 Brush.verticalGradient(listOf(Color(0xFF061638), Color(0xFF087BEE)))
                             ))
                             Spacer(Modifier.width(12.dp))
-                            Text("الخلفية الأصلية ALIN4K", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            Text("خلفيات متغيرة تلقائياً كل دقيقتين", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                             if (selectedWallpaper.isBlank()) Icon(Icons.Default.CheckCircle, contentDescription = "مختارة", tint = gold)
                         }
                         wallpapers.filter { it.second == wallpaperCategory }.forEach { (name, _, imageUrl) ->
@@ -1863,7 +1880,7 @@ private fun SettingsDialog(
                             }
                         }
                         Text(
-                            "تظهر الخلفية المختارة في الشاشة الرئيسية. يلزم اتصال بالإنترنت لتحميل صور المعرض.",
+                            "عند اختيار الخلفيات المتغيرة تلقائياً تتبدل الصور العصرية كل دقيقتين. اختيار صورة منفردة يثبتها كخلفية. يلزم اتصال بالإنترنت لتحميل الصور.",
                             color = Color(0xFFB5C9DE),
                             fontSize = 10.sp
                         )
@@ -1909,4 +1926,46 @@ private fun SettingsDialog(
             }
         }
     )
+
+    if (profileToDelete != null) {
+        val deleting = profileToDelete!!
+        AlertDialog(
+            onDismissRequest = { profileToDelete = null },
+            containerColor = navy,
+            title = { Text("حذف الاشتراك؟", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = { Text("سيتم حذف «${deleting.name}» من هذا الجهاز فقط. يمكنك إضافته من جديد لاحقاً.", color = Color(0xFFB5C9DE)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    manager.removeSubscription(deleting)
+                    savedProfiles = manager.getSubscriptions()
+                    val activeAfterDelete = manager.getSubscription()
+                    if (editingProfile?.let { it.serverUrl == deleting.serverUrl && it.username == deleting.username && it.type == deleting.type } == true) {
+                        editingProfile = activeAfterDelete
+                        subName = activeAfterDelete?.name ?: "ALIN4K"
+                        selectedType = activeAfterDelete?.type ?: "Xtream"
+                        serverUrl = activeAfterDelete?.serverUrl.orEmpty()
+                        username = activeAfterDelete?.username.orEmpty()
+                        password = activeAfterDelete?.password.orEmpty()
+                    }
+                    profileToDelete = null
+                    val prefs = AppUiPrefs(
+                        brandTitle = brandTitle.trim().ifBlank { "ALIN4K" },
+                        use24HourFormat = use24Hour,
+                        showClock = showClock,
+                        showDate = showDate,
+                        showFilmsRow = showFilmsRow,
+                        showSeriesRow = showSeriesRow,
+                        textColorPreset = colorPreset,
+                        wallpaperUrl = selectedWallpaper
+                    )
+                    onSaveSubAndPrefs(activeAfterDelete, prefs, themeChoice, null)
+                }) { Text("حذف", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { profileToDelete = null }) {
+                    Text("إلغاء", color = Color.White)
+                }
+            }
+        )
+    }
 }
