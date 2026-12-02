@@ -648,12 +648,14 @@ fun HomeScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("شاهد الآن", fontWeight = FontWeight.Bold)
                         }
-                        OutlinedButton(
-                            onClick = { selectedMenu = "FILMS" },
-                            border = androidx.compose.foundation.BorderStroke(1.dp, themeAccent),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("اكتشف الأفلام") }
+                        if (uiPrefs.showFilmsRow) {
+                            OutlinedButton(
+                                onClick = { selectedMenu = "FILMS" },
+                                border = androidx.compose.foundation.BorderStroke(1.dp, themeAccent),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                shape = RoundedCornerShape(8.dp)
+                            ) { Text("اكتشف الأفلام") }
+                        }
                     }
                 }
             }
