@@ -220,21 +220,22 @@ class SubscriptionManager(context: Context) {
 
     suspend fun fetchContent(profile: SubscriptionProfile): ContentLoadResult =
         withContext(Dispatchers.IO) {
-            require(profile.serverUrl.isNotBlank()) { "عنوان الخادم فارغ" }
-            when (profile.type) {
+            val normalized = normalizeProfile(profile)
+            require(normalized.serverUrl.isNotBlank()) { "عنوان الخادم فارغ" }
+            when (normalized.type) {
                 "Xtream" -> {
                     require(profile.username.isNotBlank() && profile.password.isNotBlank()) {
                         "أدخل اسم المستخدم وكلمة المرور"
                     }
                     val warnings = mutableListOf<String>()
                     val liveResult = runCatching {
-                        fetchXtreamList(profile, "get_live_streams", "LIVE")
+                        fetchXtreamList(normalized, "get_live_streams", "LIVE")
                     }
                     val filmsResult = runCatching {
-                        fetchXtreamList(profile, "get_vod_streams", "FILMS")
+                        fetchXtreamList(normalized, "get_vod_streams", "FILMS")
                     }
                     val seriesResult = runCatching {
-                        fetchXtreamSeriesEpisodes(profile)
+                        fetchXtreamSeriesEpisodes(normalized)
                     }
                     liveResult.exceptionOrNull()?.let { warnings.add("القنوات: " + (it.message ?: "فشل التحميل")) }
                     filmsResult.exceptionOrNull()?.let { warnings.add("الأفلام: " + (it.message ?: "فشل التحميل")) }
@@ -251,7 +252,7 @@ class SubscriptionManager(context: Context) {
                     )
                 }
                 "M3U" -> {
-                    val all = fetchM3UList(profile.serverUrl)
+                    val all = fetchM3UList(normalized.serverUrl)
                     ContentLoadResult(
                         live = all.filter { it.category == "LIVE" || it.category == "SPORT" || it.category == "KIDS" },
                         films = all.filter { it.category == "FILMS" },
