@@ -318,10 +318,6 @@ fun HomeScreen(
         mutableStateOf(context.getSharedPreferences("alin4k_favorites", Context.MODE_PRIVATE)
             .getStringSet("titles", emptySet())?.toSet() ?: emptySet())
     }
-    LaunchedEffect(liveList, filmsList, seriesList, favoriteTitles) {
-        favoriteItems = (liveList + filmsList + seriesList).distinctBy { it.title }
-            .filter { it.title in favoriteTitles }
-    }
     var playingItem by remember { mutableStateOf<MediaItem?>(null) }
     val homeMenuFocusRequester = remember { FocusRequester() }
 
@@ -335,6 +331,10 @@ fun HomeScreen(
     var liveList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var filmsList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var seriesList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    LaunchedEffect(liveList, filmsList, seriesList, favoriteTitles) {
+        favoriteItems = (liveList + filmsList + seriesList).distinctBy { it.title }
+            .filter { it.title in favoriteTitles }
+    }
     var isLoadingContent by remember { mutableStateOf(false) }
 
     var filmsWithSeriesActive by remember { mutableStateOf(false) }
