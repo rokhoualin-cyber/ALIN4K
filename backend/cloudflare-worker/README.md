@@ -24,7 +24,7 @@ This Worker is the short-lived relay required for phone-to-TV and phone-to-phone
 
 - The relay uses HTTPS in transit, a 256-bit receiver token, one-time sessions, a 120-second TTL, and a maximum payload size.
 - Subscription credentials are temporarily present in the relay's Durable Object storage until retrieval/expiry, and the relay operator can access them. This is not end-to-end encryption; do not describe it as E2E.
-- Add Cloudflare rate limiting/WAF rules for `POST /v1/pairings/*/send` and the create endpoint before production. Six-digit PINs are short-lived and rate limiting is important to reduce guessing/denial-of-service.
+- The Worker applies a built-in limit of 8 PIN-create/send requests per source IP per 60 seconds. Add Cloudflare edge rate-limiting/WAF rules as an additional production layer. Six-digit PINs are short-lived, so layered rate limiting is important to reduce guessing and denial-of-service.
 - Only transfer playlists and credentials the sender is authorized to share.
 - The Worker must be deployed and its URL supplied to the Android build before the feature can operate. A source-code commit alone does not deploy the cloud service.
 
