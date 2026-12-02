@@ -1752,12 +1752,20 @@ private fun SettingsDialog(
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 savedProfiles.forEach { profile ->
+                                    var profileFocused by remember(profile.type, profile.serverUrl, profile.username) { mutableStateOf(false) }
                                     val active = (profile.isOfficial && editingProfile?.isOfficial == true) ||
                                         (profile.serverUrl == serverUrl && profile.username == username && profile.type == selectedType)
                                     Row(
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                            .background(if (active) gold.copy(alpha = 0.16f) else Color(0xFF102744))
-                                            .border(1.dp, if (active) gold else Color(0xFF37618B), RoundedCornerShape(12.dp))
+                                        Modifier.fillMaxWidth()
+                                            .focusable()
+                                            .onFocusChanged { profileFocused = it.isFocused }
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (active || profileFocused) gold.copy(alpha = 0.16f) else Color(0xFF102744))
+                                            .border(
+                                                if (active || profileFocused) 2.dp else 1.dp,
+                                                if (active || profileFocused) gold else Color(0xFF37618B),
+                                                RoundedCornerShape(12.dp)
+                                            )
                                             .clickable {
                                                 subName = profile.name
                                                 selectedType = profile.type
@@ -1770,7 +1778,7 @@ private fun SettingsDialog(
                                             }.padding(horizontal = 12.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.PlaylistPlay, null, tint = if (active) gold else Color.White)
+                                        Icon(Icons.Default.PlaylistPlay, null, tint = if (active || profileFocused) gold else Color.White)
                                         Spacer(Modifier.width(8.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(profile.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
