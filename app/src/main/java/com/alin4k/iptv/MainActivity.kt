@@ -294,18 +294,18 @@ fun SplashScreen(brandTitle: String) {
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    text = "Alin Katka",
+                    text = "ALIN4K",
                     color = Color(0xFFFFD978),
-                    fontSize = 46.sp,
+                    fontSize = 54.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.5.sp
+                    letterSpacing = 1.sp
                 )
                 Text(
-                    text = "4K ENTERTAINMENT",
+                    text = "IPTV  •  MOVIES  •  SERIES",
                     color = Color.White.copy(alpha = 0.82f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.sp
+                    letterSpacing = 2.sp
                 )
             }
             Box(
