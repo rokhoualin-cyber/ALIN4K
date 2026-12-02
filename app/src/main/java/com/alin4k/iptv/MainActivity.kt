@@ -578,6 +578,20 @@ fun HomeScreen(
                     Box(Modifier.fillMaxSize().background(
                         Brush.horizontalGradient(listOf(Color(0x11020B18), Color(0xAA020B18), Color(0x22020B18)))
                     ))
+                    Row(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(if (compactHome) 9.dp else 16.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xE6101726))
+                            .border(1.5.dp, Color(0xFFFFC94D), RoundedCornerShape(50))
+                            .padding(horizontal = if (compactHome) 10.dp else 15.dp, vertical = if (compactHome) 5.dp else 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Movie, contentDescription = null, tint = Color(0xFFFFD45B),
+                            modifier = Modifier.size(if (compactHome) 15.dp else 21.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("أفلام", color = Color(0xFFFFD45B),
+                            fontSize = if (compactHome) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                     Column(
                         modifier = Modifier.align(Alignment.BottomStart).padding(if (compactHome) 12.dp else 22.dp)
                     ) {
