@@ -76,24 +76,24 @@ jobs:
           test -f "$APK"
           BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
           echo "$BADGING"
-          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='414' versionName='4.1.4'"
+          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='415' versionName='4.1.5'"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.4.apk
+        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.5.apk
 
       - name: Upload ALIN4K 4.1.4 APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN4K-4.1.4
-          path: ALIN4K-4.1.4.apk
+          name: ALIN4K-4.1.5
+          path: ALIN4K-4.1.5.apk
       - name: Publish public download release
         if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/fix/full-audit-repairs')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.1.4-audit-fix
-          name: ALIN4K 4.1.4 — AUDIT FIX
+          tag_name: v4.1.5-audit-fix
+          name: ALIN4K 4.1.5 — AUDIT FIX
           body: Public test build from the audited QR-first and Android TV remote-control fixes. This is not the final release.
           prerelease: true
-          files: ALIN4K-4.1.4.apk
+          files: ALIN4K-4.1.5.apk
           make_latest: false
