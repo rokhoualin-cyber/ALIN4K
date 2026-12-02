@@ -11,11 +11,12 @@ import java.net.URL
 
 data class SubscriptionProfile(
     val name: String,
-    val type: String, // "Xtream", "M3U", "Stalker"
+    val type: String, // "Xtream" or "M3U"
     val serverUrl: String,
     val username: String = "",
     val password: String = "",
-    val macAddress: String = ""
+    val expiresAt: String = "",
+    val isOfficial: Boolean = false
 )
 
 data class MediaItem(
@@ -23,34 +24,166 @@ data class MediaItem(
     val title: String,
     val streamUrl: String,
     val iconUrl: String,
-    val category: String // "LIVE", "FILMS", "SERIES", "KIDS", "SPORT"
+    val category: String,
+    val groupName: String = "",
+    val httpHeaders: Map<String, String> = emptyMap()
+)
+
+data class ContentLoadResult(
+    val live: List<MediaItem>,
+    val films: List<MediaItem>,
+    val series: List<MediaItem>,
+    val warnings: List<String> = emptyList()
 )
 
 class SubscriptionManager(context: Context) {
     private val prefs = context.getSharedPreferences("alin4k_prefs", Context.MODE_PRIVATE)
 
-    fun saveSubscription(profile: SubscriptionProfile) {
-        prefs.edit().apply {
-            putString("sub_name", profile.name)
-            putString("sub_type", profile.type)
-            putString("sub_url", profile.serverUrl)
-            putString("sub_user", profile.username)
-            putString("sub_pass", profile.password)
-            putString("sub_mac", profile.macAddress)
-            apply()
+    fun seedConfiguredSubscriptionOnce() {
+        if (prefs.getBoolean("default_iptv_subscription_seeded", false)) return
+        val configuredUrl = BuildConfig.IPTV_DEFAULT_SUBSCRIPTION_URL.trim()
+        if (configuredUrl.isNotBlank()) {
+            val profile = parsePastedText(configuredUrl, "ALIN KATKA")
+            saveSubscription(profile)
         }
+        prefs.edit().putBoolean("default_iptv_subscription_seeded", true).apply()
+    }
+
+    private fun officialSubscription(): SubscriptionProfile? {
+        val workerBase = BuildConfig.PAIRING_API_BASE_URL.trim().trimEnd('/')
+        val token = BuildConfig.OFFICIAL_CLIENT_TOKEN.trim()
+        if (workerBase.isBlank() || token.isBlank()) return null
+        return SubscriptionProfile(
+            name = "ALIN4K • Officiel",
+            type = "Xtream",
+            serverUrl = "$workerBase/v1/official",
+            username = "alin4k",
+            password = token,
+            isOfficial = true
+        )
+    }
+
+    private fun profileToJson(profile: SubscriptionProfile) = JSONObject().apply {
+        put("name", profile.name); put("type", profile.type); put("serverUrl", profile.serverUrl)
+        put("username", profile.username); put("password", profile.password); put("expiresAt", profile.expiresAt)
+        put("isOfficial", profile.isOfficial)
+    }
+
+    private fun jsonToProfile(json: JSONObject) = SubscriptionProfile(
+        name = json.optString("name", "ALIN4K"),
+        type = json.optString("type", "M3U"),
+        serverUrl = json.optString("serverUrl"),
+        username = json.optString("username"),
+        password = json.optString("password"),
+        expiresAt = json.optString("expiresAt"),
+        isOfficial = json.optBoolean("isOfficial", false)
+    )
+
+    fun getSubscriptions(): List<SubscriptionProfile> {
+        val official = officialSubscription()
+        val raw = prefs.getString("subscriptions_json", null)
+        if (!raw.isNullOrBlank()) {
+            val users = runCatching {
+                val array = JSONArray(raw)
+                (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
+                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
+            }.getOrDefault(emptyList())
+            return listOfNotNull(official) + users
+        }
+        val legacyUrl = prefs.getString("sub_url", null).orEmpty()
+        if (legacyUrl.isBlank()) return listOfNotNull(official)
+        val legacyType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
+        if (legacyType !in setOf("M3U", "Xtream")) return listOfNotNull(official)
+        val legacy = SubscriptionProfile(
+            name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
+            type = legacyType, serverUrl = legacyUrl,
+            username = prefs.getString("sub_user", "") ?: "",
+            password = prefs.getString("sub_pass", "") ?: ""
+        )
+        return listOfNotNull(official) + legacy
+    }
+
+    fun saveSubscription(profile: SubscriptionProfile) {
+        val profiles = getSubscriptions().toMutableList()
+        val index = profiles.indexOfFirst {
+            !it.isOfficial && !profile.isOfficial &&
+                it.serverUrl == profile.serverUrl && it.username == profile.username
+        }
+        if (index >= 0) profiles[index] = profile else profiles.add(profile)
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        prefs.edit().putString("subscriptions_json", array.toString())
+            .putString("active_subscription_key", subscriptionKey(profile))
+            .putString("sub_name", profile.name).putString("sub_type", profile.type)
+            .putString("sub_url", profile.serverUrl).putString("sub_user", profile.username)
+            .putString("sub_pass", profile.password).remove("sub_mac").apply()
+    }
+
+    fun updateSubscription(original: SubscriptionProfile, updated: SubscriptionProfile) {
+        if (original.isOfficial || updated.isOfficial) return
+        val profiles = getSubscriptions().toMutableList()
+        val originalKey = subscriptionKey(original)
+        val index = profiles.indexOfFirst { subscriptionKey(it) == originalKey }
+        if (index >= 0) profiles[index] = updated
+        else profiles.add(updated)
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        val editor = prefs.edit()
+            .putString("subscriptions_json", array.toString())
+            .putString("active_subscription_key", subscriptionKey(updated))
+            .putString("sub_name", updated.name)
+            .putString("sub_type", updated.type)
+            .putString("sub_url", updated.serverUrl)
+            .putString("sub_user", updated.username)
+            .putString("sub_pass", updated.password)
+            .apply()
+    }
+
+    fun removeSubscription(profile: SubscriptionProfile) {
+        if (profile.isOfficial) return
+        val profiles = getSubscriptions().filterNot { subscriptionKey(it) == subscriptionKey(profile) }
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        val editor = prefs.edit().putString("subscriptions_json", array.toString())
+        if (profiles.isEmpty()) editor.remove("active_subscription_key").remove("sub_url")
+        else if (getSubscription()?.let { subscriptionKey(it) } == subscriptionKey(profile)) {
+            val next = profiles.first()
+            editor.putString("active_subscription_key", subscriptionKey(next))
+                .putString("sub_name", next.name).putString("sub_type", next.type)
+                .putString("sub_url", next.serverUrl).putString("sub_user", next.username)
+                .putString("sub_pass", next.password)
+        }
+        editor.apply()
     }
 
     fun getSubscription(): SubscriptionProfile? {
-        val url = prefs.getString("sub_url", null) ?: return null
-        return SubscriptionProfile(
-            name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
-            type = prefs.getString("sub_type", "Xtream") ?: "Xtream",
-            serverUrl = url,
-            username = prefs.getString("sub_user", "") ?: "",
-            password = prefs.getString("sub_pass", "") ?: "",
-            macAddress = prefs.getString("sub_mac", "") ?: ""
-        )
+        val profiles = getSubscriptions()
+        if (profiles.isEmpty()) return null
+        val activeKey = prefs.getString("active_subscription_key", null)
+        return profiles.firstOrNull { subscriptionKey(it) == activeKey } ?: profiles.first()
+    }
+
+    fun setActiveSubscription(profile: SubscriptionProfile) {
+        prefs.edit().putString("active_subscription_key", subscriptionKey(profile))
+            .putString("sub_name", profile.name).putString("sub_type", profile.type)
+            .putString("sub_url", profile.serverUrl).putString("sub_user", profile.username)
+            .putString("sub_pass", profile.password).apply()
+    }
+
+    private fun subscriptionKey(profile: SubscriptionProfile) =
+        "${profile.type}|${profile.serverUrl}|${profile.username}"
+
+    suspend fun getSubscriptionExpiry(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
+        val normalized = normalizeProfile(profile)
+        if (normalized.type != "Xtream") return@withContext "غير متاح في M3U"
+        val base = normalized.serverUrl.trim().trimEnd('/')
+        val url = "$base/player_api.php?username=${Uri.encode(normalized.username)}&password=${Uri.encode(normalized.password)}"
+        val userInfo = JSONObject(readResponse(url)).optJSONObject("user_info")
+            ?: return@withContext "غير متاح"
+        val rawExpiry = userInfo.optString("exp_date").toLongOrNull() ?: 0L
+        if (rawExpiry <= 0L) return@withContext "غير محدد"
+        java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+            .format(java.util.Date(rawExpiry * 1000L))
     }
 
     fun saveThemeIndex(index: Int) {
@@ -59,127 +192,357 @@ class SubscriptionManager(context: Context) {
 
     fun getThemeIndex(): Int = prefs.getInt("theme_index", 0)
 
-    // التعرف التلقائي الذكي عند الضغط على زر "Coller"
-    fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
-        val text = raw.trim()
-        val label = customName.ifBlank { "ALIN4K" }
-
-        // 1. إذا كان رابط M3U يحتوي على بيانات Xtream
-        if (text.contains("get.php") && text.contains("username=") && text.contains("password=")) {
-            val uri = Uri.parse(text)
-            val host = "${uri.scheme}://${uri.host}${if (uri.port != -1) ":${uri.port}" else ""}"
-            val user = uri.getQueryParameter("username") ?: ""
-            val pass = uri.getQueryParameter("password") ?: ""
-            return SubscriptionProfile(
-                name = "$label Xtream",
-                type = "Xtream",
-                serverUrl = host,
-                username = user,
-                password = pass
-            )
+    fun normalizeProfile(profile: SubscriptionProfile): SubscriptionProfile {
+        val raw = profile.serverUrl.trim()
+        if (profile.type != "Xtream") return profile.copy(serverUrl = raw)
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return profile.copy(serverUrl = raw.trimEnd('/'))
+        val path = uri.path.orEmpty()
+        val endpoint = path.endsWith("/get.php", true) || path.endsWith("/player_api.php", true) || path.endsWith("/panel_api.php", true)
+        if (!endpoint) return profile.copy(serverUrl = raw.trimEnd('/'))
+        val basePath = path.substringBeforeLast('/').trimEnd('/')
+        val base = buildString {
+            append(uri.scheme ?: "http").append("://").append(uri.host.orEmpty())
+            if (uri.port != -1) append(":").append(uri.port)
+            if (basePath.isNotBlank()) append(basePath)
         }
-
-        // 2. إذا كان Stalker Portal (يحتوي على MAC أو /c/)
-        if (text.contains("/c/") || Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}").containsMatchIn(text)) {
-            val macMatch = Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}").find(text)?.value ?: ""
-            val cleanUrl = text.replace(macMatch, "").trim()
-            return SubscriptionProfile(
-                name = "$label Stalker",
-                type = "Stalker",
-                serverUrl = cleanUrl,
-                macAddress = macMatch
-            )
-        }
-
-        // 3. رابط M3U مباشر
-        return SubscriptionProfile(
-            name = "$label M3U",
-            type = "M3U",
-            serverUrl = text
+        return profile.copy(
+            serverUrl = base.trimEnd('/'),
+            username = profile.username.ifBlank { uri.getQueryParameter("username").orEmpty() },
+            password = profile.password.ifBlank { uri.getQueryParameter("password").orEmpty() }
         )
     }
 
-    suspend fun fetchContent(profile: SubscriptionProfile): Triple<List<MediaItem>, List<MediaItem>, List<MediaItem>> {
-        return withContext(Dispatchers.IO) {
-            try {
-                if (profile.type == "Xtream" && profile.username.isNotEmpty()) {
-                    val live = fetchXtreamList(profile, "get_live_streams", "LIVE")
-                    val vod = fetchXtreamList(profile, "get_vod_streams", "FILMS")
-                    val series = fetchXtreamList(profile, "get_series", "SERIES")
-                    Triple(live, vod, series)
-                } else {
-                    val all = fetchM3UList(profile.serverUrl)
-                    val live = all.filter { it.category == "LIVE" || it.category == "SPORT" || it.category == "KIDS" }
-                    val films = all.filter { it.category == "FILMS" }
-                    val series = all.filter { it.category == "SERIES" }
-                    Triple(live, films, series)
+    fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
+        val text = raw.trim()
+        val label = customName.ifBlank { "ALIN4K" }
+        val uri = runCatching { Uri.parse(text) }.getOrNull()
+        if (uri != null && (text.contains("get.php", true) || text.contains("player_api.php", true)) &&
+            !uri.getQueryParameter("username").isNullOrBlank() &&
+            !uri.getQueryParameter("password").isNullOrBlank()
+        ) {
+            return normalizeProfile(SubscriptionProfile(
+                name = "$label Xtream", type = "Xtream", serverUrl = text,
+                username = uri.getQueryParameter("username").orEmpty(),
+                password = uri.getQueryParameter("password").orEmpty()
+            ))
+        }
+        return SubscriptionProfile(name = "$label M3U", type = "M3U", serverUrl = text)
+    }
+
+    suspend fun fetchContent(profile: SubscriptionProfile): ContentLoadResult =
+        withContext(Dispatchers.IO) {
+            val normalized = normalizeProfile(profile)
+            require(normalized.serverUrl.isNotBlank()) { "عنوان الخادم فارغ" }
+            when (normalized.type) {
+                "Xtream" -> {
+                    require(normalized.username.isNotBlank() && normalized.password.isNotBlank()) {
+                        "أدخل اسم المستخدم وكلمة المرور"
+                    }
+                    val warnings = mutableListOf<String>()
+                    val liveResult = runCatching {
+                        fetchXtreamList(normalized, "get_live_streams", "LIVE")
+                    }
+                    val filmsResult = runCatching {
+                        fetchXtreamList(normalized, "get_vod_streams", "FILMS")
+                    }
+                    val seriesResult = runCatching {
+                        fetchXtreamSeriesEpisodes(normalized)
+                    }
+                    liveResult.exceptionOrNull()?.let { warnings.add("القنوات: " + (it.message ?: "فشل التحميل")) }
+                    filmsResult.exceptionOrNull()?.let { warnings.add("الأفلام: " + (it.message ?: "فشل التحميل")) }
+                    seriesResult.exceptionOrNull()?.let { warnings.add("المسلسلات: " + (it.message ?: "فشل التحميل")) }
+
+                    if (liveResult.isFailure && filmsResult.isFailure && seriesResult.isFailure) {
+                        throw IllegalStateException(warnings.joinToString("\n"))
+                    }
+                    ContentLoadResult(
+                        live = liveResult.getOrDefault(emptyList()),
+                        films = filmsResult.getOrDefault(emptyList()),
+                        series = seriesResult.getOrDefault(emptyList()),
+                        warnings = warnings
+                    )
                 }
-            } catch (e: Exception) {
-                Triple(emptyList(), emptyList(), emptyList())
+                "M3U" -> {
+                    val all = fetchM3UList(normalized.serverUrl)
+                    ContentLoadResult(
+                        live = all.filter { it.category == "LIVE" || it.category == "SPORT" || it.category == "KIDS" },
+                        films = all.filter { it.category == "FILMS" },
+                        series = all.filter { it.category == "SERIES" }
+                    )
+                }
+                else -> throw IllegalArgumentException("نوع Playlist غير معروف")
             }
+        }
+
+    suspend fun testConnection(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
+        val normalized = normalizeProfile(profile)
+        require(normalized.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
+        when (normalized.type) {
+            "M3U" -> {
+                val content = readResponse(normalized.serverUrl.trim())
+                require(content.contains("#EXTM3U", ignoreCase = true)) {
+                    "Le lien répond, mais ne semble pas être une playlist M3U valide."
+                }
+                "Playlist M3U accessible."
+            }
+            "Xtream" -> {
+                require(normalized.username.isNotBlank() && normalized.password.isNotBlank()) {
+                    "Nom d’utilisateur ou mot de passe manquant."
+                }
+                val base = normalized.serverUrl.trim().trimEnd('/')
+                val url = "$base/player_api.php?username=${Uri.encode(normalized.username)}&password=${Uri.encode(normalized.password)}"
+                val response = JSONObject(readResponse(url))
+                val userInfo = response.optJSONObject("user_info")
+                    ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
+                require(userInfo.optInt("auth", 0) == 1) { "Identifiants Xtream refusés." }
+                val status = userInfo.optString("status").orEmpty()
+                require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
+                "Serveur Xtream accessible."
+            }
+            else -> throw IllegalArgumentException("Type de playlist inconnu.")
         }
     }
 
-    private fun fetchXtreamList(p: SubscriptionProfile, action: String, cat: String): List<MediaItem> {
-        val base = p.serverUrl.trimEnd('/')
-        val apiUrl = "$base/player_api.php?username=${p.username}&password=${p.password}&action=$action"
-        val conn = URL(apiUrl).openConnection() as HttpURLConnection
-        conn.connectTimeout = 8000
-        conn.readTimeout = 8000
-        val body = conn.inputStream.bufferedReader().readText()
-        val arr = JSONArray(body)
-        val list = mutableListOf<MediaItem>()
+    private fun openConnection(url: String): HttpURLConnection {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 15000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("Accept", "*/*")
+        connection.setRequestProperty("User-Agent", "ALIN4K/1.0")
+        return connection
+    }
 
-        for (i in 0 until minOf(arr.length(), 150)) {
-            val obj: JSONObject = arr.getJSONObject(i)
-            val name = obj.optString("name", "Channel $i")
-            val icon = obj.optString("stream_icon", obj.optString("cover", ""))
-            val streamId = obj.optString("stream_id", obj.optString("series_id", "$i"))
-            val ext = obj.optString("container_extension", "mp4")
-
-            val streamUrl = when (cat) {
-                "LIVE" -> "$base/live/${p.username}/${p.password}/$streamId.ts"
-                "FILMS" -> "$base/movie/${p.username}/${p.password}/$streamId.$ext"
-                else -> "$base/series/${p.username}/${p.password}/$streamId.$ext"
+    private fun readResponse(url: String): String {
+        val connection = openConnection(url)
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                throw IllegalStateException("خطأ من الخادم HTTP $status")
             }
-
-            val detectedCat = when {
-                name.contains("sport", true) || name.contains("bein", true) -> "SPORT"
-                name.contains("kid", true) || name.contains("cartoon", true) -> "KIDS"
-                else -> cat
-            }
-
-            list.add(MediaItem(streamId, name, streamUrl, icon, detectedCat))
+            if (body.isBlank()) throw IllegalStateException("الخادم أرجع بيانات فارغة")
+            return body
+        } finally {
+            connection.disconnect()
         }
-        return list
+    }
+
+    private fun apiUrl(profile: SubscriptionProfile, action: String, extra: Pair<String, String>? = null): String {
+        val base = profile.serverUrl.trim().trimEnd('/')
+        val query = buildString {
+            append("username=").append(Uri.encode(profile.username))
+            append("&password=").append(Uri.encode(profile.password))
+            append("&action=").append(Uri.encode(action))
+            if (extra != null) append("&").append(Uri.encode(extra.first))
+                .append("=").append(Uri.encode(extra.second))
+        }
+        return "$base/player_api.php?$query"
+    }
+
+    private fun fetchXtreamList(profile: SubscriptionProfile, action: String, category: String): List<MediaItem> {
+        val categoryAction = if (category == "LIVE") "get_live_categories" else "get_vod_categories"
+        val categoryNames = runCatching {
+            val categories = JSONArray(readResponse(apiUrl(profile, categoryAction)))
+            buildMap<String, String> {
+                for (i in 0 until categories.length()) {
+                    val entry = categories.optJSONObject(i) ?: continue
+                    val id = entry.optString("category_id")
+                    val name = entry.optString("category_name")
+                    if (id.isNotBlank() && name.isNotBlank()) put(id, name)
+                }
+            }
+        }.getOrDefault(emptyMap())
+        val body = readResponse(apiUrl(profile, action))
+        val array = JSONArray(body)
+        val result = ArrayList<MediaItem>(minOf(array.length(), 3000))
+        val base = profile.serverUrl.trimEnd('/')
+        val user = Uri.encode(profile.username)
+        val pass = Uri.encode(profile.password)
+
+        for (index in 0 until minOf(array.length(), 3000)) {
+            val item = array.optJSONObject(index) ?: continue
+            val name = item.optString("name").ifBlank { "Item ${index + 1}" }
+            val id = item.optString("stream_id").ifBlank { item.optString("series_id") }
+            if (id.isBlank()) continue
+            val extension = item.optString("container_extension").ifBlank {
+                if (category == "LIVE") "ts" else "mp4"
+            }
+            val streamUrl = when (category) {
+                "LIVE" -> "$base/live/$user/$pass/$id.$extension"
+                "FILMS" -> "$base/movie/$user/$pass/$id.$extension"
+                else -> continue
+            }
+            val detectedCategory = detectCategory(
+                "$name ${categoryNames[item.optString("category_id")].orEmpty()}",
+                category
+            )
+            result.add(
+                MediaItem(
+                    id = id,
+                    title = name,
+                    streamUrl = streamUrl,
+                    iconUrl = item.optString("stream_icon").ifBlank { item.optString("cover") },
+                    category = detectedCategory,
+                    groupName = categoryNames[item.optString("category_id")].orEmpty()
+                )
+            )
+        }
+        return result
+    }
+
+    private fun fetchXtreamSeriesEpisodes(profile: SubscriptionProfile): List<MediaItem> {
+        val seriesBody = readResponse(apiUrl(profile, "get_series"))
+        val seriesArray = JSONArray(seriesBody)
+        val result = mutableListOf<MediaItem>()
+        val base = profile.serverUrl.trimEnd('/')
+        val user = Uri.encode(profile.username)
+        val pass = Uri.encode(profile.password)
+
+        // Limit portal detail requests to avoid overwhelming providers with large libraries.
+        for (index in 0 until minOf(seriesArray.length(), 40)) {
+            val series = seriesArray.optJSONObject(index) ?: continue
+            val seriesId = series.optString("series_id")
+            if (seriesId.isBlank()) continue
+            val detailsBody = runCatching {
+                readResponse(apiUrl(profile, "get_series_info", "series_id" to seriesId))
+            }.getOrNull() ?: continue
+            val details = runCatching { JSONObject(detailsBody) }.getOrNull() ?: continue
+            val episodes = details.optJSONObject("episodes") ?: continue
+            val seasons = episodes.keys()
+            while (seasons.hasNext() && result.size < 500) {
+                val seasonKey = seasons.next()
+                val seasonEpisodes = episodes.optJSONArray(seasonKey) ?: continue
+                for (episodeIndex in 0 until seasonEpisodes.length()) {
+                    if (result.size >= 500) break
+                    val episode = seasonEpisodes.optJSONObject(episodeIndex) ?: continue
+                    val episodeId = episode.optString("id").ifBlank {
+                        episode.optString("stream_id")
+                    }
+                    if (episodeId.isBlank()) continue
+                    val extension = episode.optString("container_extension").ifBlank { "mp4" }
+                    val seriesName = series.optString("name").ifBlank { "Série" }
+                    val episodeName = episode.optString("title").ifBlank {
+                        "Saison $seasonKey - Épisode ${episodeIndex + 1}"
+                    }
+                    result.add(
+                        MediaItem(
+                            id = episodeId,
+                            title = "$seriesName • $episodeName",
+                            streamUrl = "$base/series/$user/$pass/$episodeId.$extension",
+                            iconUrl = episode.optJSONObject("info")?.optString("movie_image")
+                                ?.takeIf { it.isNotBlank() }
+                                ?: series.optString("cover"),
+                            category = "SERIES",
+                            groupName = seriesName
+                        )
+                    )
+                }
+            }
+            if (result.size >= 500) break
+        }
+        return result
+    }
+
+    private fun detectCategory(title: String, fallback: String): String = when {
+        title.contains("sport", true) || title.contains("bein", true) -> "SPORT"
+        title.contains("kid", true) || title.contains("cartoon", true) ||
+            title.contains("طفل") || title.contains("أطفال") -> "KIDS"
+        else -> fallback
     }
 
     private fun fetchM3UList(m3uUrl: String): List<MediaItem> {
-        val conn = URL(m3uUrl).openConnection() as HttpURLConnection
-        conn.connectTimeout = 10000
-        val lines = conn.inputStream.bufferedReader().readLines()
-        val list = mutableListOf<MediaItem>()
-        var currentTitle = ""
-        var currentLogo = ""
-        var currentCat = "LIVE"
+        val parsedUrl = Uri.parse(m3uUrl)
+        require(parsedUrl.scheme in setOf("http", "https") && !parsedUrl.host.isNullOrBlank()) {
+            "رابط M3U غير صالح. استعمل رابط HTTP أو HTTPS كامل."
+        }
+        val text = readResponse(m3uUrl).removePrefix("\uFEFF")
+        val lines = text.lineSequence()
+        val result = mutableListOf<MediaItem>()
+        var title = ""
+        var logo = ""
+        var group = ""
+        var pendingEntry = false
+        var streamHeaders = linkedMapOf<String, String>()
 
-        for (line in lines) {
-            if (line.startsWith("#EXTINF:")) {
-                currentTitle = line.substringAfterLast(",").trim()
-                currentLogo = Regex("tvg-logo=\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: ""
-                val group = Regex("group-title=\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: ""
-                currentCat = when {
-                    group.contains("film", true) || group.contains("movie", true) -> "FILMS"
-                    group.contains("serie", true) -> "SERIES"
-                    group.contains("sport", true) -> "SPORT"
-                    group.contains("kid", true) -> "KIDS"
-                    else -> "LIVE"
+        for (rawLine in lines) {
+            val line = rawLine.trim()
+            when {
+                line.startsWith("#EXTINF:", true) -> {
+                    pendingEntry = true
+                    val comma = line.indexOf(',')
+                    val attributes = if (comma >= 0) line.substring(0, comma) else line
+                    title = if (comma >= 0) line.substring(comma + 1).trim() else ""
+                    val tvgName = Regex("""tvg-name="([^"]*)"""", RegexOption.IGNORE_CASE)
+                        .find(attributes)?.groupValues?.get(1).orEmpty()
+                    if (title.isBlank()) title = tvgName.ifBlank { "قناة ${result.size + 1}" }
+                    logo = Regex("""tvg-logo="([^"]*)"""", RegexOption.IGNORE_CASE)
+                        .find(attributes)?.groupValues?.get(1).orEmpty()
+                    group = Regex("""group-title="([^"]*)"""", RegexOption.IGNORE_CASE)
+                        .find(attributes)?.groupValues?.get(1).orEmpty()
+                    streamHeaders = linkedMapOf()
                 }
-            } else if (line.startsWith("http")) {
-                list.add(MediaItem("${list.size}", currentTitle, line.trim(), currentLogo, currentCat))
-                if (list.size >= 300) break
+                line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim()
+                line.startsWith("#EXTVLCOPT:", true) -> {
+                    val option = line.substringAfter(':')
+                    val key = option.substringBefore('=').trim().lowercase()
+                    val value = option.substringAfter('=', "").trim()
+                    when (key) {
+                        "http-user-agent" -> if (value.isNotBlank()) streamHeaders["User-Agent"] = value
+                        "http-referrer", "http-referer" -> if (value.isNotBlank()) streamHeaders["Referer"] = value
+                    }
+                }
+                line.startsWith("#EXTHTTP:", true) -> runCatching {
+                    val json = JSONObject(line.substringAfter(':').trim())
+                    val keys = json.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = json.optString(key)
+                        if (key.isNotBlank() && value.isNotBlank()) streamHeaders[key] = value
+                    }
+                }
+                line.startsWith("#") || line.isBlank() -> Unit
+                pendingEntry -> {
+                    val resolvedUrl = runCatching { URL(URL(m3uUrl), line).toString() }.getOrDefault(line)
+                    if (isPlayableUrl(resolvedUrl)) {
+                        val category = detectM3uCategory(group, title)
+                        result.add(MediaItem(
+                            id = "m3u_${result.size}",
+                            title = title.ifBlank { "قناة ${result.size + 1}" },
+                            streamUrl = resolvedUrl,
+                            iconUrl = logo,
+                            category = category,
+                            groupName = group.ifBlank { category },
+                            httpHeaders = streamHeaders.toMap()
+                        ))
+                        pendingEntry = false
+                        if (result.size >= 5000) break
+                    }
+                }
             }
         }
-        return list
+        if (result.isEmpty()) throw IllegalStateException("لم يتم العثور على روابط تشغيل صالحة في ملف M3U")
+        return result
+    }
+
+    private fun isPlayableUrl(value: String): Boolean {
+        val parsed = runCatching { Uri.parse(value) }.getOrNull() ?: return false
+        val scheme = parsed.scheme?.lowercase()
+        return when (scheme) {
+            "http", "https", "rtsp" -> !parsed.host.isNullOrBlank()
+            else -> false
+        }
+    }
+
+    private fun detectM3uCategory(group: String, title: String): String {
+        val value = "$group $title".lowercase()
+        return when {
+            listOf("film", "movie", "vod", "cinema", "فيلم").any { value.contains(it) } -> "FILMS"
+            listOf("serie", "series", "show", "مسلسل").any { value.contains(it) } -> "SERIES"
+            listOf("sport", "bein", "رياضة").any { value.contains(it) } -> "SPORT"
+            listOf("kid", "cartoon", "children", "طفل", "أطفال").any { value.contains(it) } -> "KIDS"
+            else -> "LIVE"
+        }
     }
 }
