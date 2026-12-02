@@ -2,7 +2,7 @@ name: Build ALIN4K APK
 
 on:
   push:
-    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing, feature/settings-redesign-4-1-7, feature/subscription-management-delete-edit, fix/pairing-create-button-feedback, design/hospitality-cinematic-home, fix/full-audit-repairs ]
+    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing, feature/settings-redesign-4-1-7, feature/home-cinematic-redesign-4-1-8, feature/subscription-management-delete-edit, fix/pairing-create-button-feedback, design/hospitality-cinematic-home, fix/full-audit-repairs ]
   pull_request:
     branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing ]
   workflow_dispatch:
@@ -76,24 +76,24 @@ jobs:
           test -f "$APK"
           BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
           echo "$BADGING"
-          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='417' versionName='4.1.7'"
+          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='418' versionName='4.1.8'"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.7.apk
+        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.8.apk
 
-      - name: Upload ALIN4K 4.1.7 APK
+      - name: Upload ALIN4K 4.1.8 APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN4K-4.1.7
-          path: ALIN4K-4.1.7.apk
+          name: ALIN4K-4.1.8
+          path: ALIN4K-4.1.8.apk
       - name: Publish public download release
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/fix/full-audit-repairs')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/fix/full-audit-repairs')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.1.7-settings-redesign
-          name: ALIN4K 4.1.7 — COMPLETE SETTINGS REDESIGN
+          tag_name: v4.1.8-settings-redesign
+          name: ALIN4K 4.1.8 — CINEMATIC HOME REDESIGN
           body: Complete redesigned settings interface with retained subscription, wallpaper, pairing, appearance, clock and home options.
           prerelease: true
-          files: ALIN4K-4.1.7.apk
+          files: ALIN4K-4.1.8.apk
           make_latest: false
