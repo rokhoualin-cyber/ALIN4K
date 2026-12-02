@@ -38,6 +38,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -533,141 +534,215 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = if (compactHome) 16.dp else 42.dp, vertical = if (compactHome) 12.dp else 22.dp)
+                .padding(horizontal = if (compactHome) 12.dp else 34.dp, vertical = if (compactHome) 10.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactHome) 9.dp else 13.dp)
         ) {
+            // Premium header: keep the configured brand name, clock and settings entry.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(if (compactHome) 46.dp else 62.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BrandLogo(
                     brandTitle = uiPrefs.brandTitle,
-                    accentColor = themeAccent,
+                    accentColor = Color(0xFFFFC94A),
                     primaryColor = Color.White,
-                    fontSizeSp = if (compactHome) 21 else 29,
-                    iconSizeDp = if (compactHome) 31 else 42
+                    fontSizeSp = if (compactHome) 22 else 31,
+                    iconSizeDp = if (compactHome) 33 else 48
                 )
                 Spacer(Modifier.weight(1f))
                 if (uiPrefs.showDate && dateText.isNotEmpty()) {
-                    Text(dateText, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
-                    Spacer(Modifier.width(16.dp))
+                    Text(dateText, color = Color(0xFFC8D8EF), fontSize = if (compactHome) 9.sp else 12.sp)
+                    Spacer(Modifier.width(if (compactHome) 8.dp else 16.dp))
                 }
                 if (uiPrefs.showClock && timeText.isNotEmpty()) {
-                    Text(timeText, color = Color.White, fontSize = if (compactHome) 15.sp else 19.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.width(16.dp))
+                    Text(timeText, color = Color.White, fontSize = if (compactHome) 15.sp else 20.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(if (compactHome) 8.dp else 16.dp))
                 }
                 if (isLoadingContent) {
-                    CircularProgressIndicator(Modifier.size(17.dp), color = Color(0xFF48D8E8), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(12.dp))
+                    CircularProgressIndicator(Modifier.size(17.dp), color = Color(0xFFFFC94A), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(9.dp))
                 }
                 IconButton(
-                    onClick = { showSettings = true },
-                    modifier = Modifier.size(if (compactHome) 36.dp else 42.dp)
-                       .border(1.dp, themeAccent, CircleShape)
+                    onClick = { initialSettingsSection = null; showSettings = true },
+                    modifier = Modifier.size(if (compactHome) 38.dp else 46.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF102344))
+                        .border(1.5.dp, Color(0xFFFFC94A), CircleShape)
                 ) {
-                    Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = themeAccent)
+                    Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = Color(0xFFFFD166))
                 }
             }
 
-            Row(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = if (compactHome) 10.dp else 22.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compactHome) 14.dp else 34.dp)
-            ) {
-                Box(
-                    modifier = Modifier.weight(1.05f).fillMaxHeight(if (compactHome) 0.78f else 0.84f)
-                        .clip(RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
-                        .border(1.5.dp, themeAccent, RoundedCornerShape(if (compactHome) 14.dp else 24.dp))
+            // Six large, remote-friendly category cards.
+            val homeCategories = listOf(
+                Triple("LIVE TV", Icons.Default.Tv, "القنوات المباشرة" to "TV LIVE"),
+                Triple("FILMS", Icons.Default.Movie, "الأفلام" to "FILMS"),
+                Triple("SÉRIES", Icons.Default.VideoLibrary, "المسلسلات" to "SÉRIES"),
+                Triple("SPORT", Icons.Default.Explore, "الرياضة" to "SPORT"),
+                Triple("KIDS", Icons.Default.Face, "الأطفال" to "KIDS"),
+                Triple("RADIO", Icons.Default.Radio, "الراديو" to "RADIO")
+            )
+            if (compactHome) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp)
                 ) {
-                    AsyncImage(
-                        model = if (uiPrefs.wallpaperUrl.isNotBlank()) uiPrefs.wallpaperUrl else wallpaperUrls[wallpaperIndex],
-                        contentDescription = "واجهة ALIN4K السينمائية",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(Modifier.fillMaxSize().background(
-                        Brush.horizontalGradient(listOf(Color(0x11020B18), Color(0xAA020B18), Color(0x22020B18)))
-                    ))
-                    Row(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(if (compactHome) 9.dp else 16.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0xE6101726))
-                            .border(1.5.dp, themeAccent, RoundedCornerShape(50))
-                            .padding(horizontal = if (compactHome) 10.dp else 15.dp, vertical = if (compactHome) 5.dp else 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Movie, contentDescription = null, tint = themeAccent,
-                            modifier = Modifier.size(if (compactHome) 15.dp else 21.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("أفلام", color = themeAccent,
-                            fontSize = if (compactHome) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Column(
-                        modifier = Modifier.align(Alignment.BottomStart).padding(if (compactHome) 12.dp else 22.dp)
-                    ) {
-                        Text("ALIN4K  •  ULTRA HD", color = themeAccent, fontSize = if (compactHome) 9.sp else 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                        Text(
-                            text = when {
-                                filmsList.isNotEmpty() -> filmsList.first().title
-                                liveList.isNotEmpty() -> "LIVE TV"
-                                else -> "SMART ENTERTAINMENT"
-                            },
-                            color = Color.White, fontSize = if (compactHome) 17.sp else 25.sp,
-                            fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    items(homeCategories, key = { it.first }) { item ->
+                        HomeCategoryTile(
+                            modifier = Modifier.width(116.dp),
+                            key = item.first,
+                            title = item.third.first,
+                            subtitle = item.third.second,
+                            icon = item.second,
+                            compact = true,
+                            onClick = {
+                                when (item.first) {
+                                    "RADIO" -> showRadio = true
+                                    else -> { if (item.first == "FILMS") filmsWithSeriesActive = false; selectedMenu = item.first }
+                                }
+                            }
                         )
-                        Text(if (isLoadingContent) "جاري تحميل المحتوى..." else "سينما • رياضة • قنوات مباشرة",
-                            color = Color.White.copy(alpha = 0.82f), fontSize = if (compactHome) 10.sp else 13.sp)
                     }
                 }
-
-                Column(
-                    modifier = Modifier.weight(0.95f).padding(horizontal = if (compactHome) 2.dp else 10.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.Center
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
-                    Text(
-                        "عالم الترفيه", color = themeAccent,
-                        fontSize = if (compactHome) 12.sp else 17.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp
-                    )
-                    Text(
-                        "كل ما تحبّه\nفي مكان واحد",
-                        color = Color.White, fontSize = if (compactHome) 27.sp else 43.sp,
-                        fontWeight = FontWeight.ExtraBold, lineHeight = if (compactHome) 32.sp else 52.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End
-                    )
-                    Spacer(Modifier.height(if (compactHome) 8.dp else 14.dp))
-                    Text(
-                        "استمتع بالقنوات المباشرة والأفلام والمسلسلات والرياضة، بتجربة مشاهدة أنيقة وسهلة.",
-                        color = Color.White.copy(alpha = 0.82f),
-                        fontSize = if (compactHome) 10.sp else 14.sp, lineHeight = if (compactHome) 16.sp else 23.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 3
-                    )
-                    Spacer(Modifier.height(if (compactHome) 12.dp else 22.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = { selectedMenu = "LIVE TV" },
-                            colors = ButtonDefaults.buttonColors(containerColor = themeAccent, contentColor = Color(0xFF03151D)),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Icon(Icons.Default.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("شاهد الآن", fontWeight = FontWeight.Bold)
-                        }
-                        if (uiPrefs.showFilmsRow) {
-                            OutlinedButton(
-                                onClick = { selectedMenu = "FILMS" },
-                                border = androidx.compose.foundation.BorderStroke(1.dp, themeAccent),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                shape = RoundedCornerShape(8.dp)
-                            ) { Text("اكتشف الأفلام") }
-                        }
+                    homeCategories.forEach { item ->
+                        HomeCategoryTile(
+                            modifier = Modifier.weight(1f),
+                            key = item.first,
+                            title = item.third.first,
+                            subtitle = item.third.second,
+                            icon = item.second,
+                            compact = false,
+                            onClick = {
+                                when (item.first) {
+                                    "RADIO" -> showRadio = true
+                                    else -> { if (item.first == "FILMS") filmsWithSeriesActive = false; selectedMenu = item.first }
+                                }
+                            }
+                        )
                     }
                 }
             }
 
+            // Main cinematic feature panel and functional shortcuts.
+            if (compactHome) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HomeHeroPanel(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        imageUrl = uiPrefs.wallpaperUrl.ifBlank { wallpaperUrls[wallpaperIndex] },
+                        headline = when {
+                            filmsList.isNotEmpty() -> filmsList.first().title
+                            liveList.isNotEmpty() -> "LIVE TV"
+                            else -> "عالم الترفيه بين يديك"
+                        },
+                        loading = isLoadingContent,
+                        compact = true,
+                        onWatch = { selectedMenu = "LIVE TV" }
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        HomeQuickAction(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            title = "الاشتراكات",
+                            subtitle = "إضافة وإدارة",
+                            icon = Icons.Default.PlaylistPlay,
+                            onClick = { initialSettingsSection = "PLAYLIST"; showSettings = true }
+                        )
+                        HomeQuickAction(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            title = "نقل الاشتراك",
+                            subtitle = "QR / PIN",
+                            icon = Icons.Default.QrCode2,
+                            onClick = { initialSettingsSection = "TRANSFERT"; showSettings = true }
+                        )
+                        HomeQuickAction(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            title = "الإعدادات",
+                            subtitle = "تخصيص",
+                            icon = Icons.Default.Settings,
+                            onClick = { initialSettingsSection = null; showSettings = true }
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HomeHeroPanel(
+                        modifier = Modifier.weight(0.73f).fillMaxHeight(),
+                        imageUrl = uiPrefs.wallpaperUrl.ifBlank { wallpaperUrls[wallpaperIndex] },
+                        headline = when {
+                            filmsList.isNotEmpty() -> filmsList.first().title
+                            liveList.isNotEmpty() -> "LIVE TV"
+                            else -> "عالم الترفيه بين يديك"
+                        },
+                        loading = isLoadingContent,
+                        compact = false,
+                        onWatch = { selectedMenu = "LIVE TV" }
+                    )
+                    Column(
+                        modifier = Modifier.weight(0.27f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        HomeQuickAction(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            title = "إدارة الاشتراكات",
+                            subtitle = "إضافة • تعديل • حذف",
+                            icon = Icons.Default.PlaylistPlay,
+                            onClick = { initialSettingsSection = "PLAYLIST"; showSettings = true }
+                        )
+                        HomeQuickAction(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            title = "نقل الاشتراك",
+                            subtitle = "QR • PIN",
+                            icon = Icons.Default.QrCode2,
+                            onClick = { initialSettingsSection = "TRANSFERT"; showSettings = true }
+                        )
+                        HomeQuickAction(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            title = "الإعدادات",
+                            subtitle = "المظهر والخلفيات والساعة",
+                            icon = Icons.Default.Settings,
+                            onClick = { initialSettingsSection = null; showSettings = true }
+                        )
+                        HomeQuickAction(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            title = "حول التطبيق",
+                            subtitle = "ALIN KATKÁ 4K",
+                            icon = Icons.Default.Info,
+                            onClick = { initialSettingsSection = "À PROPOS"; showSettings = true }
+                        )
+                    }
+                }
+            }
+
+            // Compact feature badges describe actual app capabilities.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HomeFeatureChip(Modifier.weight(1f), "M3U • XTREAM", Icons.Default.PlaylistPlay)
+                HomeFeatureChip(Modifier.weight(1f), "QR • PIN", Icons.Default.QrCode2)
+                HomeFeatureChip(Modifier.weight(1f), "REMOTE TV", Icons.Default.SettingsRemote)
+                if (!compactHome) HomeFeatureChip(Modifier.weight(1f), "HD PLAYER", Icons.Default.PlayCircle)
+            }
+
+            // Keep navigation available for users who prefer the original bottom menu.
             val navItems = buildList {
                 add(Triple("HOME", Icons.Default.Home, "الرئيسية"))
-                add(Triple("LIVE TV", Icons.Default.Tv, "بث مباشر"))
+                add(Triple("LIVE TV", Icons.Default.Tv, "مباشر"))
                 if (uiPrefs.showFilmsRow) add(Triple("FILMS", Icons.Default.Movie, "أفلام"))
                 if (uiPrefs.showSeriesRow) add(Triple("SÉRIES", Icons.Default.VideoLibrary, "مسلسلات"))
                 add(Triple("SPORT", Icons.Default.Explore, "رياضة"))
@@ -675,18 +750,22 @@ fun HomeScreen(
                 add(Triple("PARAMÈTRES", Icons.Default.Settings, "الإعدادات"))
             }
             Row(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xEAF5F8FC))
-                    .padding(horizontal = if (compactHome) 4.dp else 12.dp, vertical = if (compactHome) 5.dp else 9.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xF20A1930), Color(0xF20D2344), Color(0xF2071428))))
+                    .border(1.dp, Color(0x99FFC94A), RoundedCornerShape(14.dp))
+                    .padding(horizontal = if (compactHome) 3.dp else 10.dp, vertical = if (compactHome) 4.dp else 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 navItems.forEach { (key, icon, label) ->
                     var focused by remember(key) { mutableStateOf(false) }
                     Column(
-                        modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (focused) themeAccent.copy(alpha = 0.28f) else Color.Transparent)
+                        modifier = Modifier.weight(1f)
+                            .onFocusChanged { focused = it.isFocused }
+                            .focusable()
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (focused) Color(0xFFFFC94A).copy(alpha = 0.22f) else Color.Transparent)
                             .clickable {
                                 when (key) {
                                     "HOME" -> { selectedMenu = null; showRadio = false }
@@ -695,18 +774,28 @@ fun HomeScreen(
                                     "FILMS" -> { filmsWithSeriesActive = false; selectedMenu = key }
                                     else -> selectedMenu = key
                                 }
-                            }.padding(vertical = if (compactHome) 4.dp else 7.dp),
+                            }
+                            .padding(vertical = if (compactHome) 3.dp else 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(icon, contentDescription = label, tint = if (focused) themeAccent else Color(0xFF23435A),
-                            modifier = Modifier.size(if (compactHome) 17.dp else 21.dp))
-                        Text(label, color = if (focused) Color.White else Color(0xFF17354A),
+                        Icon(
+                            icon,
+                            contentDescription = label,
+                            tint = if (focused) Color(0xFFFFD166) else Color(0xFFB5C7DF),
+                            modifier = Modifier.size(if (compactHome) 16.dp else 21.dp)
+                        )
+                        Text(
+                            label,
+                            color = if (focused) Color(0xFFFFD166) else Color.White,
                             fontSize = if (compactHome) 8.sp else 11.sp,
-                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1
+                        )
                     }
                 }
             }
         }
+
         if (showRadio) {
             RadioScreen(
                 onBack = { showRadio = false },
@@ -767,7 +856,204 @@ fun HomeScreen(
             )
         }
     }
-}@Composable
+}
+
+@Composable
+private fun HomeCategoryTile(
+    modifier: Modifier = Modifier,
+    key: String,
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    compact: Boolean,
+    onClick: () -> Unit
+) {
+    var focused by remember(key) { mutableStateOf(false) }
+    val accent = Color(0xFFFFC94A)
+    val shape = RoundedCornerShape(if (compact) 13.dp else 18.dp)
+    Column(
+        modifier = modifier
+            .height(if (compact) 106.dp else 132.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    if (focused) listOf(Color(0xFF8B5A08), Color(0xFF172B4B), Color(0xFF071225))
+                    else listOf(Color(0xFF12315B), Color(0xFF0B1C35), Color(0xFF050D1B))
+                )
+            )
+            .border(if (focused) 2.5.dp else 1.dp, if (focused) Color(0xFFFFE27A) else accent.copy(alpha = 0.48f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = if (compact) 8.dp else 11.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(if (compact) 37.dp else 49.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = if (focused) 0.24f else 0.12f))
+                .border(1.dp, accent.copy(alpha = 0.5f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = title, tint = if (focused) Color(0xFFFFE27A) else accent, modifier = Modifier.size(if (compact) 23.dp else 30.dp))
+        }
+        Spacer(Modifier.height(if (compact) 5.dp else 8.dp))
+        Text(title, color = Color.White, fontSize = if (compact) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(subtitle, color = if (focused) Color(0xFFFFD166) else Color(0xFFBDCEE2), fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun HomeHeroPanel(
+    modifier: Modifier = Modifier,
+    imageUrl: String,
+    headline: String,
+    loading: Boolean,
+    compact: Boolean,
+    onWatch: () -> Unit
+) {
+    val accent = Color(0xFFFFC94A)
+    val shape = RoundedCornerShape(if (compact) 17.dp else 25.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(Color(0xFF07162B))
+            .border(1.6.dp, accent.copy(alpha = 0.82f), shape)
+    ) {
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = "خلفية ALIN KATKÁ 4K",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xCC020817), Color(0xA6020817), Color(0x33020817))
+                )
+            )
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color(0x22020817), Color(0x22020817), Color(0xE8020817))
+                )
+            )
+        )
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd)
+                .padding(if (compact) 9.dp else 15.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xEA07152A))
+                .border(1.dp, accent, RoundedCornerShape(50))
+                .padding(horizontal = if (compact) 9.dp else 14.dp, vertical = if (compact) 5.dp else 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Star, contentDescription = null, tint = accent, modifier = Modifier.size(if (compact) 13.dp else 18.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("ALIN KATKÁ 4K", color = Color.White, fontSize = if (compact) 9.sp else 12.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(if (compact) 13.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
+        ) {
+            Text("عالم الترفيه بين يديك", color = accent, fontSize = if (compact) 13.sp else 19.sp, fontWeight = FontWeight.Bold)
+            Text(
+                headline,
+                color = Color.White,
+                fontSize = if (compact) 19.sp else 31.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                if (loading) "جاري تحميل محتوى اشتراكك..." else "قنوات مباشرة  •  أفلام  •  مسلسلات  •  رياضة",
+                color = Color(0xFFE4ECF7),
+                fontSize = if (compact) 9.sp else 13.sp,
+                maxLines = 1
+            )
+            Button(
+                onClick = onWatch,
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF081322)),
+                contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 19.dp, vertical = if (compact) 4.dp else 8.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(if (compact) 15.dp else 20.dp))
+                Spacer(Modifier.width(5.dp))
+                Text("شاهد الآن", fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 10.sp else 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeQuickAction(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    var focused by remember(title) { mutableStateOf(false) }
+    val accent = Color(0xFFFFC94A)
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clip(shape)
+            .background(
+                Brush.horizontalGradient(
+                    if (focused) listOf(Color(0xFF66460D), Color(0xFF18375A))
+                    else listOf(Color(0xE70C203A), Color(0xE7071428))
+                )
+            )
+            .border(if (focused) 2.dp else 1.dp, if (focused) accent else accent.copy(alpha = 0.42f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(if (title == "الإعدادات" && subtitle == "تخصيص") 30.dp else 37.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(21.dp))
+        }
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = if (focused) Color(0xFFFFD166) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = Color(0xFFB7C9DC), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = accent.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun HomeFeatureChip(
+    modifier: Modifier = Modifier,
+    text: String,
+    icon: ImageVector
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(11.dp))
+            .background(Color(0xD9091A31))
+            .border(1.dp, Color(0x77FFC94A), RoundedCornerShape(11.dp))
+            .padding(horizontal = 7.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = Color(0xFFFFD166), modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(text, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
 private fun Alin4kBackdrop(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         drawRect(
