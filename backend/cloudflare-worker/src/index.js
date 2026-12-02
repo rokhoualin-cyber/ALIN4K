@@ -13,6 +13,18 @@ export default {
     if (url.pathname.startsWith("/v1/official/")) {
       return proxyOfficialSubscription(request, env, url);
     }
+    // Rate-limit both PIN creation and PIN submissions by the Cloudflare edge IP.
+    // The CF-Connecting-IP header is added by Cloudflare, not trusted from clients.
+    if (request.method === "POST" &&
+        (url.pathname === "/v1/pairings" || /\\/v1\\/pairings\\/\\d{6}\\/send$/.test(url.pathname))) {
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const limiter = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName("rate:" + clientIp));
+      const limitResponse = await limiter.fetch("https://pairing.internal/rate-check", { method: "POST" });
+      if (limitResponse.status === 429) {
+        return json({ error: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً." }, 429);
+      }
+    }
+
     if (url.pathname === "/v1/pairings" && request.method === "POST") {
       for (let attempt = 0; attempt < 8; attempt++) {
         const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
@@ -36,16 +48,6 @@ export default {
     if (!match) return json({ error: "المسار غير موجود." }, 404);
     const [, pin, action] = match;
     if (!PIN_PATTERN.test(pin)) return json({ error: "رمز غير صالح." }, 400);
-    if (action === "send") {
-      // Rate-limit PIN submissions by the client IP at the Cloudflare edge.
-      // CF-Connecting-IP is set by Cloudflare and cannot be supplied by the caller.
-      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      const limiter = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName("rate:" + clientIp));
-      const limitResponse = await limiter.fetch("https://pairing.internal/rate-check", { method: "POST" });
-      if (limitResponse.status === 429) {
-        return json({ error: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً." }, 429);
-      }
-    }
     const stub = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName(pin));
     return stub.fetch(new Request("https://pairing.internal/" + action, request));
   }
