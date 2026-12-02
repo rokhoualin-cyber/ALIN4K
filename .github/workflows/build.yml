@@ -2,10 +2,17 @@ name: Build ALIN4K APK
 
 on:
   push:
-    branches: [ main, master, repair/build-and-settings ]
+    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing, feature/settings-redesign-4-1-7, feature/subscription-management-delete-edit, fix/pairing-create-button-feedback, design/hospitality-cinematic-home, fix/full-audit-repairs ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing ]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alin4k-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -14,6 +21,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      # Validate the server-side hidden-subscription proxy before packaging Android.
+      - name: Validate Cloudflare Worker syntax
+        run: node --input-type=module --check < backend/cloudflare-worker/src/index.js
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -26,30 +37,64 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Prepare stable signing key
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64 repository secret"; exit 1; }
+          # Accept either the raw Base64 value or the complete KEY=value line.
+          KEYSTORE_B64="${ANDROID_KEYSTORE_BASE64#ANDROID_KEYSTORE_BASE64=}"
+          KEYSTORE_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
+          KEYSTORE_B64="${KEYSTORE_B64#\"}"
+          KEYSTORE_B64="${KEYSTORE_B64%\"}"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/alin4k-release-key.jks"
+          test -s "$RUNNER_TEMP/alin4k-release-key.jks"
+          chmod 600 "$RUNNER_TEMP/alin4k-release-key.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/alin4k-release-key.jks" >> "$GITHUB_ENV"
 
-      - name: Verify APK package, version and signature
+      - name: Build signed ALIN4K release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          IPTV_DEFAULT_SUBSCRIPTION_URL: ${{ secrets.IPTV_DEFAULT_SUBSCRIPTION_URL }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          gradle assembleRelease --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev" -POFFICIAL_CLIENT_TOKEN="${{ secrets.OFFICIAL_CLIENT_TOKEN }}" -PIPTV_DEFAULT_SUBSCRIPTION_URL="$IPTV_DEFAULT_SUBSCRIPTION_URL"
+
+      - name: Verify APK package, version and stable signature
         shell: bash
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="app/build/outputs/apk/release/app-release.apk"
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           AAPT="$BUILD_TOOLS/aapt"
           APKSIGNER="$BUILD_TOOLS/apksigner"
           test -f "$APK"
-          test -x "$AAPT"
-          test -x "$APKSIGNER"
           BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
           echo "$BADGING"
-          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='4' versionName='1.0-update-4'"
+          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='420' versionName='4.1.10'"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
 
-      - name: Rename APK to ALIN4K.apk
-        run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K-Update-04.apk
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.10.apk
 
-      - name: Upload ALIN4K.apk
+      - name: Upload ALIN4K 4.1.10 APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN4K-Update-04
-          path: ALIN4K-Update-04.apk
+          name: ALIN4K-4.1.10
+          path: ALIN4K-4.1.10.apk
+      - name: Publish public download release
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/fix/full-audit-repairs')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v4.1.10-iptv-compatibility-fix
+          name: ALIN4K 4.1.10 — IPTV COMPATIBILITY FIX
+          body: Complete redesigned settings interface with retained subscription, wallpaper, pairing, appearance, clock and home options.
+          prerelease: true
+          files: ALIN4K-4.1.10.apk
+          make_latest: false

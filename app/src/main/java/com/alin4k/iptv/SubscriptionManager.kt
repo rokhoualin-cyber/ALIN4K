@@ -15,7 +15,8 @@ data class SubscriptionProfile(
     val serverUrl: String,
     val username: String = "",
     val password: String = "",
-    val expiresAt: String = ""
+    val expiresAt: String = "",
+    val isOfficial: Boolean = false
 )
 
 data class MediaItem(
@@ -38,9 +39,34 @@ data class ContentLoadResult(
 class SubscriptionManager(context: Context) {
     private val prefs = context.getSharedPreferences("alin4k_prefs", Context.MODE_PRIVATE)
 
+    fun seedConfiguredSubscriptionOnce() {
+        if (prefs.getBoolean("default_iptv_subscription_seeded", false)) return
+        val configuredUrl = BuildConfig.IPTV_DEFAULT_SUBSCRIPTION_URL.trim()
+        if (configuredUrl.isNotBlank()) {
+            val profile = parsePastedText(configuredUrl, "ALIN KATKA")
+            saveSubscription(profile)
+        }
+        prefs.edit().putBoolean("default_iptv_subscription_seeded", true).apply()
+    }
+
+    private fun officialSubscription(): SubscriptionProfile? {
+        val workerBase = BuildConfig.PAIRING_API_BASE_URL.trim().trimEnd('/')
+        val token = BuildConfig.OFFICIAL_CLIENT_TOKEN.trim()
+        if (workerBase.isBlank() || token.isBlank()) return null
+        return SubscriptionProfile(
+            name = "ALIN4K • Officiel",
+            type = "Xtream",
+            serverUrl = "$workerBase/v1/official",
+            username = "alin4k",
+            password = token,
+            isOfficial = true
+        )
+    }
+
     private fun profileToJson(profile: SubscriptionProfile) = JSONObject().apply {
         put("name", profile.name); put("type", profile.type); put("serverUrl", profile.serverUrl)
         put("username", profile.username); put("password", profile.password); put("expiresAt", profile.expiresAt)
+        put("isOfficial", profile.isOfficial)
     }
 
     private fun jsonToProfile(json: JSONObject) = SubscriptionProfile(
@@ -49,32 +75,39 @@ class SubscriptionManager(context: Context) {
         serverUrl = json.optString("serverUrl"),
         username = json.optString("username"),
         password = json.optString("password"),
-        expiresAt = json.optString("expiresAt")
+        expiresAt = json.optString("expiresAt"),
+        isOfficial = json.optBoolean("isOfficial", false)
     )
 
     fun getSubscriptions(): List<SubscriptionProfile> {
+        val official = officialSubscription()
         val raw = prefs.getString("subscriptions_json", null)
-        if (!raw.isNullOrBlank()) return runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
-                .filter { it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
-        }.getOrDefault(emptyList())
+        if (!raw.isNullOrBlank()) {
+            val users = runCatching {
+                val array = JSONArray(raw)
+                (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
+                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
+            }.getOrDefault(emptyList())
+            return listOfNotNull(official) + users
+        }
         val legacyUrl = prefs.getString("sub_url", null).orEmpty()
-        if (legacyUrl.isBlank()) return emptyList()
+        if (legacyUrl.isBlank()) return listOfNotNull(official)
         val legacyType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
-        if (legacyType !in setOf("M3U", "Xtream")) return emptyList()
-        return listOf(SubscriptionProfile(
+        if (legacyType !in setOf("M3U", "Xtream")) return listOfNotNull(official)
+        val legacy = SubscriptionProfile(
             name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
             type = legacyType, serverUrl = legacyUrl,
             username = prefs.getString("sub_user", "") ?: "",
             password = prefs.getString("sub_pass", "") ?: ""
-        ))
+        )
+        return listOfNotNull(official) + legacy
     }
 
     fun saveSubscription(profile: SubscriptionProfile) {
         val profiles = getSubscriptions().toMutableList()
         val index = profiles.indexOfFirst {
-            it.serverUrl == profile.serverUrl && it.username == profile.username
+            !it.isOfficial && !profile.isOfficial &&
+                it.serverUrl == profile.serverUrl && it.username == profile.username
         }
         if (index >= 0) profiles[index] = profile else profiles.add(profile)
         val array = JSONArray()
@@ -86,7 +119,28 @@ class SubscriptionManager(context: Context) {
             .putString("sub_pass", profile.password).remove("sub_mac").apply()
     }
 
+    fun updateSubscription(original: SubscriptionProfile, updated: SubscriptionProfile) {
+        if (original.isOfficial || updated.isOfficial) return
+        val profiles = getSubscriptions().toMutableList()
+        val originalKey = subscriptionKey(original)
+        val index = profiles.indexOfFirst { subscriptionKey(it) == originalKey }
+        if (index >= 0) profiles[index] = updated
+        else profiles.add(updated)
+        val array = JSONArray()
+        profiles.forEach { array.put(profileToJson(it)) }
+        val editor = prefs.edit()
+            .putString("subscriptions_json", array.toString())
+            .putString("active_subscription_key", subscriptionKey(updated))
+            .putString("sub_name", updated.name)
+            .putString("sub_type", updated.type)
+            .putString("sub_url", updated.serverUrl)
+            .putString("sub_user", updated.username)
+            .putString("sub_pass", updated.password)
+            .apply()
+    }
+
     fun removeSubscription(profile: SubscriptionProfile) {
+        if (profile.isOfficial) return
         val profiles = getSubscriptions().filterNot { subscriptionKey(it) == subscriptionKey(profile) }
         val array = JSONArray()
         profiles.forEach { array.put(profileToJson(it)) }
@@ -120,9 +174,10 @@ class SubscriptionManager(context: Context) {
         "${profile.type}|${profile.serverUrl}|${profile.username}"
 
     suspend fun getSubscriptionExpiry(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
-        if (profile.type != "Xtream") return@withContext "غير متاح في M3U"
-        val base = profile.serverUrl.trim().trimEnd('/')
-        val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
+        val normalized = normalizeProfile(profile)
+        if (normalized.type != "Xtream") return@withContext "غير متاح في M3U"
+        val base = normalized.serverUrl.trim().trimEnd('/')
+        val url = "$base/player_api.php?username=${Uri.encode(normalized.username)}&password=${Uri.encode(normalized.password)}"
         val userInfo = JSONObject(readResponse(url)).optJSONObject("user_info")
             ?: return@withContext "غير متاح"
         val rawExpiry = userInfo.optString("exp_date").toLongOrNull() ?: 0L
@@ -137,52 +192,61 @@ class SubscriptionManager(context: Context) {
 
     fun getThemeIndex(): Int = prefs.getInt("theme_index", 0)
 
+    fun normalizeProfile(profile: SubscriptionProfile): SubscriptionProfile {
+        val raw = profile.serverUrl.trim()
+        if (profile.type != "Xtream") return profile.copy(serverUrl = raw)
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return profile.copy(serverUrl = raw.trimEnd('/'))
+        val path = uri.path.orEmpty()
+        val endpoint = path.endsWith("/get.php", true) || path.endsWith("/player_api.php", true) || path.endsWith("/panel_api.php", true)
+        if (!endpoint) return profile.copy(serverUrl = raw.trimEnd('/'))
+        val basePath = path.substringBeforeLast('/').trimEnd('/')
+        val base = buildString {
+            append(uri.scheme ?: "http").append("://").append(uri.host.orEmpty())
+            if (uri.port != -1) append(":").append(uri.port)
+            if (basePath.isNotBlank()) append(basePath)
+        }
+        return profile.copy(
+            serverUrl = base.trimEnd('/'),
+            username = profile.username.ifBlank { uri.getQueryParameter("username").orEmpty() },
+            password = profile.password.ifBlank { uri.getQueryParameter("password").orEmpty() }
+        )
+    }
+
     fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
         val text = raw.trim()
         val label = customName.ifBlank { "ALIN4K" }
         val uri = runCatching { Uri.parse(text) }.getOrNull()
-
-        if (uri != null && text.contains("get.php", true) &&
+        if (uri != null && (text.contains("get.php", true) || text.contains("player_api.php", true)) &&
             !uri.getQueryParameter("username").isNullOrBlank() &&
             !uri.getQueryParameter("password").isNullOrBlank()
         ) {
-            val host = buildString {
-                append(uri.scheme ?: "http")
-                append("://")
-                append(uri.host ?: "")
-                if (uri.port != -1) append(":").append(uri.port)
-                val basePath = uri.path.orEmpty().substringBeforeLast('/', "").trimEnd('/')
-                if (basePath.isNotEmpty()) append(basePath)
-            }
-            return SubscriptionProfile(
-                name = "$label Xtream",
-                type = "Xtream",
-                serverUrl = host,
+            return normalizeProfile(SubscriptionProfile(
+                name = "$label Xtream", type = "Xtream", serverUrl = text,
                 username = uri.getQueryParameter("username").orEmpty(),
                 password = uri.getQueryParameter("password").orEmpty()
-            )
+            ))
         }
-
         return SubscriptionProfile(name = "$label M3U", type = "M3U", serverUrl = text)
     }
 
     suspend fun fetchContent(profile: SubscriptionProfile): ContentLoadResult =
         withContext(Dispatchers.IO) {
-            require(profile.serverUrl.isNotBlank()) { "عنوان الخادم فارغ" }
-            when (profile.type) {
+            val normalized = normalizeProfile(profile)
+            require(normalized.serverUrl.isNotBlank()) { "عنوان الخادم فارغ" }
+            when (normalized.type) {
                 "Xtream" -> {
-                    require(profile.username.isNotBlank() && profile.password.isNotBlank()) {
+                    require(normalized.username.isNotBlank() && normalized.password.isNotBlank()) {
                         "أدخل اسم المستخدم وكلمة المرور"
                     }
                     val warnings = mutableListOf<String>()
                     val liveResult = runCatching {
-                        fetchXtreamList(profile, "get_live_streams", "LIVE")
+                        fetchXtreamList(normalized, "get_live_streams", "LIVE")
                     }
                     val filmsResult = runCatching {
-                        fetchXtreamList(profile, "get_vod_streams", "FILMS")
+                        fetchXtreamList(normalized, "get_vod_streams", "FILMS")
                     }
                     val seriesResult = runCatching {
-                        fetchXtreamSeriesEpisodes(profile)
+                        fetchXtreamSeriesEpisodes(normalized)
                     }
                     liveResult.exceptionOrNull()?.let { warnings.add("القنوات: " + (it.message ?: "فشل التحميل")) }
                     filmsResult.exceptionOrNull()?.let { warnings.add("الأفلام: " + (it.message ?: "فشل التحميل")) }
@@ -199,7 +263,7 @@ class SubscriptionManager(context: Context) {
                     )
                 }
                 "M3U" -> {
-                    val all = fetchM3UList(profile.serverUrl)
+                    val all = fetchM3UList(normalized.serverUrl)
                     ContentLoadResult(
                         live = all.filter { it.category == "LIVE" || it.category == "SPORT" || it.category == "KIDS" },
                         films = all.filter { it.category == "FILMS" },
@@ -211,21 +275,22 @@ class SubscriptionManager(context: Context) {
         }
 
     suspend fun testConnection(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
-        require(profile.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
-        when (profile.type) {
+        val normalized = normalizeProfile(profile)
+        require(normalized.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
+        when (normalized.type) {
             "M3U" -> {
-                val content = readResponse(profile.serverUrl.trim())
+                val content = readResponse(normalized.serverUrl.trim())
                 require(content.contains("#EXTM3U", ignoreCase = true)) {
                     "Le lien répond, mais ne semble pas être une playlist M3U valide."
                 }
                 "Playlist M3U accessible."
             }
             "Xtream" -> {
-                require(profile.username.isNotBlank() && profile.password.isNotBlank()) {
+                require(normalized.username.isNotBlank() && normalized.password.isNotBlank()) {
                     "Nom d’utilisateur ou mot de passe manquant."
                 }
-                val base = profile.serverUrl.trim().trimEnd('/')
-                val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
+                val base = normalized.serverUrl.trim().trimEnd('/')
+                val url = "$base/player_api.php?username=${Uri.encode(normalized.username)}&password=${Uri.encode(normalized.password)}"
                 val response = JSONObject(readResponse(url))
                 val userInfo = response.optJSONObject("user_info")
                     ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
@@ -291,12 +356,12 @@ class SubscriptionManager(context: Context) {
         }.getOrDefault(emptyMap())
         val body = readResponse(apiUrl(profile, action))
         val array = JSONArray(body)
-        val result = ArrayList<MediaItem>(minOf(array.length(), 1000))
+        val result = ArrayList<MediaItem>(minOf(array.length(), 3000))
         val base = profile.serverUrl.trimEnd('/')
         val user = Uri.encode(profile.username)
         val pass = Uri.encode(profile.password)
 
-        for (index in 0 until minOf(array.length(), 1000)) {
+        for (index in 0 until minOf(array.length(), 3000)) {
             val item = array.optJSONObject(index) ?: continue
             val name = item.optString("name").ifBlank { "Item ${index + 1}" }
             val id = item.optString("stream_id").ifBlank { item.optString("series_id") }
@@ -309,7 +374,10 @@ class SubscriptionManager(context: Context) {
                 "FILMS" -> "$base/movie/$user/$pass/$id.$extension"
                 else -> continue
             }
-            val detectedCategory = detectCategory(name, category)
+            val detectedCategory = detectCategory(
+                "$name ${categoryNames[item.optString("category_id")].orEmpty()}",
+                category
+            )
             result.add(
                 MediaItem(
                     id = id,
