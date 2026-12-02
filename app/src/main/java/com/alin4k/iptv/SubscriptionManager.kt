@@ -39,6 +39,16 @@ data class ContentLoadResult(
 class SubscriptionManager(context: Context) {
     private val prefs = context.getSharedPreferences("alin4k_prefs", Context.MODE_PRIVATE)
 
+    fun seedConfiguredSubscriptionOnce() {
+        if (prefs.getBoolean("default_iptv_subscription_seeded", false)) return
+        val configuredUrl = BuildConfig.IPTV_DEFAULT_SUBSCRIPTION_URL.trim()
+        if (configuredUrl.isNotBlank()) {
+            val profile = parsePastedText(configuredUrl, "ALIN KATKA")
+            saveSubscription(profile)
+        }
+        prefs.edit().putBoolean("default_iptv_subscription_seeded", true).apply()
+    }
+
     private fun officialSubscription(): SubscriptionProfile? {
         val workerBase = BuildConfig.PAIRING_API_BASE_URL.trim().trimEnd('/')
         val token = BuildConfig.OFFICIAL_CLIENT_TOKEN.trim()
