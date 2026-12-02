@@ -18,6 +18,7 @@ export default {
     if (request.method === "POST" &&
         (url.pathname === "/v1/pairings" ||
          (url.pathname.startsWith("/v1/pairings/") && url.pathname.endsWith("/send")))) {
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       const limiter = env.PAIRING_SESSIONS.get(env.PAIRING_SESSIONS.idFromName("rate:" + clientIp));
       const limitResponse = await limiter.fetch("https://pairing.internal/rate-check", { method: "POST" });
       if (limitResponse.status === 429) {
