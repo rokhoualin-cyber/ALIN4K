@@ -168,7 +168,7 @@ internal object StalkerPortalClient {
         )
         val js = jsObject(body)
         val raw = js.optString("cmd").ifBlank { js.optString("url") }.trim()
-        val stream = raw.replace(Regex("""^ffmpeg\\s+""", RegexOption.IGNORE_CASE), "").trim()
+        val stream = raw.replace(Regex("""^ffmpeg\s+""", RegexOption.IGNORE_CASE), "").trim()
         require(stream.startsWith("http://", true) || stream.startsWith("https://", true) ||
             stream.startsWith("rtsp://", true)) {
             "لم تُرجع بوابة Stalker رابط تشغيل صالحاً لهذه القناة"
