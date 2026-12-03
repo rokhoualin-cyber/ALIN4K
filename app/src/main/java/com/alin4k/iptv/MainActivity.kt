@@ -76,6 +76,12 @@ data class AppUiPrefs(
 
 private fun loadUiPrefs(context: Context): AppUiPrefs {
     val sp = context.getSharedPreferences("alin4k_ui_prefs", Context.MODE_PRIVATE)
+    if (!sp.getBoolean("blue_gold_visual_migration_v1", false)) {
+        sp.edit()
+            .putInt("text_color_preset", 1)
+            .putBoolean("blue_gold_visual_migration_v1", true)
+            .apply()
+    }
     if (!sp.getBoolean("home_design_v2_wallpaper_migrated", false)) {
         // Mark the migration without clearing a wallpaper selected by the user.
         sp.edit().putBoolean("home_design_v2_wallpaper_migrated", true).apply()
