@@ -179,7 +179,14 @@ class SubscriptionManager(context: Context) {
         prefs.edit().putInt("theme_index", index).apply()
     }
 
-    fun getThemeIndex(): Int = prefs.getInt("theme_index", 1)
+    fun getThemeIndex(): Int {
+        if (!prefs.getBoolean("blue_gold_theme_migration_v1", false)) {
+            prefs.edit().putInt("theme_index", 1)
+                .putBoolean("blue_gold_theme_migration_v1", true).apply()
+            return 1
+        }
+        return prefs.getInt("theme_index", 1)
+    }
 
     fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
         val text = raw.trim()
