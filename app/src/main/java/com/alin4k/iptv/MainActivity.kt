@@ -236,19 +236,16 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val palette = textPalettes[uiPrefs.textColorPreset % textPalettes.size]
-
     var subscription by remember { mutableStateOf(manager.getSubscription()) }
     var themeIndex by remember { mutableStateOf(manager.getThemeIndex()) }
     var showSettings by remember { mutableStateOf(false) }
     var selectedMenu by remember { mutableStateOf<String?>(null) }
     var playingItem by remember { mutableStateOf<MediaItem?>(null) }
-
     var liveList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var filmsList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var seriesList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
-
-    var filmsWithSeriesActive by remember { mutableStateOf(false) }
-    var filmShiftOffset by remember { mutableStateOf(0) }
+    var timeText by remember { mutableStateOf("") }
+    var dateText by remember { mutableStateOf("") }
 
     LaunchedEffect(subscription) {
         subscription?.let { sub ->
@@ -256,49 +253,10 @@ fun HomeScreen(
             liveList = live
             filmsList = films
             seriesList = series
-            filmShiftOffset = 0
-            filmsWithSeriesActive = false
         }
     }
-
-    LaunchedEffect(filmsList.size) {
-        if (filmsList.isNotEmpty()) {
-            while (true) {
-                delay(8000L)
-                filmShiftOffset = (filmShiftOffset + 1) % filmsList.size
-            }
-        }
-    }
-
-    val rotatedFilms = remember(filmsList, filmShiftOffset) {
-        if (filmsList.isEmpty()) emptyList()
-        else {
-            val safeOffset = filmShiftOffset % filmsList.size
-            filmsList.drop(safeOffset) + filmsList.take(safeOffset)
-        }
-    }
-
-    val displayedFilmsItems = remember(rotatedFilms, seriesList, filmsWithSeriesActive) {
-        if (filmsWithSeriesActive && seriesList.isNotEmpty()) {
-            val mixed = mutableListOf<MediaItem>()
-            val filmsTake = rotatedFilms.take(6)
-            val seriesTake = seriesList.take(8)
-            val maxLen = maxOf(filmsTake.size, seriesTake.size)
-            for (i in 0 until maxLen) {
-                if (i < filmsTake.size) mixed.add(filmsTake[i])
-                if (i < seriesTake.size) mixed.add(seriesTake[i])
-            }
-            mixed.take(12)
-        } else {
-            rotatedFilms.take(8)
-        }
-    }
-
-    var timeText by remember { mutableStateOf("") }
-    var dateText by remember { mutableStateOf("") }
     LaunchedEffect(uiPrefs.use24HourFormat) {
-        val pattern = if (uiPrefs.use24HourFormat) "HH:mm" else "hh:mm a"
-        val timeFmt = SimpleDateFormat(pattern, Locale.getDefault())
+        val timeFmt = SimpleDateFormat(if (uiPrefs.use24HourFormat) "HH:mm" else "hh:mm a", Locale.getDefault())
         val dateFmt = SimpleDateFormat("dd MMM", Locale.FRENCH)
         while (true) {
             val now = Date()
@@ -308,21 +266,24 @@ fun HomeScreen(
         }
     }
 
-    val backgrounds = listOf(
-        listOf(Color(0xFF0B2E2B), Color(0xFF06151C), Color(0xFF03080D)),
-        listOf(Color(0xFF102542), Color(0xFF0B132B), Color(0xFF050811)),
-        listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)),
-        listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
+    val accent = Color(0xFFFFC83D)
+    val navy = Color(0xFF0B1A31)
+    val panel = Color(0xFF102544)
+    val categories = listOf(
+        Triple("القنوات المباشرة", "TV LIVE", Icons.Default.LiveTv),
+        Triple("الأفلام", "FILMS", Icons.Default.Movie),
+        Triple("المسلسلات", "SÉRIES", Icons.Default.Tv),
+        Triple("الرياضة", "SPORT", Icons.Default.SportsSoccer),
+        Triple("الأطفال", "KIDS", Icons.Default.ChildCare),
+        Triple("الراديو", "RADIO", Icons.Default.Radio)
     )
-    var bgIndex by remember { mutableStateOf(themeIndex % backgrounds.size) }
-
-    LaunchedEffect(themeIndex) {
-        bgIndex = themeIndex % backgrounds.size
-        while (true) {
-            delay(15 * 60 * 1000L)
-            bgIndex = (bgIndex + 1) % backgrounds.size
-        }
-    }
+    val quickActions = listOf(
+        Triple("إدارة الاشتراكات", "SUBSCRIPTIONS", Icons.Default.PlaylistAdd),
+        Triple("نقل الاشتراك", "QR • PIN", Icons.Default.QrCode2),
+        Triple("الإعدادات", "SETTINGS", Icons.Default.Settings),
+        Triple("حول التطبيق", "ABOUT", Icons.Default.Info)
+    )
+    val featured = filmsList.firstOrNull() ?: seriesList.firstOrNull() ?: liveList.firstOrNull()
 
     if (playingItem != null) {
         PlayerScreen(item = playingItem!!, onClose = { playingItem = null })
@@ -330,210 +291,233 @@ fun HomeScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) {
-                if (filmsWithSeriesActive) filmsWithSeriesActive = false
-            }
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF07111F), Color(0xFF03070D))))
     ) {
-        Crossfade(targetState = bgIndex, animationSpec = tween(1500), label = "bg") { idx ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(backgrounds[idx]))
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.25f))
-        )
-
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 14.dp)
+            modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Brand header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                BrandLogo(
-                    brandTitle = uiPrefs.brandTitle,
-                    accentColor = palette.accent,
-                    primaryColor = palette.primary,
-                    fontSizeSp = 26,
-                    iconSizeDp = 24
-                )
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val timeDateLabel = buildString {
-                            if (uiPrefs.showClock && timeText.isNotEmpty()) append(timeText)
-                            if (uiPrefs.showClock && uiPrefs.showDate && timeText.isNotEmpty() && dateText.isNotEmpty()) append(" | ")
-                            if (uiPrefs.showDate && dateText.isNotEmpty()) append(dateText)
-                        }
-                        if (timeDateLabel.isNotEmpty()) {
-                            Text(
-                                text = timeDateLabel,
-                                color = palette.secondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                        }
-                        IconButton(
-                            onClick = { showSettings = true },
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(Color.White.copy(alpha = 0.14f), CircleShape)
-                                .border(1.dp, palette.accent.copy(alpha = 0.6f), CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "الإعدادات",
-                                tint = palette.accent,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                            .border(1.dp, palette.accent.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Brush.linearGradient(listOf(accent, Color(0xFF1457A5))))
+                            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = subscription?.let { "${it.name} (${it.type})" } ?: "Aucun abonnement",
-                            color = palette.accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Icon(Icons.Default.Tv, contentDescription = null, tint = Color.White, modifier = Modifier.size(27.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        BrandLogo(uiPrefs.brandTitle, accent, Color.White, 27, 0)
+                        Text("ULTRA HD  •  IPTV", color = Color(0xFFAAB8CC), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        if (uiPrefs.showDate) Text(dateText, color = Color(0xFFB7C4D8), fontSize = 11.sp)
+                        if (uiPrefs.showClock) Text(timeText, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    IconButton(
+                        onClick = { showSettings = true },
+                        modifier = Modifier.size(44.dp).background(navy, CircleShape)
+                            .border(2.dp, accent, CircleShape)
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = accent)
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 6.dp),
-                verticalAlignment = Alignment.Bottom
+            // Six geometric category cards
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(vertical = 2.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    CircularMediaRow(
-                        title = "Dernières Chaînes",
-                        items = liveList.take(10),
-                        titleColor = palette.primary,
-                        itemTextColor = palette.secondary,
-                        accentColor = palette.accent,
-                        onItemClick = { playingItem = it }
-                    )
-
-                    if (uiPrefs.showFilmsRow) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        CircularMediaRow(
-                            title = if (filmsWithSeriesActive) "Films + Séries" else "Derniers Films",
-                            items = displayedFilmsItems,
-                            titleColor = if (filmsWithSeriesActive) Color(0xFFFFD740) else palette.primary,
-                            itemTextColor = palette.secondary,
-                            accentColor = palette.accent,
-                            highlightBorder = filmsWithSeriesActive,
-                            onTitleClick = {
-                                filmsWithSeriesActive = !filmsWithSeriesActive
-                            },
-                            onRowFocused = { focused ->
-                                if (focused) {
-                                    filmsWithSeriesActive = true
-                                }
-                            },
-                            onItemClick = { playingItem = it }
-                        )
+                items(categories) { item ->
+                    val (arabic, key, icon) = item
+                    Column(
+                        modifier = Modifier.width(142.dp).height(132.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFF17365E), Color(0xFF081326))))
+                            .border(1.5.dp, accent.copy(alpha = 0.62f), RoundedCornerShape(22.dp))
+                            .clickable { selectedMenu = key }
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier.size(54.dp).background(accent.copy(alpha = 0.12f), CircleShape)
+                                .border(1.5.dp, accent.copy(alpha = 0.7f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(icon, contentDescription = arabic, tint = accent, modifier = Modifier.size(27.dp))
+                        }
+                        Spacer(Modifier.height(9.dp))
+                        Text(arabic, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(key, color = Color(0xFFB7C5D8), fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
                     }
+                }
+            }
 
-                    if (uiPrefs.showSeriesRow && !filmsWithSeriesActive) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        CircularMediaRow(
-                            title = "Dernières Séries",
-                            items = seriesList.take(10),
-                            titleColor = palette.primary,
-                            itemTextColor = palette.secondary,
-                            accentColor = palette.accent,
-                            onItemClick = { playingItem = it }
+            // Featured content and utility cards
+            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(
+                    modifier = Modifier.weight(2.25f).fillMaxHeight()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF030B1B), Color(0xFF142B4D), Color(0xFF071326))))
+                        .border(2.dp, accent, RoundedCornerShape(28.dp))
+                        .padding(22.dp)
+                ) {
+                    if (featured?.iconUrl?.isNotBlank() == true) {
+                        AsyncImage(
+                            model = featured.iconUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxHeight().fillMaxWidth(0.48f).align(Alignment.CenterEnd)
+                                .clip(RoundedCornerShape(20.dp))
                         )
+                        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF030B1B), Color(0xDD030B1B), Color.Transparent))))
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxHeight().fillMaxWidth(0.68f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("عالم الترفيه بين يديك", color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            featured?.title ?: "استمتع بمحتوى ALIN4K",
+                            color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (subscription == null) "أضف اشتراكك للبدء بمشاهدة المحتوى"
+                            else "قنوات مباشرة وأفلام ومسلسلات بجودة عالية",
+                            color = Color(0xFFB8C5D8), fontSize = 12.sp
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Button(
+                            onClick = {
+                                val item = liveList.firstOrNull() ?: filmsList.firstOrNull() ?: seriesList.firstOrNull()
+                                if (item != null) playingItem = item else showSettings = true
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = accent),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF07111F))
+                            Spacer(Modifier.width(5.dp))
+                            Text("شاهد الآن", color = Color(0xFF07111F), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier.align(Alignment.TopEnd).clip(CircleShape)
+                            .background(Color(0xFF071326).copy(alpha = 0.9f))
+                            .border(1.dp, accent, CircleShape).padding(horizontal = 13.dp, vertical = 8.dp)
+                    ) {
+                        Text("★  ALIN4K PREMIUM", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
-
-                val menuItems = listOf(
-                    Triple("LIVE TV", Icons.Default.LiveTv, Color(0xFFFF5252)),
-                    Triple("FILMS", Icons.Default.Movie, Color(0xFFFFD740)),
-                    Triple("SÉRIES", Icons.Default.Tv, Color(0xFF40C4FF)),
-                    Triple("KIDS", Icons.Default.ChildCare, Color(0xFF69F0AE)),
-                    Triple("SPORT", Icons.Default.SportsSoccer, Color(0xFFE040FB)),
-                    Triple("RÉGLAGES", Icons.Default.Settings, palette.accent)
-                )
-
                 Column(
-                    modifier = Modifier
-                        .width(135.dp)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.Start
+                    modifier = Modifier.weight(0.82f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    menuItems.forEach { (label, icon, tint) ->
+                    quickActions.forEach { action ->
+                        val (title, key, icon) = action
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF122744), Color(0xFF081426))))
+                                .border(1.dp, accent.copy(alpha = 0.58f), RoundedCornerShape(18.dp))
                                 .clickable {
-                                    if (label == "RÉGLAGES") {
-                                        showSettings = true
-                                    } else if (label == "FILMS") {
-                                        filmsWithSeriesActive = true
-                                        selectedMenu = label
-                                    } else {
-                                        selectedMenu = label
+                                    when (key) {
+                                        "SETTINGS", "SUBSCRIPTIONS", "QR • PIN" -> showSettings = true
+                                        else -> Toast.makeText(context, "ALIN4K", Toast.LENGTH_SHORT).show()
                                     }
-                                }
-                                .padding(vertical = 6.dp, horizontal = 6.dp),
+                                }.padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .background(tint.copy(alpha = 0.18f), CircleShape)
-                                    .border(1.dp, tint.copy(alpha = 0.6f), CircleShape),
+                                modifier = Modifier.size(42.dp).background(accent.copy(alpha = 0.14f), CircleShape),
                                 contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = label,
-                                    tint = tint,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                            ) { Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp)) }
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(key, color = Color(0xFF9FB0C7), fontSize = 9.sp)
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = label,
-                                color = palette.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = accent)
                         }
+                    }
+                }
+            }
+
+            // Shortcut strip
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(
+                    Triple("M3U • XTREAM", Icons.Default.PlaylistPlay, "SETTINGS"),
+                    Triple("QR • PIN", Icons.Default.QrCode2, "SETTINGS"),
+                    Triple("REMOTE TV", Icons.Default.SettingsRemote, "SETTINGS"),
+                    Triple("HD PLAYER", Icons.Default.PlayCircle, "PLAYER")
+                ).forEach { shortcut ->
+                    val (label, icon, action) = shortcut
+                    Row(
+                        modifier = Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(13.dp))
+                            .background(Color(0xFF0C1C32)).border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(13.dp))
+                            .clickable {
+                                if (action == "PLAYER") {
+                                    (liveList.firstOrNull() ?: filmsList.firstOrNull() ?: seriesList.firstOrNull())?.let { playingItem = it }
+                                        ?: run { showSettings = true }
+                                } else showSettings = true
+                            }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+
+            // Bottom navigation
+            Row(
+                modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFF0C1D35)).border(1.5.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    Triple("الرئيسية", "HOME", Icons.Default.Home),
+                    Triple("مباشر", "LIVE TV", Icons.Default.LiveTv),
+                    Triple("أفلام", "FILMS", Icons.Default.Movie),
+                    Triple("مسلسلات", "SÉRIES", Icons.Default.Tv),
+                    Triple("رياضة", "SPORT", Icons.Default.SportsSoccer),
+                    Triple("راديو", "RADIO", Icons.Default.Radio),
+                    Triple("الإعدادات", "SETTINGS", Icons.Default.Settings)
+                ).forEach { nav ->
+                    val (label, key, icon) = nav
+                    Column(
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                            when (key) {
+                                "HOME" -> selectedMenu = null
+                                "SETTINGS" -> showSettings = true
+                                else -> selectedMenu = key
+                            }
+                        }.padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(icon, contentDescription = label, tint = if (key == "HOME") accent else Color(0xFFB7C6D9), modifier = Modifier.size(20.dp))
+                        Text(label, color = Color(0xFFDCE5F2), fontSize = 9.sp, maxLines = 1)
                     }
                 }
             }
@@ -542,26 +526,22 @@ fun HomeScreen(
         if (selectedMenu != null) {
             val filtered = when (selectedMenu) {
                 "LIVE TV" -> liveList
-                "FILMS" -> if (filmsWithSeriesActive) filmsList + seriesList else filmsList
+                "FILMS" -> filmsList
                 "SÉRIES" -> seriesList
-                "KIDS" -> (liveList + filmsList).filter { it.category == "KIDS" }
+                "KIDS" -> (liveList + filmsList + seriesList).filter { it.category == "KIDS" }
                 "SPORT" -> liveList.filter { it.category == "SPORT" }
+                "RADIO" -> liveList.filter { it.category == "RADIO" }
                 else -> liveList
             }
             CategoryOverlay(
-                title = selectedMenu!!,
-                items = filtered,
-                palette = palette,
-                onSelect = { playingItem = it },
-                onDismiss = { selectedMenu = null }
+                title = selectedMenu!!, items = filtered, palette = palette,
+                onSelect = { playingItem = it }, onDismiss = { selectedMenu = null }
             )
         }
 
         if (showSettings) {
             SettingsDialog(
-                currentSub = subscription,
-                currentTheme = themeIndex,
-                currentUiPrefs = uiPrefs,
+                currentSub = subscription, currentTheme = themeIndex, currentUiPrefs = uiPrefs,
                 palette = palette,
                 onSaveSubAndPrefs = { newSub, newPrefs, newTheme ->
                     manager.saveSubscription(newSub)
@@ -576,7 +556,9 @@ fun HomeScreen(
             )
         }
     }
-}@Composable
+}
+
+@Composable
 fun CircularMediaRow(
     title: String,
     items: List<MediaItem>,
