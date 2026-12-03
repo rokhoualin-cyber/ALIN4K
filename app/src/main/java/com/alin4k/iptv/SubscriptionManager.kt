@@ -179,7 +179,7 @@ class SubscriptionManager(context: Context) {
         prefs.edit().putInt("theme_index", index).apply()
     }
 
-    fun getThemeIndex(): Int = prefs.getInt("theme_index", 0)
+    fun getThemeIndex(): Int = prefs.getInt("theme_index", 1)
 
     fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
         val text = raw.trim()
@@ -335,12 +335,12 @@ class SubscriptionManager(context: Context) {
         }.getOrDefault(emptyMap())
         val body = readResponse(apiUrl(profile, action))
         val array = JSONArray(body)
-        val result = ArrayList<MediaItem>(minOf(array.length(), 3000))
+        val result = ArrayList<MediaItem>(array.length())
         val base = profile.serverUrl.trimEnd('/')
         val user = Uri.encode(profile.username)
         val pass = Uri.encode(profile.password)
 
-        for (index in 0 until minOf(array.length(), 3000)) {
+        for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
             val name = item.optString("name").ifBlank { "Item ${index + 1}" }
             val id = item.optString("stream_id").ifBlank { item.optString("series_id") }
@@ -380,7 +380,7 @@ class SubscriptionManager(context: Context) {
         val pass = Uri.encode(profile.password)
 
         // Limit portal detail requests to avoid overwhelming providers with large libraries.
-        for (index in 0 until minOf(seriesArray.length(), 40)) {
+        for (index in 0 until seriesArray.length()) {
             val series = seriesArray.optJSONObject(index) ?: continue
             val seriesId = series.optString("series_id")
             if (seriesId.isBlank()) continue
@@ -390,11 +390,10 @@ class SubscriptionManager(context: Context) {
             val details = runCatching { JSONObject(detailsBody) }.getOrNull() ?: continue
             val episodes = details.optJSONObject("episodes") ?: continue
             val seasons = episodes.keys()
-            while (seasons.hasNext() && result.size < 500) {
+            while (seasons.hasNext()) {
                 val seasonKey = seasons.next()
                 val seasonEpisodes = episodes.optJSONArray(seasonKey) ?: continue
                 for (episodeIndex in 0 until seasonEpisodes.length()) {
-                    if (result.size >= 500) break
                     val episode = seasonEpisodes.optJSONObject(episodeIndex) ?: continue
                     val episodeId = episode.optString("id").ifBlank {
                         episode.optString("stream_id")
@@ -419,7 +418,6 @@ class SubscriptionManager(context: Context) {
                     )
                 }
             }
-            if (result.size >= 500) break
         }
         return result
     }
@@ -496,7 +494,6 @@ class SubscriptionManager(context: Context) {
                             httpHeaders = streamHeaders.toMap()
                         ))
                         pendingEntry = false
-                        if (result.size >= 5000) break
                     }
                 }
             }
