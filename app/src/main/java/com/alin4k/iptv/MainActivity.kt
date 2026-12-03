@@ -204,7 +204,7 @@ fun Alin4kApp(manager: SubscriptionManager) {
     var showSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(2200)
+        delay(15_000)
         showSplash = false
     }
 
@@ -247,7 +247,7 @@ fun BrandLogo(
                 .clip(RoundedCornerShape(13.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(accentColor, Color(0xFF176ED1), Color(0xFF0A294A))
+                        listOf(Color(0xFFFFE7A3), Color(0xFFB8860B), Color(0xFF241600))
                     )
                 )
                 .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
@@ -335,7 +335,7 @@ fun SplashScreen(brandTitle: String) {
             BrandLogo(
                 brandTitle = brandTitle,
                 accentColor = Color(0xFFFFC94A),
-                primaryColor = Color.White,
+                primaryColor = Color(0xFFFFD978),
                 fontSizeSp = 46,
                 iconSizeDp = 88
             )
