@@ -38,7 +38,7 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
     var isBuffering by remember(item.streamUrl) { mutableStateOf(true) }
     var retryCount by remember(item.streamUrl) { mutableIntStateOf(0) }
 
-    val exoPlayer = remember(item.streamUrl, item.httpHeaders) {
+    val exoPlayer = remember(item.id, item.streamUrl, item.httpHeaders) {
         val requestHeaders = linkedMapOf(
             "User-Agent" to "Mozilla/5.0 (Linux; Android TV) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
         )
@@ -86,25 +86,41 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
         }
     }
 
-    LaunchedEffect(item.streamUrl) {
+    LaunchedEffect(item.id, item.streamUrl, item.stalkerToken) {
         playerError = null
         isBuffering = true
-        val uri = Uri.parse(item.streamUrl.trim())
-        val path = (uri.path ?: uri.lastPathSegment.orEmpty()).lowercase()
-        val mimeType = when {
-            path.endsWith(".m3u8") || path.endsWith(".m3u") -> MimeTypes.APPLICATION_M3U8
-            path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
-            path.endsWith(".mp4") || path.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
-            path.endsWith(".ts") || path.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
-            else -> null
+        try {
+            val sourceUrl = if (item.stalkerChannelId.isNotBlank()) {
+                StalkerPortalClient.resolveStream(
+                    portalUrl = item.stalkerPortalUrl,
+                    macAddress = item.stalkerMacAddress,
+                    token = item.stalkerToken,
+                    channelId = item.stalkerChannelId
+                )
+            } else {
+                item.streamUrl.trim()
+            }
+            require(sourceUrl.isNotBlank()) { "رابط البث فارغ" }
+            val uri = Uri.parse(sourceUrl)
+            val path = (uri.path ?: uri.lastPathSegment.orEmpty()).lowercase()
+            val mimeType = when {
+                path.endsWith(".m3u8") || path.endsWith(".m3u") -> MimeTypes.APPLICATION_M3U8
+                path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+                path.endsWith(".mp4") || path.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
+                path.endsWith(".ts") || path.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
+                else -> null
+            }
+            val mediaItem = ExoMediaItem.Builder()
+                .setUri(uri)
+                .apply { if (mimeType != null) setMimeType(mimeType) }
+                .build()
+            exoPlayer.setMediaItem(mediaItem)
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+        } catch (error: Exception) {
+            isBuffering = false
+            playerError = error.message ?: "تعذر تجهيز بث هذه القناة"
         }
-        val mediaItem = ExoMediaItem.Builder()
-            .setUri(uri)
-            .apply { if (mimeType != null) setMimeType(mimeType) }
-            .build()
-        exoPlayer.setMediaItem(mediaItem)
-        exoPlayer.prepare()
-        exoPlayer.playWhenReady = true
     }
 
     Box(
