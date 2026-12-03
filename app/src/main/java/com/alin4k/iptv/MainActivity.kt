@@ -2599,7 +2599,17 @@ private fun SettingsDialog(
                                     else -> Brush.horizontalGradient(listOf(Color(0xFF39215B), Color(0xFF100D1A)))
                                 })
                                 .border(if (selected) 2.dp else 1.dp, if (selected) item.third else Color(0xFF35506A), RoundedCornerShape(if (index == 2) 22.dp else 13.dp))
-                                .clickable { selectedDesign = index }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                .clickable {
+                                    selectedDesign = index
+                                    // Each selectable design applies a real full-screen app wallpaper,
+                                    // not just a decorative preview card.
+                                    selectedWallpaper = listOf(
+                                        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                        "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                        "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                        "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&h=1080&q=90"
+                                    )[index]
+                                }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(item.first, color = item.third, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.weight(1f))
                                     if (selected) Icon(Icons.Default.CheckCircle, contentDescription = "التصميم المختار", tint = item.third)
