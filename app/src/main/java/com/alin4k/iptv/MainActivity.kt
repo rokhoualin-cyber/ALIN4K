@@ -175,34 +175,36 @@ fun BrandLogo(
     iconSizeDp: Int
 ) {
     val clean = brandTitle.trim().ifBlank { "ALIN4K" }
-    val has4K = clean.endsWith("4K", ignoreCase = true) && clean.length > 2
-    val prefix = if (has4K) clean.dropLast(2) else clean
-    val suffix = if (has4K) clean.takeLast(2) else ""
-
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = prefix,
-            color = primaryColor,
-            fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (suffix.isNotEmpty()) {
-            Text(
-                text = suffix,
-                color = accentColor,
-                fontSize = fontSizeSp.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
+        Box(
+            modifier = Modifier.size((iconSizeDp.coerceAtLeast(42)).dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF07172D), Color(0xFF123D70), Color(0xFF06101F))))
+                .border(1.6.dp, accentColor, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text("♛", color = accentColor, fontSize = (iconSizeDp * 0.25f).sp, lineHeight = (iconSizeDp * 0.25f).sp)
+                Text("A", color = Color(0xFFFFD76A), fontSize = (iconSizeDp * 0.53f).sp, fontWeight = FontWeight.Black, lineHeight = (iconSizeDp * 0.52f).sp)
+            }
         }
-        Spacer(modifier = Modifier.width(6.dp))
-        Icon(
-            imageVector = Icons.Default.Tv,
-            contentDescription = null,
-            tint = accentColor,
-            modifier = Modifier.size(iconSizeDp.dp)
-        )
+        Spacer(Modifier.width(10.dp))
+        Column(verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (clean.endsWith("4K", true)) clean.dropLast(2) else clean,
+                    color = primaryColor,
+                    fontSize = fontSizeSp.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (clean.endsWith("4K", true)) {
+                    Text("4K", color = Color(0xFFFFD04A), fontSize = fontSizeSp.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            Text("PREMIUM  •  IPTV", color = accentColor, fontSize = (fontSizeSp * 0.32f).sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        }
     }
 }
 
@@ -305,19 +307,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
-                            .background(Brush.linearGradient(listOf(accent, Color(0xFF1457A5))))
-                            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Tv, contentDescription = null, tint = Color.White, modifier = Modifier.size(27.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        BrandLogo(uiPrefs.brandTitle, accent, Color.White, 27, 0)
-                        Text("ULTRA HD  •  IPTV", color = Color(0xFFAAB8CC), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    }
+                    BrandLogo(uiPrefs.brandTitle, accent, Color.White, 27, 52)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(horizontalAlignment = Alignment.End) {
