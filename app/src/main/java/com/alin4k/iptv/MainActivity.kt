@@ -2461,7 +2461,7 @@ private fun SettingsDialog(
                         }
                         Text("TYPE DE CONNEXION", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Xtream", "M3U").forEach { type ->
+                            listOf("Xtream", "M3U", "Stalker").forEach { type ->
                                 FilterChip(
                                     selected = selectedType == type,
                                     onClick = { selectedType = type; testMessage = null },
@@ -2483,13 +2483,16 @@ private fun SettingsDialog(
                             ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
                             ClearInputField(
                                 serverUrl, { serverUrl = it; testMessage = null },
-                                if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
+                                when (selectedType) { "M3U" -> "URL M3U / M3U8"; "Stalker" -> "Portal URL"; else -> "URL du serveur Xtream" },
                                 activeDialogPalette
                             )
                         }
                         if (selectedType == "Xtream" && editingProfile?.isOfficial != true) {
                             ClearInputField(username, { username = it }, "Username", activeDialogPalette)
                             ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
+                        } else if (selectedType == "Stalker" && editingProfile?.isOfficial != true) {
+                            ClearInputField(username, { username = it.uppercase(); testMessage = null }, "MAC Address  •  00:1A:79:XX:XX:XX", activeDialogPalette)
+                            Text("أدخل عنوان MAC المصرّح به من مزوّد الخدمة. مثال: 00:1A:79:12:34:56", color = Color(0xFFB5C9DE), fontSize = 10.sp)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Event, contentDescription = null, tint = gold, modifier = Modifier.size(18.dp))
