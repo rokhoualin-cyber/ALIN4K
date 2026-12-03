@@ -15,6 +15,15 @@ import org.json.JSONObject
 import android.content.pm.PackageManager
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -69,17 +78,24 @@ data class AppUiPrefs(
     val showDate: Boolean = true,
     val showFilmsRow: Boolean = true,
     val showSeriesRow: Boolean = true,
-    val textColorPreset: Int = 0,
+    val textColorPreset: Int = 1,
     val wallpaperUrl: String = "",
     val appDesign: Int = 0
 )
 
 private fun loadUiPrefs(context: Context): AppUiPrefs {
     val sp = context.getSharedPreferences("alin4k_ui_prefs", Context.MODE_PRIVATE)
+    if (!sp.getBoolean("blue_gold_visual_migration_v1", false)) {
+        sp.edit()
+            .putInt("text_color_preset", 1)
+            .putBoolean("blue_gold_visual_migration_v1", true)
+            .apply()
+    }
     if (!sp.getBoolean("home_design_v2_wallpaper_migrated", false)) {
         // Mark the migration without clearing a wallpaper selected by the user.
         sp.edit().putBoolean("home_design_v2_wallpaper_migrated", true).apply()
     }
+    // Keep the user's chosen ALIN4K layout; never force a different home design.
     return AppUiPrefs(
         brandTitle = "ALIN4K",
         use24HourFormat = sp.getBoolean("use_24h", true),
@@ -87,9 +103,9 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         showDate = sp.getBoolean("show_date", true),
         showFilmsRow = sp.getBoolean("show_films_row", true),
         showSeriesRow = sp.getBoolean("show_series_row", true),
-        textColorPreset = sp.getInt("text_color_preset", 0),
+        textColorPreset = sp.getInt("text_color_preset", 1),
         wallpaperUrl = sp.getString("wallpaper_url", "") ?: "",
-        appDesign = sp.getInt("app_design", 0).coerceIn(0, 3)
+        appDesign = sp.getInt("app_design", 2).coerceIn(0, 3)
     )
 }
 
@@ -189,7 +205,7 @@ fun Alin4kApp(manager: SubscriptionManager) {
     var showSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(2200)
+        delay(15_000)
         showSplash = false
     }
 
@@ -232,7 +248,7 @@ fun BrandLogo(
                 .clip(RoundedCornerShape(13.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(accentColor, Color(0xFF176ED1), Color(0xFF0A294A))
+                        listOf(Color(0xFFFFE7A3), Color(0xFFB8860B), Color(0xFF241600))
                     )
                 )
                 .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
@@ -289,47 +305,101 @@ fun BrandLogo(
 
 @Composable
 fun SplashScreen(brandTitle: String) {
+    val motion = rememberInfiniteTransition(label = "alin4k-splash-motion")
+    val orbitRotation by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "alin4k-orbit"
+    )
+    val logoPulse by motion.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "alin4k-logo-pulse"
+    )
+    val progress by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 14_500, easing = LinearEasing),
+        label = "alin4k-splash-progress"
+    )
+
     Box(
         modifier = Modifier.fillMaxSize().background(
-            Brush.radialGradient(colors = listOf(Color(0xFF102B4B), Color(0xFF071326), Color(0xFF030812)))
+            Brush.linearGradient(
+                colors = listOf(Color(0xFF020713), Color(0xFF082A59), Color(0xFF030A18))
+            )
         ),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(310.dp).clip(CircleShape).border(1.dp, Color(0xFFD9B45F).copy(alpha = 0.22f), CircleShape))
-        Box(Modifier.size(250.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.07f), CircleShape))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(
-                    modifier = Modifier.size(112.dp).clip(CircleShape)
-                        .border(1.5.dp, Color(0xFFFFD978).copy(alpha = 0.85f), CircleShape)
-                        .background(Brush.radialGradient(listOf(Color(0xFF17385D), Color(0xFF071326)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.fillMaxSize().padding(7.dp).border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape))
-                    Text("A", color = Color(0xFFFFD978), fontSize = 76.sp, fontWeight = FontWeight.Black, letterSpacing = (-7).sp)
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(43.dp).offset(x = 13.dp, y = 8.dp))
-                }
-                Text(
-                    text = "ALIN4K",
-                    color = Color(0xFFFFD978),
-                    fontSize = 54.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFF1556A5).copy(alpha = 0.42f), Color.Transparent),
+                    radius = 1_100f
                 )
-                Text(
-                    text = "IPTV  •  MOVIES  •  SERIES",
-                    color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
+            )
+        )
+        Box(
+            Modifier.size(310.dp).rotate(orbitRotation)
+                .border(1.5.dp, Color(0xFFFFC94A).copy(alpha = 0.42f), CircleShape),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Box(
+                Modifier.padding(top = 2.dp).size(9.dp).clip(CircleShape)
+                    .background(Color(0xFFFFD978))
+            )
+        }
+        Box(
+            Modifier.size(252.dp).rotate(-orbitRotation * 0.55f)
+                .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            Box(Modifier.scale(logoPulse)) {
+                BrandLogo(
+                    brandTitle = brandTitle,
+                    accentColor = Color(0xFFFFC94A),
+                    primaryColor = Color(0xFFFFD978),
+                    fontSizeSp = 46,
+                    iconSizeDp = 88
                 )
             }
             Box(
-                Modifier.width(190.dp).height(3.dp).clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF8C672C), Color(0xFFFFD978), Color(0xFF8C672C))))
+                Modifier.width(230.dp).height(4.dp).clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.16f))
+            ) {
+                Box(
+                    Modifier.fillMaxHeight().fillMaxWidth(progress)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFFB8860B), Color(0xFFFFE7A3), Color(0xFFFFC94A))
+                            )
+                        )
+                )
+            }
+            Text(
+                "IPTV  •  LIVE TV  •  FILMS  •  SERIES",
+                color = Color(0xFFE7F0FF),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.6.sp
             )
-            Text("عالم الترفيه بين يديك", color = Color(0xFFE8D5A5), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("ULTRA HD  •  IPTV", color = Color(0xFF9EB4CB), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text(
+                "عالم الترفيه بين يديك",
+                color = Color(0xFFFFD978),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -1001,30 +1071,40 @@ private fun AlternativeHomeDesign(
             }
         }
         2 -> {
-            // POSTER WALL: feature banner above a six-tile poster grid.
-            Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BrandLogo(brandTitle, accent, Color.White, if (compact) 21 else 29, if (compact) 25 else 34)
+            // ALIN4K AURORA: immersive cinematic hero, horizontal category rail and compact action dock.
+            Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+                Row(Modifier.fillMaxWidth().height(if (compact) 38.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BrandLogo(brandTitle, Color(0xFFFFD36A), Color.White, if (compact) 21 else 30, if (compact) 27 else 40)
                     Spacer(Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("POSTER WALL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
-                        Text(listOfNotNull(dateText.takeIf { showDate }, timeText.takeIf { showClock }).joinToString("  •  "), color = Color.White, fontSize = 10.sp)
+                        Text("AURORA CINEMA", color = Color(0xFFFFD36A), fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                        Text(listOfNotNull(dateText.takeIf { showDate }, timeText.takeIf { showClock }).joinToString("  •  "), color = Color(0xFFD7E4F5), fontSize = if (compact) 9.sp else 11.sp)
                     }
-                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = accent) }
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = Color(0xFFFFD36A))
+                    }
                 }
-                DesignHeroPanel(Modifier.fillMaxWidth().weight(0.42f), imageUrl, headline, design, compact) { onCategory("FILMS") }
-                Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    for (row in 0..1) {
-                        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            categories.subList(row * 3, row * 3 + 3).forEach { item ->
-                                DesignCategoryCard(item.first, item.third, item.second, design, compact, Modifier.weight(1f)) { onCategory(item.first) }
-                            }
-                        }
+                Box(Modifier.weight(0.66f).fillMaxWidth()) {
+                    DesignHeroPanel(Modifier.fillMaxSize(), imageUrl, headline, design, compact) { onCategory("FILMS") }
+                    Box(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(50))
+                        .background(Color(0xCC07162B)).border(1.dp, Color(0xFFFFD36A), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp)) {
+                        Text("ALIN4K ORIGINAL", color = Color(0xFFFFD36A), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        HomeQuickAction(Modifier.weight(1f), "الاشتراكات", "إدارة", Icons.Default.PlaylistPlay, onPlaylist)
-                        HomeQuickAction(Modifier.weight(1f), "نقل الاشتراك", "QR / PIN", Icons.Default.QrCode2, onTransfer)
+                }
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().weight(0.20f),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 11.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp)
+                ) {
+                    items(categories, key = { it.first }) { item ->
+                        DesignCategoryCard(item.first, item.third, item.second, design, compact,
+                            Modifier.width(if (compact) 100.dp else 142.dp).fillMaxHeight()) { onCategory(item.first) }
                     }
+                }
+                Row(Modifier.fillMaxWidth().weight(0.14f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HomeQuickAction(Modifier.weight(1f).fillMaxHeight(), "الاشتراكات", "إضافة وإدارة", Icons.Default.PlaylistPlay, onPlaylist)
+                    HomeQuickAction(Modifier.weight(1f).fillMaxHeight(), "نقل الاشتراك", "QR • PIN", Icons.Default.QrCode2, onTransfer)
+                    HomeQuickAction(Modifier.weight(1f).fillMaxHeight(), "الإعدادات", "الخلفيات والمظهر", Icons.Default.Settings, onSettings)
                 }
             }
         }
@@ -2440,7 +2520,7 @@ private fun SettingsDialog(
                         }
                         Text("TYPE DE CONNEXION", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("Xtream", "M3U").forEach { type ->
+                            listOf("Xtream", "M3U", "Stalker").forEach { type ->
                                 FilterChip(
                                     selected = selectedType == type,
                                     onClick = { selectedType = type; testMessage = null },
@@ -2462,13 +2542,16 @@ private fun SettingsDialog(
                             ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
                             ClearInputField(
                                 serverUrl, { serverUrl = it; testMessage = null },
-                                if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
+                                when (selectedType) { "M3U" -> "URL M3U / M3U8"; "Stalker" -> "Portal URL"; else -> "URL du serveur Xtream" },
                                 activeDialogPalette
                             )
                         }
                         if (selectedType == "Xtream" && editingProfile?.isOfficial != true) {
                             ClearInputField(username, { username = it }, "Username", activeDialogPalette)
                             ClearInputField(password, { password = it; testMessage = null }, "Password", activeDialogPalette, isPassword = true)
+                        } else if (selectedType == "Stalker" && editingProfile?.isOfficial != true) {
+                            ClearInputField(username, { username = it.uppercase(); testMessage = null }, "MAC Address  •  00:1A:79:XX:XX:XX", activeDialogPalette)
+                            Text("أدخل عنوان MAC المصرّح به من مزوّد الخدمة. مثال: 00:1A:79:12:34:56", color = Color(0xFFB5C9DE), fontSize = 10.sp)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Event, contentDescription = null, tint = gold, modifier = Modifier.size(18.dp))
@@ -2553,7 +2636,7 @@ private fun SettingsDialog(
                         val designNames = listOf(
                             Triple("CINEMA PREMIUM", "بانر سينمائي عريض وبطاقات أقسام وشريط تنقل سفلي", Color(0xFFFFC94A)),
                             Triple("TV GUIDE", "قائمة جانبية ثابتة ومساحة مشاهدة كبيرة", Color(0xFF55D6B0)),
-                            Triple("POSTER WALL", "بانر رئيسي وشبكة من ست بطاقات كبيرة", Color(0xFFFFC94A)),
+                            Triple("ALIN4K AURORA", "واجهة سينمائية عريضة مع أقسام أفقية وخلفية متحركة", Color(0xFFFFC94A)),
                             Triple("SPLIT STREAM", "تقسيم الشاشة بين المشاهدة والأقسام وصفوف المحتوى", Color(0xFFC39BFF))
                         )
                         designNames.forEachIndexed { index, item ->
@@ -2566,11 +2649,33 @@ private fun SettingsDialog(
                                     else -> Brush.horizontalGradient(listOf(Color(0xFF39215B), Color(0xFF100D1A)))
                                 })
                                 .border(if (selected) 2.dp else 1.dp, if (selected) item.third else Color(0xFF35506A), RoundedCornerShape(if (index == 2) 22.dp else 13.dp))
-                                .clickable { selectedDesign = index }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                .clickable {
+                                    selectedDesign = index
+                                    // Each selectable design applies a real full-screen app wallpaper,
+                                    // not just a decorative preview card.
+                                    selectedWallpaper = listOf(
+                                        "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                        "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                        "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                        "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&h=1080&q=90"
+                                    )[index]
+                                }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(item.first, color = item.third, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.weight(1f))
                                     if (selected) Icon(Icons.Default.CheckCircle, contentDescription = "التصميم المختار", tint = item.third)
-                                    else RadioButton(selected = false, onClick = { selectedDesign = index }, colors = RadioButtonDefaults.colors(selectedColor = item.third, unselectedColor = Color.LightGray))
+                                    else RadioButton(
+                                        selected = false,
+                                        onClick = {
+                                            selectedDesign = index
+                                            selectedWallpaper = listOf(
+                                                "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                                "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                                "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                                "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&h=1080&q=90"
+                                            )[index]
+                                        },
+                                        colors = RadioButtonDefaults.colors(selectedColor = item.third, unselectedColor = Color.LightGray)
+                                    )
                                 }
                                 when (index) {
                                     0 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { repeat(6) { Box(Modifier.weight(1f).height(25.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF72511D))) } }

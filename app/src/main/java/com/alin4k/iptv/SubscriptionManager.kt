@@ -11,7 +11,7 @@ import java.net.URL
 
 data class SubscriptionProfile(
     val name: String,
-    val type: String, // "Xtream" or "M3U"
+    val type: String, // "Xtream", "M3U", or "Stalker"
     val serverUrl: String,
     val username: String = "",
     val password: String = "",
@@ -26,7 +26,11 @@ data class MediaItem(
     val iconUrl: String,
     val category: String,
     val groupName: String = "",
-    val httpHeaders: Map<String, String> = emptyMap()
+    val httpHeaders: Map<String, String> = emptyMap(),
+    val stalkerPortalUrl: String = "",
+    val stalkerMacAddress: String = "",
+    val stalkerToken: String = "",
+    val stalkerChannelId: String = ""
 )
 
 data class ContentLoadResult(
@@ -76,7 +80,7 @@ class SubscriptionManager(context: Context) {
             val users = runCatching {
                 val array = JSONArray(raw)
                 (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
-                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
+                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream", "Stalker") }
             }.getOrDefault(emptyList())
             return listOfNotNull(official) + users
         }
@@ -164,7 +168,7 @@ class SubscriptionManager(context: Context) {
         "${profile.type}|${profile.serverUrl}|${profile.username}"
 
     suspend fun getSubscriptionExpiry(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
-        if (profile.type != "Xtream") return@withContext "غير متاح في M3U"
+        if (profile.type != "Xtream") return@withContext "غير متاح لهذا النوع من الاشتراك"
         val base = profile.serverUrl.trim().trimEnd('/')
         val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
         val userInfo = JSONObject(readResponse(url)).optJSONObject("user_info")
@@ -179,7 +183,14 @@ class SubscriptionManager(context: Context) {
         prefs.edit().putInt("theme_index", index).apply()
     }
 
-    fun getThemeIndex(): Int = prefs.getInt("theme_index", 0)
+    fun getThemeIndex(): Int {
+        if (!prefs.getBoolean("blue_gold_theme_migration_v1", false)) {
+            prefs.edit().putInt("theme_index", 1)
+                .putBoolean("blue_gold_theme_migration_v1", true).apply()
+            return 1
+        }
+        return prefs.getInt("theme_index", 1)
+    }
 
     fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
         val text = raw.trim()
@@ -250,9 +261,41 @@ class SubscriptionManager(context: Context) {
                         series = all.filter { it.category == "SERIES" }
                     )
                 }
+                "Stalker" -> fetchStalkerContent(profile)
                 else -> throw IllegalArgumentException("نوع Playlist غير معروف")
             }
         }
+
+    private suspend fun fetchStalkerContent(profile: SubscriptionProfile): ContentLoadResult {
+        require(profile.username.isNotBlank()) { "أدخل عنوان MAC الخاص باشتراك Stalker" }
+        val token = StalkerPortalClient.handshake(profile.serverUrl, profile.username)
+        val channels = StalkerPortalClient.fetchChannels(profile.serverUrl, profile.username, token)
+        val mac = profile.username.trim().uppercase()
+        val headers = mapOf(
+            "User-Agent" to "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 MAG200 Safari/533.3",
+            "Cookie" to "mac=$mac; stb_lang=en; timezone=Europe/Paris",
+            "Authorization" to "Bearer $token"
+        )
+        return ContentLoadResult(
+            live = channels.map { channel ->
+                MediaItem(
+                    id = "stalker_${channel.id}",
+                    title = channel.name,
+                    streamUrl = "",
+                    iconUrl = channel.logo,
+                    category = detectCategory("${channel.name} ${channel.group}", "LIVE"),
+                    groupName = channel.group,
+                    httpHeaders = headers,
+                    stalkerPortalUrl = profile.serverUrl,
+                    stalkerMacAddress = mac,
+                    stalkerToken = token,
+                    stalkerChannelId = channel.id
+                )
+            },
+            films = emptyList(),
+            series = emptyList()
+        )
+    }
 
     suspend fun testConnection(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
         require(profile.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
@@ -277,6 +320,11 @@ class SubscriptionManager(context: Context) {
                 val status = userInfo.optString("status").orEmpty()
                 require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
                 "Serveur Xtream accessible."
+            }
+            "Stalker" -> {
+                val token = StalkerPortalClient.handshake(profile.serverUrl, profile.username)
+                val channels = StalkerPortalClient.fetchChannels(profile.serverUrl, profile.username, token)
+                "بوابة Stalker متصلة. تم العثور على ${channels.size} قناة."
             }
             else -> throw IllegalArgumentException("Type de playlist inconnu.")
         }
@@ -335,12 +383,12 @@ class SubscriptionManager(context: Context) {
         }.getOrDefault(emptyMap())
         val body = readResponse(apiUrl(profile, action))
         val array = JSONArray(body)
-        val result = ArrayList<MediaItem>(minOf(array.length(), 3000))
+        val result = ArrayList<MediaItem>(array.length())
         val base = profile.serverUrl.trimEnd('/')
         val user = Uri.encode(profile.username)
         val pass = Uri.encode(profile.password)
 
-        for (index in 0 until minOf(array.length(), 3000)) {
+        for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
             val name = item.optString("name").ifBlank { "Item ${index + 1}" }
             val id = item.optString("stream_id").ifBlank { item.optString("series_id") }
@@ -380,7 +428,7 @@ class SubscriptionManager(context: Context) {
         val pass = Uri.encode(profile.password)
 
         // Limit portal detail requests to avoid overwhelming providers with large libraries.
-        for (index in 0 until minOf(seriesArray.length(), 40)) {
+        for (index in 0 until seriesArray.length()) {
             val series = seriesArray.optJSONObject(index) ?: continue
             val seriesId = series.optString("series_id")
             if (seriesId.isBlank()) continue
@@ -390,11 +438,10 @@ class SubscriptionManager(context: Context) {
             val details = runCatching { JSONObject(detailsBody) }.getOrNull() ?: continue
             val episodes = details.optJSONObject("episodes") ?: continue
             val seasons = episodes.keys()
-            while (seasons.hasNext() && result.size < 500) {
+            while (seasons.hasNext()) {
                 val seasonKey = seasons.next()
                 val seasonEpisodes = episodes.optJSONArray(seasonKey) ?: continue
                 for (episodeIndex in 0 until seasonEpisodes.length()) {
-                    if (result.size >= 500) break
                     val episode = seasonEpisodes.optJSONObject(episodeIndex) ?: continue
                     val episodeId = episode.optString("id").ifBlank {
                         episode.optString("stream_id")
@@ -419,7 +466,6 @@ class SubscriptionManager(context: Context) {
                     )
                 }
             }
-            if (result.size >= 500) break
         }
         return result
     }
@@ -496,7 +542,6 @@ class SubscriptionManager(context: Context) {
                             httpHeaders = streamHeaders.toMap()
                         ))
                         pendingEntry = false
-                        if (result.size >= 5000) break
                     }
                 }
             }

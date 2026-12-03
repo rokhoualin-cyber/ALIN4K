@@ -1,5 +1,0 @@
-<resources>
-    <style name="Theme.ALIN4K" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowFullscreen">true</item>
-    </style>
-</resources>
