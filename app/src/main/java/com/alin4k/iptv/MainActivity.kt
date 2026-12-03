@@ -69,7 +69,7 @@ data class AppUiPrefs(
     val showDate: Boolean = true,
     val showFilmsRow: Boolean = true,
     val showSeriesRow: Boolean = true,
-    val textColorPreset: Int = 0,
+    val textColorPreset: Int = 1,
     val wallpaperUrl: String = "",
     val appDesign: Int = 0
 )
@@ -87,7 +87,7 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         showDate = sp.getBoolean("show_date", true),
         showFilmsRow = sp.getBoolean("show_films_row", true),
         showSeriesRow = sp.getBoolean("show_series_row", true),
-        textColorPreset = sp.getInt("text_color_preset", 0),
+        textColorPreset = sp.getInt("text_color_preset", 1),
         wallpaperUrl = sp.getString("wallpaper_url", "") ?: "",
         appDesign = sp.getInt("app_design", 0).coerceIn(0, 3)
     )
@@ -291,45 +291,60 @@ fun BrandLogo(
 fun SplashScreen(brandTitle: String) {
     Box(
         modifier = Modifier.fillMaxSize().background(
-            Brush.radialGradient(colors = listOf(Color(0xFF102B4B), Color(0xFF071326), Color(0xFF030812)))
+            Brush.linearGradient(
+                colors = listOf(Color(0xFF020713), Color(0xFF082A59), Color(0xFF030A18))
+            )
         ),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(310.dp).clip(CircleShape).border(1.dp, Color(0xFFD9B45F).copy(alpha = 0.22f), CircleShape))
-        Box(Modifier.size(250.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.07f), CircleShape))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(
-                    modifier = Modifier.size(112.dp).clip(CircleShape)
-                        .border(1.5.dp, Color(0xFFFFD978).copy(alpha = 0.85f), CircleShape)
-                        .background(Brush.radialGradient(listOf(Color(0xFF17385D), Color(0xFF071326)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.fillMaxSize().padding(7.dp).border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape))
-                    Text("A", color = Color(0xFFFFD978), fontSize = 76.sp, fontWeight = FontWeight.Black, letterSpacing = (-7).sp)
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(43.dp).offset(x = 13.dp, y = 8.dp))
-                }
-                Text(
-                    text = "ALIN4K",
-                    color = Color(0xFFFFD978),
-                    fontSize = 54.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFF1556A5).copy(alpha = 0.34f), Color.Transparent),
+                    radius = 900f
                 )
-                Text(
-                    text = "IPTV  •  MOVIES  •  SERIES",
-                    color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                )
-            }
-            Box(
-                Modifier.width(190.dp).height(3.dp).clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF8C672C), Color(0xFFFFD978), Color(0xFF8C672C))))
             )
-            Text("عالم الترفيه بين يديك", color = Color(0xFFE8D5A5), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("ULTRA HD  •  IPTV", color = Color(0xFF9EB4CB), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        )
+        Box(
+            Modifier.size(300.dp).clip(CircleShape)
+                .border(1.dp, Color(0xFFFFC94A).copy(alpha = 0.22f), CircleShape)
+        )
+        Box(
+            Modifier.size(238.dp).clip(CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            BrandLogo(
+                brandTitle = brandTitle,
+                accentColor = Color(0xFFFFC94A),
+                primaryColor = Color.White,
+                fontSizeSp = 46,
+                iconSizeDp = 88
+            )
+            Box(
+                Modifier.width(230.dp).height(3.dp).clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, Color(0xFFFFC94A), Color.White, Color(0xFFFFC94A), Color.Transparent)
+                        )
+                    )
+            )
+            Text(
+                "IPTV  •  LIVE TV  •  FILMS  •  SERIES",
+                color = Color(0xFFE7F0FF),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.6.sp
+            )
+            Text(
+                "عالم الترفيه بين يديك",
+                color = Color(0xFFFFD978),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
