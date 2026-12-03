@@ -86,6 +86,15 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         // Mark the migration without clearing a wallpaper selected by the user.
         sp.edit().putBoolean("home_design_v2_wallpaper_migrated", true).apply()
     }
+    if (!sp.getBoolean("poster_wall_default_migration_v1", false)) {
+        // Move users from the legacy home screen to the new blue-and-gold poster layout.
+        // Preserve any alternative layout they explicitly selected (TV GUIDE or SPLIT STREAM).
+        val previousDesign = sp.getInt("app_design", 0)
+        sp.edit()
+            .putInt("app_design", if (previousDesign == 0) 2 else previousDesign.coerceIn(1, 3))
+            .putBoolean("poster_wall_default_migration_v1", true)
+            .apply()
+    }
     return AppUiPrefs(
         brandTitle = "ALIN4K",
         use24HourFormat = sp.getBoolean("use_24h", true),
@@ -95,7 +104,7 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         showSeriesRow = sp.getBoolean("show_series_row", true),
         textColorPreset = sp.getInt("text_color_preset", 1),
         wallpaperUrl = sp.getString("wallpaper_url", "") ?: "",
-        appDesign = sp.getInt("app_design", 0).coerceIn(0, 3)
+        appDesign = sp.getInt("app_design", 2).coerceIn(0, 3)
     )
 }
 
