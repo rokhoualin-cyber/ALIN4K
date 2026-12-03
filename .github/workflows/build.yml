@@ -2,7 +2,7 @@ name: Build ALIN4K APK
 
 on:
   push:
-    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing, feature/settings-redesign-4-1-7, feature/home-cinematic-redesign-4-1-8, feature/alin4k-selectable-full-designs, feature/subscription-management-delete-edit, fix/pairing-create-button-feedback, design/hospitality-cinematic-home, fix/full-audit-repairs, fix/full-audit-rebuild-2026-12-03 ]
+    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing, feature/settings-redesign-4-1-7, feature/home-cinematic-redesign-4-1-8, feature/alin4k-selectable-full-designs, feature/subscription-management-delete-edit, fix/pairing-create-button-feedback, design/hospitality-cinematic-home, fix/full-audit-repairs, fix/full-audit-rebuild-2026-12-03, fix/alin4k-poster-wall-and-stalker-retry ]
   pull_request:
     branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing ]
   workflow_dispatch:
@@ -66,7 +66,7 @@ jobs:
           for attempt in 1 2 3; do
             gradle assembleRelease --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev" -POFFICIAL_CLIENT_TOKEN="${{ secrets.OFFICIAL_CLIENT_TOKEN }}" && exit 0
             echo "Gradle build failed (attempt $attempt); retrying after Maven mirror cooldown..."
-            sleep $((attempt * 25))
+            sleep $((attempt * 60))
           done
           exit 1
 
@@ -93,12 +93,12 @@ jobs:
           name: ALIN4K-4.2.0
           path: ALIN4K-4.2.0.apk
       - name: Publish public download release
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/feature/alin4k-selectable-full-designs' || github.ref == 'refs/heads/fix/full-audit-repairs' || github.ref == 'refs/heads/fix/full-audit-rebuild-2026-12-03')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/feature/alin4k-selectable-full-designs' || github.ref == 'refs/heads/fix/full-audit-repairs' || github.ref == 'refs/heads/fix/full-audit-rebuild-2026-12-03' || github.ref == 'refs/heads/fix/alin4k-poster-wall-and-stalker-retry')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v4.2.0-full-audit
-          name: ALIN4K 4.2.0 — FULL AUDIT REBUILD
-          body: Full audit rebuild: blue-and-gold startup branding, refreshed launcher icon, four selectable home layouts, subscription handling and uncapped M3U/Xtream playlist parsing.
+          name: ALIN4K 4.2.0 — BLUE & GOLD POSTER WALL
+          body: Blue-and-gold Poster Wall is now the default home layout. Includes fresh Stalker stream-link retry handling, refreshed launcher identity, subscription management and uncapped playlist parsing.
           prerelease: true
           files: ALIN4K-4.2.0.apk
           make_latest: false
