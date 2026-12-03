@@ -28,10 +28,12 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.launch
 
 @Composable
 fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
     val context = LocalContext.current
+    val retryScope = rememberCoroutineScope()
 
     BackHandler { onClose() }
     var playerError by remember(item.streamUrl) { mutableStateOf<String?>(null) }
@@ -162,21 +164,40 @@ fun PlayerScreen(item: MediaItem, onClose: () -> Unit) {
                 Button(onClick = {
                     playerError = null
                     isBuffering = true
-                    val retryUri = Uri.parse(item.streamUrl.trim())
-                    val retryPath = (retryUri.path ?: retryUri.lastPathSegment.orEmpty()).lowercase()
-                    val retryMime = when {
-                        retryPath.endsWith(".m3u8") || retryPath.endsWith(".m3u") -> MimeTypes.APPLICATION_M3U8
-                        retryPath.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
-                        retryPath.endsWith(".mp4") || retryPath.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
-                        retryPath.endsWith(".ts") || retryPath.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
-                        else -> null
-                    }
-                    val retryItem = ExoMediaItem.Builder().setUri(retryUri)
-                        .apply { if (retryMime != null) setMimeType(retryMime) }.build()
                     retryCount++
-                    exoPlayer.setMediaItem(retryItem)
-                    exoPlayer.prepare()
-                    exoPlayer.playWhenReady = true
+                    retryScope.launch {
+                        try {
+                            // Stalker links are short-lived: request a fresh portal link on every retry.
+                            val retryUrl = if (item.stalkerChannelId.isNotBlank()) {
+                                StalkerPortalClient.resolveStream(
+                                    portalUrl = item.stalkerPortalUrl,
+                                    macAddress = item.stalkerMacAddress,
+                                    token = item.stalkerToken,
+                                    channelId = item.stalkerChannelId
+                                )
+                            } else {
+                                item.streamUrl.trim()
+                            }
+                            require(retryUrl.isNotBlank()) { "رابط البث فارغ" }
+                            val retryUri = Uri.parse(retryUrl)
+                            val retryPath = (retryUri.path ?: retryUri.lastPathSegment.orEmpty()).lowercase()
+                            val retryMime = when {
+                                retryPath.endsWith(".m3u8") || retryPath.endsWith(".m3u") -> MimeTypes.APPLICATION_M3U8
+                                retryPath.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+                                retryPath.endsWith(".mp4") || retryPath.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
+                                retryPath.endsWith(".ts") || retryPath.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
+                                else -> null
+                            }
+                            val retryItem = ExoMediaItem.Builder().setUri(retryUri)
+                                .apply { if (retryMime != null) setMimeType(retryMime) }.build()
+                            exoPlayer.setMediaItem(retryItem)
+                            exoPlayer.prepare()
+                            exoPlayer.playWhenReady = true
+                        } catch (error: Exception) {
+                            isBuffering = false
+                            playerError = error.message ?: "تعذرت إعادة الاتصال بالقناة"
+                        }
+                    }
                 }) {
                     Text("إعادة المحاولة ($retryCount)")
                 }
