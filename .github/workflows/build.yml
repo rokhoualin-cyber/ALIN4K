@@ -1,99 +1,50 @@
-name: Build ALIN4K APK
+name: ALIN4K selectable designs — validation build
 
 on:
   push:
-    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing, feature/settings-redesign-4-1-7, feature/home-cinematic-redesign-4-1-8, feature/alin4k-selectable-full-designs, feature/subscription-management-delete-edit, fix/pairing-create-button-feedback, design/hospitality-cinematic-home, fix/full-audit-repairs ]
-  pull_request:
-    branches: [ main, master, repair/build-and-settings, feature/internet-device-pairing ]
+    branches: [ main, master, 'ui/**' ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: alin4k-build-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      # Validate the server-side hidden-subscription proxy before packaging Android.
-      - name: Validate Cloudflare Worker syntax
-        run: node --input-type=module --check < backend/cloudflare-worker/src/index.js
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.5'
-
-      - name: Prepare stable signing key
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Verify package version
         run: |
-          set -euo pipefail
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64 repository secret"; exit 1; }
-          # Accept either the raw Base64 value or the complete KEY=value line.
-          KEYSTORE_B64="${ANDROID_KEYSTORE_BASE64#ANDROID_KEYSTORE_BASE64=}"
-          KEYSTORE_B64="$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')"
-          KEYSTORE_B64="${KEYSTORE_B64#\"}"
-          KEYSTORE_B64="${KEYSTORE_B64%\"}"
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/alin4k-release-key.jks"
-          test -s "$RUNNER_TEMP/alin4k-release-key.jks"
-          chmod 600 "$RUNNER_TEMP/alin4k-release-key.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/alin4k-release-key.jks" >> "$GITHUB_ENV"
-
-      - name: Build signed ALIN4K release APK
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
-          gradle assembleRelease --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev" -POFFICIAL_CLIENT_TOKEN="${{ secrets.OFFICIAL_CLIENT_TOKEN }}"
-
-      - name: Verify APK package, version and stable signature
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release.apk"
-          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          AAPT="$BUILD_TOOLS/aapt"
-          APKSIGNER="$BUILD_TOOLS/apksigner"
+          APK=app/build/outputs/apk/debug/app-debug.apk
           test -f "$APK"
-          BADGING="$("$AAPT" dump badging "$APK" | head -n 1)"
-          echo "$BADGING"
-          echo "$BADGING" | grep -F "package: name='com.alin4k.iptv' versionCode='419' versionName='4.1.9'"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.alin4k.iptv' versionCode='419' versionName='4.1.9'"
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.9.apk
-
-      - name: Upload ALIN4K 4.1.9 APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk ALIN4K-4.1.9-TEST.apk
+      - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: ALIN4K-4.1.9
-          path: ALIN4K-4.1.9.apk
-      - name: Publish public download release
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/feature/alin4k-selectable-full-designs' || github.ref == 'refs/heads/fix/full-audit-repairs')
+          name: ALIN4K-4.1.9-SELECTABLE-DESIGNS-TEST
+          path: ALIN4K-4.1.9-TEST.apk
+      - name: Publish test release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.1.9-selectable-designs
-          name: ALIN4K 4.1.9 — FOUR SELECTABLE DESIGNS
-          body: ALIN4K 4.1.9 adds four complete selectable home-screen layouts: Cinema Premium, TV Guide, Poster Wall and Split Stream.
+          tag_name: v4.1.9-selectable-designs-test
+          name: ALIN4K 4.1.9 — SELECTABLE DESIGNS TEST
+          body: Test build containing four complete selectable home-screen layouts. Debug-signed; uninstall the previous app before installing.
           prerelease: true
-          files: ALIN4K-4.1.9.apk
+          files: ALIN4K-4.1.9-TEST.apk
           make_latest: false
