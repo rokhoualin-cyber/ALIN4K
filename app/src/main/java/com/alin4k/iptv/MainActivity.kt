@@ -70,7 +70,8 @@ data class AppUiPrefs(
     val showFilmsRow: Boolean = true,
     val showSeriesRow: Boolean = true,
     val textColorPreset: Int = 0,
-    val wallpaperUrl: String = ""
+    val wallpaperUrl: String = "",
+    val appDesign: Int = 0
 )
 
 private fun loadUiPrefs(context: Context): AppUiPrefs {
@@ -87,7 +88,8 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         showFilmsRow = sp.getBoolean("show_films_row", true),
         showSeriesRow = sp.getBoolean("show_series_row", true),
         textColorPreset = sp.getInt("text_color_preset", 0),
-        wallpaperUrl = sp.getString("wallpaper_url", "") ?: ""
+        wallpaperUrl = sp.getString("wallpaper_url", "") ?: "",
+        appDesign = sp.getInt("app_design", 0).coerceIn(0, 3)
     )
 }
 
@@ -102,6 +104,7 @@ private fun saveUiPrefs(context: Context, prefs: AppUiPrefs) {
         .putBoolean("show_series_row", prefs.showSeriesRow)
         .putInt("text_color_preset", prefs.textColorPreset)
         .putString("wallpaper_url", prefs.wallpaperUrl)
+        .putInt("app_design", prefs.appDesign.coerceIn(0, 3))
         .apply()
 }
 
@@ -565,6 +568,7 @@ fun HomeScreen(
             )
         )
 
+        if (uiPrefs.appDesign.coerceIn(0, 3) == 0) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -830,6 +834,23 @@ fun HomeScreen(
             }
         }
 
+        } else {
+            AlternativeHomeDesign(
+                design = uiPrefs.appDesign.coerceIn(1, 3), compact = compactHome,
+                brandTitle = uiPrefs.brandTitle, timeText = timeText, dateText = dateText,
+                showClock = uiPrefs.showClock, showDate = uiPrefs.showDate,
+                imageUrl = uiPrefs.wallpaperUrl.ifBlank { wallpaperUrls[wallpaperIndex] },
+                headline = when { filmsList.isNotEmpty() -> filmsList.first().title; liveList.isNotEmpty() -> "LIVE TV"; else -> "عالم الترفيه بين يديك" },
+                liveList = liveList, filmsList = filmsList, seriesList = seriesList,
+                showFilmsRow = uiPrefs.showFilmsRow, showSeriesRow = uiPrefs.showSeriesRow,
+                onSettings = { initialSettingsSection = null; showSettings = true },
+                onPlaylist = { initialSettingsSection = "PLAYLIST"; showSettings = true },
+                onTransfer = { initialSettingsSection = "TRANSFERT"; showSettings = true },
+                onCategory = { key -> when (key) { "RADIO" -> showRadio = true; else -> { if (key == "FILMS") filmsWithSeriesActive = false; selectedMenu = key } } },
+                onPlay = { playingItem = it }
+            )
+        }
+
         if (showRadio) {
             RadioScreen(
                 onBack = { showRadio = false },
@@ -888,6 +909,155 @@ fun HomeScreen(
                     initialSettingsSection = null
                 }
             )
+        }
+    }
+}
+
+
+@Composable
+private fun DesignCategoryCard(key: String, title: String, icon: ImageVector, design: Int, compact: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var focused by remember(key, design) { mutableStateOf(false) }
+    val accent = when (design) { 1 -> Color(0xFF55D6B0); 2 -> Color(0xFFFFC94A); else -> Color(0xFFC39BFF) }
+    val shape = when (design) { 1 -> RoundedCornerShape(9.dp); 2 -> RoundedCornerShape(22.dp); else -> RoundedCornerShape(15.dp) }
+    val brush = when (design) {
+        1 -> Brush.verticalGradient(listOf(Color(0xFF153E38), Color(0xFF071B1A)))
+        2 -> Brush.linearGradient(listOf(Color(0xFF49300D), Color(0xFF171008), Color(0xFF080706)))
+        else -> Brush.linearGradient(listOf(Color(0xFF38205A), Color(0xFF171027), Color(0xFF090711)))
+    }
+    Column(modifier.height(if (compact) 62.dp else 92.dp).onFocusChanged { focused = it.isFocused }.focusable()
+        .clip(shape).background(brush).border(if (focused) 2.dp else 1.dp, accent.copy(alpha = if (focused) 1f else 0.55f), shape)
+        .clickable(onClick = onClick).padding(horizontal = 5.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(if (compact) 20.dp else 27.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(title, color = Color.White, fontSize = if (compact) 9.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun DesignHeroPanel(modifier: Modifier = Modifier, imageUrl: String, headline: String, design: Int, compact: Boolean, onWatch: () -> Unit) {
+    val accent = when (design) { 1 -> Color(0xFF55D6B0); 2 -> Color(0xFFFFC94A); else -> Color(0xFFC39BFF) }
+    val shape = when (design) { 1 -> RoundedCornerShape(8.dp); 2 -> RoundedCornerShape(26.dp); else -> RoundedCornerShape(17.dp) }
+    Box(modifier.clip(shape).background(Color(0xFF090A10)).border(1.5.dp, accent.copy(alpha = 0.85f), shape)) {
+        AsyncImage(model = imageUrl, contentDescription = "ALIN4K featured", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x11000000), Color(0xDD050609)))))
+        Column(Modifier.align(Alignment.BottomStart).padding(if (compact) 10.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("ALIN4K  •  À LA UNE", color = accent, fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+            Text(headline, color = Color.White, fontSize = if (compact) 15.sp else 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Button(onClick = onWatch, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF101014)),
+                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 5.dp), shape = RoundedCornerShape(if (design == 2) 50.dp else 8.dp)) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp)); Text("REGARDER", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlternativeHomeDesign(
+    design: Int, compact: Boolean, brandTitle: String, timeText: String, dateText: String,
+    showClock: Boolean, showDate: Boolean, imageUrl: String, headline: String,
+    liveList: List<MediaItem>, filmsList: List<MediaItem>, seriesList: List<MediaItem>,
+    showFilmsRow: Boolean, showSeriesRow: Boolean,
+    onSettings: () -> Unit, onPlaylist: () -> Unit, onTransfer: () -> Unit,
+    onCategory: (String) -> Unit, onPlay: (MediaItem) -> Unit
+) {
+    val categories = listOf(
+        Triple("LIVE TV", Icons.Default.Tv, "مباشر"), Triple("FILMS", Icons.Default.Movie, "أفلام"),
+        Triple("SÉRIES", Icons.Default.VideoLibrary, "مسلسلات"), Triple("SPORT", Icons.Default.SportsSoccer, "رياضة"),
+        Triple("KIDS", Icons.Default.ChildCare, "أطفال"), Triple("RADIO", Icons.Default.Radio, "راديو")
+    )
+    val accent = when (design) { 1 -> Color(0xFF55D6B0); 2 -> Color(0xFFFFC94A); else -> Color(0xFFC39BFF) }
+    val pad = if (compact) 9.dp else 22.dp
+    val headingSize = if (compact) 18.sp else 26.sp
+    when (design) {
+        1 -> {
+            // TV GUIDE: persistent vertical rail and a wide viewing area.
+            Row(Modifier.fillMaxSize().padding(pad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.width(if (compact) 92.dp else 158.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xE909211F)).border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)).padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("ALIN4K", color = accent, fontSize = if (compact) 13.sp else 21.sp, fontWeight = FontWeight.Black)
+                    Text("TV GUIDE", color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    categories.forEach { item -> DesignCategoryCard(item.first, item.third, item.second, design, true, Modifier.fillMaxWidth()) { onCategory(item.first) } }
+                    Spacer(Modifier.weight(1f))
+                    HomeQuickAction(Modifier.fillMaxWidth(), "الاشتراكات", "إدارة", Icons.Default.PlaylistPlay, onPlaylist)
+                    HomeQuickAction(Modifier.fillMaxWidth(), "الإعدادات", "تصميم", Icons.Default.Settings, onSettings)
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("دليل المشاهدة", color = Color.White, fontSize = headingSize, fontWeight = FontWeight.ExtraBold)
+                            Text(listOfNotNull(dateText.takeIf { showDate }, timeText.takeIf { showClock }).joinToString("  •  "), color = accent, fontSize = 10.sp)
+                        }
+                        IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = accent) }
+                    }
+                    DesignHeroPanel(Modifier.weight(0.55f).fillMaxWidth(), imageUrl, headline, design, compact) { onCategory("LIVE TV") }
+                    Column(Modifier.weight(0.45f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        CircularMediaRow("القنوات المباشرة", liveList.take(12), accentColor = accent, onItemClick = onPlay)
+                        if (showFilmsRow) CircularMediaRow("أحدث الأفلام", filmsList.take(10), accentColor = accent, onItemClick = onPlay)
+                    }
+                }
+            }
+        }
+        2 -> {
+            // POSTER WALL: feature banner above a six-tile poster grid.
+            Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BrandLogo(brandTitle, accent, Color.White, if (compact) 21 else 29, if (compact) 25 else 34)
+                    Spacer(Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("POSTER WALL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
+                        Text(listOfNotNull(dateText.takeIf { showDate }, timeText.takeIf { showClock }).joinToString("  •  "), color = Color.White, fontSize = 10.sp)
+                    }
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = accent) }
+                }
+                DesignHeroPanel(Modifier.fillMaxWidth().weight(0.42f), imageUrl, headline, design, compact) { onCategory("FILMS") }
+                Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (row in 0..1) {
+                        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            categories.subList(row * 3, row * 3 + 3).forEach { item ->
+                                DesignCategoryCard(item.first, item.third, item.second, design, compact, Modifier.weight(1f)) { onCategory(item.first) }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        HomeQuickAction(Modifier.weight(1f), "الاشتراكات", "إدارة", Icons.Default.PlaylistPlay, onPlaylist)
+                        HomeQuickAction(Modifier.weight(1f), "نقل الاشتراك", "QR / PIN", Icons.Default.QrCode2, onTransfer)
+                    }
+                }
+            }
+        }
+        else -> {
+            // SPLIT STREAM: asymmetric editorial layout with feature panel and content rails.
+            Row(Modifier.fillMaxSize().padding(pad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(0.54f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BrandLogo(brandTitle, accent, Color.White, if (compact) 18 else 25, if (compact) 22 else 30)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = accent) }
+                    }
+                    DesignHeroPanel(Modifier.weight(0.66f).fillMaxWidth(), imageUrl, headline, design, compact) { onCategory("LIVE TV") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        HomeQuickAction(Modifier.weight(1f), "اشتراكات", "Playlist", Icons.Default.PlaylistPlay, onPlaylist)
+                        HomeQuickAction(Modifier.weight(1f), "نقل", "QR / PIN", Icons.Default.QrCode2, onTransfer)
+                    }
+                }
+                Column(Modifier.weight(0.46f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("اكتشف ALIN4K", color = Color.White, fontSize = headingSize, fontWeight = FontWeight.ExtraBold)
+                    Text(listOfNotNull(dateText.takeIf { showDate }, timeText.takeIf { showClock }).joinToString("  •  "), color = accent, fontSize = 10.sp)
+                    for (row in 0..1) {
+                        Row(Modifier.fillMaxWidth().weight(0.68f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            categories.subList(row * 3, row * 3 + 3).forEach { item ->
+                                DesignCategoryCard(item.first, item.third, item.second, design, compact, Modifier.weight(1f)) { onCategory(item.first) }
+                            }
+                        }
+                    }
+                    CircularMediaRow("القنوات", liveList.take(8), accentColor = accent, onItemClick = onPlay)
+                    if (showFilmsRow) CircularMediaRow("الأفلام", filmsList.take(8), accentColor = accent, onItemClick = onPlay)
+                    if (showSeriesRow) CircularMediaRow("المسلسلات", seriesList.take(8), accentColor = accent, onItemClick = onPlay)
+                }
+            }
         }
     }
 }
@@ -1602,6 +1772,7 @@ private fun SettingsDialog(
     var showSeriesRow by remember { mutableStateOf(currentUiPrefs.showSeriesRow) }
     var colorPreset by remember { mutableStateOf(currentUiPrefs.textColorPreset.coerceIn(0, textPalettes.lastIndex)) }
     var selectedWallpaper by remember { mutableStateOf(currentUiPrefs.wallpaperUrl) }
+    var selectedDesign by remember { mutableIntStateOf(currentUiPrefs.appDesign.coerceIn(0, 3)) }
     var wallpaperCategory by remember { mutableStateOf("Mosquées") }
     val activeDialogPalette = textPalettes[colorPreset]
     var clockPreview by remember { mutableStateOf("") }
@@ -1653,6 +1824,7 @@ private fun SettingsDialog(
         Triple("FONDS D'ÉCRAN", "خلفيات سينمائية ومساجد وطبيعة وملاعب", Icons.Default.Wallpaper),
         Triple("TRANSFERT", "نقل الاشتراك إلى جهاز آخر عبر QR أو PIN", Icons.Default.SwapHoriz),
         Triple("APPARENCE", "الألوان والمظهر السينمائي", Icons.Default.Palette),
+        Triple("DESIGN", "أربعة تصاميم كاملة للشاشة الرئيسية", Icons.Default.DashboardCustomize),
         Triple("HEURE", "الساعة والتاريخ", Icons.Default.Schedule),
         Triple("ACCUEIL", "تنظيم عناصر الشاشة الرئيسية", Icons.Default.Home),
         Triple("À PROPOS", "معلومات وإصدار تطبيق ALIN4K", Icons.Default.Info)
@@ -1671,7 +1843,8 @@ private fun SettingsDialog(
                 showFilmsRow = showFilmsRow,
                 showSeriesRow = showSeriesRow,
                 textColorPreset = colorPreset,
-                wallpaperUrl = selectedWallpaper
+                wallpaperUrl = selectedWallpaper,
+            appDesign = selectedDesign
             )
             onSaveSubAndPrefs(null, prefs, themeChoice, null)
             return
@@ -1685,7 +1858,8 @@ private fun SettingsDialog(
                 showFilmsRow = showFilmsRow,
                 showSeriesRow = showSeriesRow,
                 textColorPreset = colorPreset,
-                wallpaperUrl = selectedWallpaper
+                wallpaperUrl = selectedWallpaper,
+            appDesign = selectedDesign
             )
             onSaveSubAndPrefs(editingProfile, prefs, themeChoice, editingProfile)
             return
@@ -1716,7 +1890,8 @@ private fun SettingsDialog(
             showFilmsRow = showFilmsRow,
             showSeriesRow = showSeriesRow,
             textColorPreset = colorPreset,
-            wallpaperUrl = selectedWallpaper
+            wallpaperUrl = selectedWallpaper,
+        appDesign = selectedDesign
         )
         scope.launch {
             isTesting = true
@@ -2371,6 +2546,58 @@ private fun SettingsDialog(
                             }
                         }
                     }
+
+                    "DESIGN" -> {
+                        Text("اختر شكل التطبيق بالكامل", color = gold, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text("هذه اختيارات لتخطيط الشاشة الرئيسية وطريقة عرض القوائم والبطاقات، وليست مجرد ألوان.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        val designNames = listOf(
+                            Triple("CINEMA PREMIUM", "بانر سينمائي عريض وبطاقات أقسام وشريط تنقل سفلي", Color(0xFFFFC94A)),
+                            Triple("TV GUIDE", "قائمة جانبية ثابتة ومساحة مشاهدة كبيرة", Color(0xFF55D6B0)),
+                            Triple("POSTER WALL", "بانر رئيسي وشبكة من ست بطاقات كبيرة", Color(0xFFFFC94A)),
+                            Triple("SPLIT STREAM", "تقسيم الشاشة بين المشاهدة والأقسام وصفوف المحتوى", Color(0xFFC39BFF))
+                        )
+                        designNames.forEachIndexed { index, item ->
+                            val selected = selectedDesign == index
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (index == 2) 22.dp else 13.dp))
+                                .background(when (index) {
+                                    0 -> Brush.horizontalGradient(listOf(Color(0xFF4A310E), Color(0xFF101018)))
+                                    1 -> Brush.horizontalGradient(listOf(Color(0xFF123B34), Color(0xFF091713)))
+                                    2 -> Brush.linearGradient(listOf(Color(0xFF54370D), Color(0xFF171008), Color(0xFF080706)))
+                                    else -> Brush.horizontalGradient(listOf(Color(0xFF39215B), Color(0xFF100D1A)))
+                                })
+                                .border(if (selected) 2.dp else 1.dp, if (selected) item.third else Color(0xFF35506A), RoundedCornerShape(if (index == 2) 22.dp else 13.dp))
+                                .clickable { selectedDesign = index }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(item.first, color = item.third, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                    if (selected) Icon(Icons.Default.CheckCircle, contentDescription = "التصميم المختار", tint = item.third)
+                                    else RadioButton(selected = false, onClick = { selectedDesign = index }, colors = RadioButtonDefaults.colors(selectedColor = item.third, unselectedColor = Color.LightGray))
+                                }
+                                when (index) {
+                                    0 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { repeat(6) { Box(Modifier.weight(1f).height(25.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF72511D))) } }
+                                    1 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Column(Modifier.width(28.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { repeat(4) { Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFF286B5B), RoundedCornerShape(3.dp))) } }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Box(Modifier.fillMaxWidth().height(20.dp).background(Color(0xFF1A5548), RoundedCornerShape(4.dp)))
+                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF286B5B), RoundedCornerShape(3.dp))) } }
+                                        }
+                                    }
+                                    2 -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Box(Modifier.fillMaxWidth().height(20.dp).background(Color(0xFF72511D), RoundedCornerShape(5.dp)))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF72511D), RoundedCornerShape(5.dp))) } }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF72511D), RoundedCornerShape(5.dp))) } }
+                                    }
+                                    else -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Box(Modifier.weight(0.55f).height(48.dp).background(Color(0xFF55377A), RoundedCornerShape(5.dp)))
+                                        Column(Modifier.weight(0.45f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(22.dp).background(Color(0xFF55377A), RoundedCornerShape(3.dp))) } }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(22.dp).background(Color(0xFF55377A), RoundedCornerShape(3.dp))) } }
+                                        }
+                                    }
+                                }
+                                Text(item.second, color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
+                            }
+                        }
+                    }
                     "HEURE" -> {
                         Column(
                             Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp))
@@ -2603,7 +2830,8 @@ private fun SettingsDialog(
                         showFilmsRow = showFilmsRow,
                         showSeriesRow = showSeriesRow,
                         textColorPreset = colorPreset,
-                        wallpaperUrl = selectedWallpaper
+                        wallpaperUrl = selectedWallpaper,
+                    appDesign = selectedDesign
                     )
                     onSaveSubAndPrefs(activeAfterDelete, prefs, themeChoice, null)
                 }) { Text("حذف", color = Color(0xFFFF8A80)) }
