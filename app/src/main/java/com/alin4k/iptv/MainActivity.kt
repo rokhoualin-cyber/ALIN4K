@@ -15,6 +15,15 @@ import org.json.JSONObject
 import android.content.pm.PackageManager
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -296,6 +305,31 @@ fun BrandLogo(
 
 @Composable
 fun SplashScreen(brandTitle: String) {
+    val motion = rememberInfiniteTransition(label = "alin4k-splash-motion")
+    val orbitRotation by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "alin4k-orbit"
+    )
+    val logoPulse by motion.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "alin4k-logo-pulse"
+    )
+    val progress by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 14_500, easing = LinearEasing),
+        label = "alin4k-splash-progress"
+    )
+
     Box(
         modifier = Modifier.fillMaxSize().background(
             Brush.linearGradient(
@@ -307,38 +341,52 @@ fun SplashScreen(brandTitle: String) {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0xFF1556A5).copy(alpha = 0.34f), Color.Transparent),
-                    radius = 900f
+                    colors = listOf(Color(0xFF1556A5).copy(alpha = 0.42f), Color.Transparent),
+                    radius = 1_100f
                 )
             )
         )
         Box(
-            Modifier.size(300.dp).clip(CircleShape)
-                .border(1.dp, Color(0xFFFFC94A).copy(alpha = 0.22f), CircleShape)
-        )
+            Modifier.size(310.dp).rotate(orbitRotation)
+                .border(1.5.dp, Color(0xFFFFC94A).copy(alpha = 0.42f), CircleShape),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Box(
+                Modifier.padding(top = 2.dp).size(9.dp).clip(CircleShape)
+                    .background(Color(0xFFFFD978))
+            )
+        }
         Box(
-            Modifier.size(238.dp).clip(CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+            Modifier.size(252.dp).rotate(-orbitRotation * 0.55f)
+                .border(1.dp, Color.White.copy(alpha = 0.13f), CircleShape)
         )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            BrandLogo(
-                brandTitle = brandTitle,
-                accentColor = Color(0xFFFFC94A),
-                primaryColor = Color(0xFFFFD978),
-                fontSizeSp = 46,
-                iconSizeDp = 88
-            )
+            Box(Modifier.scale(logoPulse)) {
+                BrandLogo(
+                    brandTitle = brandTitle,
+                    accentColor = Color(0xFFFFC94A),
+                    primaryColor = Color(0xFFFFD978),
+                    fontSizeSp = 46,
+                    iconSizeDp = 88
+                )
+            }
             Box(
-                Modifier.width(230.dp).height(3.dp).clip(RoundedCornerShape(50))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color(0xFFFFC94A), Color.White, Color(0xFFFFC94A), Color.Transparent)
+                Modifier.width(230.dp).height(4.dp).clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.16f))
+            ) {
+                Box(
+                    Modifier.fillMaxHeight().fillMaxWidth(progress)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFFB8860B), Color(0xFFFFE7A3), Color(0xFFFFC94A))
+                            )
                         )
-                    )
-            )
+                )
+            }
             Text(
                 "IPTV  •  LIVE TV  •  FILMS  •  SERIES",
                 color = Color(0xFFE7F0FF),
