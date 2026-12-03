@@ -82,13 +82,13 @@ jobs:
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk ALIN4K-4.1.9.apk
 
-      - name: Upload ALIN4K 4.1.8 APK
+      - name: Upload ALIN4K 4.1.9 APK
         uses: actions/upload-artifact@v4
         with:
           name: ALIN4K-4.1.9
           path: ALIN4K-4.1.9.apk
       - name: Publish public download release
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/feature/alin4k-selectable-full-designs' || github.ref == 'refs/heads/fix/full-audit-repairs')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/feature/alin4k-selectable-full-designs' || github.ref == 'refs/heads/fix/full-audit-repairs')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v4.1.9-selectable-designs
