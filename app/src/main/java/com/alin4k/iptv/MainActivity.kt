@@ -2663,7 +2663,19 @@ private fun SettingsDialog(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(item.first, color = item.third, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.weight(1f))
                                     if (selected) Icon(Icons.Default.CheckCircle, contentDescription = "التصميم المختار", tint = item.third)
-                                    else RadioButton(selected = false, onClick = { selectedDesign = index }, colors = RadioButtonDefaults.colors(selectedColor = item.third, unselectedColor = Color.LightGray))
+                                    else RadioButton(
+                                        selected = false,
+                                        onClick = {
+                                            selectedDesign = index
+                                            selectedWallpaper = listOf(
+                                                "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                                "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                                "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1920&h=1080&q=90",
+                                                "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&h=1080&q=90"
+                                            )[index]
+                                        },
+                                        colors = RadioButtonDefaults.colors(selectedColor = item.third, unselectedColor = Color.LightGray)
+                                    )
                                 }
                                 when (index) {
                                     0 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { repeat(6) { Box(Modifier.weight(1f).height(25.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF72511D))) } }
