@@ -130,7 +130,7 @@ class SubscriptionManager(context: Context) {
         val arr = JSONArray(body)
         val list = mutableListOf<MediaItem>()
 
-        for (i in 0 until minOf(arr.length(), 150)) {
+        for (i in 0 until arr.length()) {
             val obj: JSONObject = arr.getJSONObject(i)
             val name = obj.optString("name", "Channel $i")
             val icon = obj.optString("stream_icon", obj.optString("cover", ""))
@@ -177,7 +177,6 @@ class SubscriptionManager(context: Context) {
                 }
             } else if (line.startsWith("http")) {
                 list.add(MediaItem("${list.size}", currentTitle, line.trim(), currentLogo, currentCat))
-                if (list.size >= 300) break
             }
         }
         return list
