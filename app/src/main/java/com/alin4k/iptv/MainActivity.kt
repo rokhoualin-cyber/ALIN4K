@@ -86,15 +86,7 @@ private fun loadUiPrefs(context: Context): AppUiPrefs {
         // Mark the migration without clearing a wallpaper selected by the user.
         sp.edit().putBoolean("home_design_v2_wallpaper_migrated", true).apply()
     }
-    if (!sp.getBoolean("poster_wall_default_migration_v1", false)) {
-        // Move users from the legacy home screen to the new blue-and-gold poster layout.
-        // Preserve any alternative layout they explicitly selected (TV GUIDE or SPLIT STREAM).
-        val previousDesign = sp.getInt("app_design", 0)
-        sp.edit()
-            .putInt("app_design", if (previousDesign == 0) 2 else previousDesign.coerceIn(1, 3))
-            .putBoolean("poster_wall_default_migration_v1", true)
-            .apply()
-    }
+    // Keep the user's chosen ALIN4K layout; never force a different home design.
     return AppUiPrefs(
         brandTitle = "ALIN4K",
         use24HourFormat = sp.getBoolean("use_24h", true),
@@ -1031,30 +1023,40 @@ private fun AlternativeHomeDesign(
             }
         }
         2 -> {
-            // POSTER WALL: feature banner above a six-tile poster grid.
-            Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BrandLogo(brandTitle, accent, Color.White, if (compact) 21 else 29, if (compact) 25 else 34)
+            // ALIN4K AURORA: immersive cinematic hero, horizontal category rail and compact action dock.
+            Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
+                Row(Modifier.fillMaxWidth().height(if (compact) 38.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BrandLogo(brandTitle, Color(0xFFFFD36A), Color.White, if (compact) 21 else 30, if (compact) 27 else 40)
                     Spacer(Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("POSTER WALL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
-                        Text(listOfNotNull(dateText.takeIf { showDate }, timeText.takeIf { showClock }).joinToString("  •  "), color = Color.White, fontSize = 10.sp)
+                        Text("AURORA CINEMA", color = Color(0xFFFFD36A), fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                        Text(listOfNotNull(dateText.takeIf { showDate }, timeText.takeIf { showClock }).joinToString("  •  "), color = Color(0xFFD7E4F5), fontSize = if (compact) 9.sp else 11.sp)
                     }
-                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = accent) }
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = Color(0xFFFFD36A))
+                    }
                 }
-                DesignHeroPanel(Modifier.fillMaxWidth().weight(0.42f), imageUrl, headline, design, compact) { onCategory("FILMS") }
-                Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    for (row in 0..1) {
-                        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            categories.subList(row * 3, row * 3 + 3).forEach { item ->
-                                DesignCategoryCard(item.first, item.third, item.second, design, compact, Modifier.weight(1f)) { onCategory(item.first) }
-                            }
-                        }
+                Box(Modifier.weight(0.66f).fillMaxWidth()) {
+                    DesignHeroPanel(Modifier.fillMaxSize(), imageUrl, headline, design, compact) { onCategory("FILMS") }
+                    Box(Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(50))
+                        .background(Color(0xCC07162B)).border(1.dp, Color(0xFFFFD36A), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp)) {
+                        Text("ALIN4K ORIGINAL", color = Color(0xFFFFD36A), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        HomeQuickAction(Modifier.weight(1f), "الاشتراكات", "إدارة", Icons.Default.PlaylistPlay, onPlaylist)
-                        HomeQuickAction(Modifier.weight(1f), "نقل الاشتراك", "QR / PIN", Icons.Default.QrCode2, onTransfer)
+                }
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().weight(0.20f),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 11.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp)
+                ) {
+                    items(categories, key = { it.first }) { item ->
+                        DesignCategoryCard(item.first, item.third, item.second, design, compact,
+                            Modifier.width(if (compact) 100.dp else 142.dp).fillMaxHeight()) { onCategory(item.first) }
                     }
+                }
+                Row(Modifier.fillMaxWidth().weight(0.14f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HomeQuickAction(Modifier.weight(1f).fillMaxHeight(), "الاشتراكات", "إضافة وإدارة", Icons.Default.PlaylistPlay, onPlaylist)
+                    HomeQuickAction(Modifier.weight(1f).fillMaxHeight(), "نقل الاشتراك", "QR • PIN", Icons.Default.QrCode2, onTransfer)
+                    HomeQuickAction(Modifier.weight(1f).fillMaxHeight(), "الإعدادات", "الخلفيات والمظهر", Icons.Default.Settings, onSettings)
                 }
             }
         }
@@ -2586,7 +2588,7 @@ private fun SettingsDialog(
                         val designNames = listOf(
                             Triple("CINEMA PREMIUM", "بانر سينمائي عريض وبطاقات أقسام وشريط تنقل سفلي", Color(0xFFFFC94A)),
                             Triple("TV GUIDE", "قائمة جانبية ثابتة ومساحة مشاهدة كبيرة", Color(0xFF55D6B0)),
-                            Triple("POSTER WALL", "بانر رئيسي وشبكة من ست بطاقات كبيرة", Color(0xFFFFC94A)),
+                            Triple("ALIN4K AURORA", "واجهة سينمائية عريضة مع أقسام أفقية وخلفية متحركة", Color(0xFFFFC94A)),
                             Triple("SPLIT STREAM", "تقسيم الشاشة بين المشاهدة والأقسام وصفوف المحتوى", Color(0xFFC39BFF))
                         )
                         designNames.forEachIndexed { index, item ->
