@@ -2,7 +2,7 @@ name: Build ALIN4K APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'ui/**' ]
   workflow_dispatch:
 
 jobs:
