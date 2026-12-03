@@ -168,7 +168,7 @@ class SubscriptionManager(context: Context) {
         "${profile.type}|${profile.serverUrl}|${profile.username}"
 
     suspend fun getSubscriptionExpiry(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
-        if (profile.type != "Xtream") return@withContext "غير متاح في M3U"
+        if (profile.type != "Xtream") return@withContext "غير متاح لهذا النوع من الاشتراك"
         val base = profile.serverUrl.trim().trimEnd('/')
         val url = "$base/player_api.php?username=${Uri.encode(profile.username)}&password=${Uri.encode(profile.password)}"
         val userInfo = JSONObject(readResponse(url)).optJSONObject("user_info")
