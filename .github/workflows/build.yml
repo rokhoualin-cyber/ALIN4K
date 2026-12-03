@@ -93,7 +93,7 @@ jobs:
           name: ALIN4K-4.2.0
           path: ALIN4K-4.2.0.apk
       - name: Publish public download release
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/feature/alin4k-selectable-full-designs' || github.ref == 'refs/heads/fix/full-audit-repairs')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/internet-device-pairing' || github.ref == 'refs/heads/feature/settings-redesign-4-1-7' || github.ref == 'refs/heads/feature/home-cinematic-redesign-4-1-8' || github.ref == 'refs/heads/feature/alin4k-selectable-full-designs' || github.ref == 'refs/heads/fix/full-audit-repairs' || github.ref == 'refs/heads/fix/full-audit-rebuild-2026-12-03')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v4.2.0-full-audit
