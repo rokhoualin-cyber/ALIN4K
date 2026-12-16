@@ -11,7 +11,7 @@ import java.net.URL
 
 data class SubscriptionProfile(
     val name: String,
-    val type: String, // "Xtream" or "M3U"
+    val type: String, // "Xtream", "M3U", "M3U8"
     val serverUrl: String,
     val username: String = "",
     val password: String = "",
@@ -76,14 +76,14 @@ class SubscriptionManager(context: Context) {
             val users = runCatching {
                 val array = JSONArray(raw)
                 (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::jsonToProfile) }
-                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "Xtream") }
+                    .filter { !it.isOfficial && it.serverUrl.isNotBlank() && it.type in setOf("M3U", "M3U8", "Xtream") }
             }.getOrDefault(emptyList())
             return listOfNotNull(official) + users
         }
         val legacyUrl = prefs.getString("sub_url", null).orEmpty()
         if (legacyUrl.isBlank()) return listOfNotNull(official)
         val legacyType = prefs.getString("sub_type", "Xtream") ?: "Xtream"
-        if (legacyType !in setOf("M3U", "Xtream")) return listOfNotNull(official)
+        if (legacyType !in setOf("M3U", "M3U8", "Xtream")) return listOfNotNull(official)
         val legacy = SubscriptionProfile(
             name = prefs.getString("sub_name", "ALIN4K") ?: "ALIN4K",
             type = legacyType, serverUrl = legacyUrl,
@@ -242,7 +242,7 @@ class SubscriptionManager(context: Context) {
                         warnings = warnings
                     )
                 }
-                "M3U" -> {
+                "M3U", "M3U8" -> {
                     val all = fetchM3UList(profile.serverUrl)
                     ContentLoadResult(
                         live = all.filter { it.category == "LIVE" || it.category == "SPORT" || it.category == "KIDS" },
@@ -257,7 +257,7 @@ class SubscriptionManager(context: Context) {
     suspend fun testConnection(profile: SubscriptionProfile): String = withContext(Dispatchers.IO) {
         require(profile.serverUrl.isNotBlank()) { "Adresse du serveur vide" }
         when (profile.type) {
-            "M3U" -> {
+            "M3U", "M3U8" -> {
                 val content = readResponse(profile.serverUrl.trim())
                 require(content.contains("#EXTM3U", ignoreCase = true)) {
                     "Le lien répond, mais ne semble pas être une playlist M3U valide."
