@@ -1,0 +1,55 @@
+name: ALIN4K Repair Debug APK
+
+on:
+  push:
+    branches:
+      - backup/pre-unified-features-2026-12-16
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alin4k-repair-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace -PPAIRING_API_BASE_URL="https://alin4k.alin4k.workers.dev"
+
+      - name: Verify debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -n 1
+          cp "$APK" ALIN4K-debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALIN4K-debug-repair
+          path: ALIN4K-debug.apk
+          if-no-files-found: error
