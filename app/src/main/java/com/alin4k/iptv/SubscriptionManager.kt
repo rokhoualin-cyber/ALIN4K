@@ -274,8 +274,14 @@ class SubscriptionManager(context: Context) {
                 val userInfo = response.optJSONObject("user_info")
                     ?: throw IllegalStateException("Réponse Xtream invalide : user_info absent.")
                 require(userInfo.optInt("auth", 0) == 1) { "Identifiants Xtream refusés." }
-                val status = userInfo.optString("status").orEmpty()
-                require(status.isBlank() || status.equals("Active", true)) { "Abonnement non actif : $status" }
+                val status = userInfo.optString("status").trim()
+                // Unknown or missing provider status is not proof of expiration.
+                // Reject only explicit inactive states; authentication failures above remain fatal.
+                val explicitlyInactive = status.equals("Expired", true) ||
+                    status.equals("Disabled", true) ||
+                    status.equals("Banned", true) ||
+                    status.equals("Blocked", true)
+                require(!explicitlyInactive) { "Abonnement explicitement refusé par le serveur : $status" }
                 "Serveur Xtream accessible."
             }
             else -> throw IllegalArgumentException("Type de playlist inconnu.")
