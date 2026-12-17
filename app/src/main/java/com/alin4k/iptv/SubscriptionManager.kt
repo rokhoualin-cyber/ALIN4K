@@ -335,12 +335,12 @@ class SubscriptionManager(context: Context) {
         }.getOrDefault(emptyMap())
         val body = readResponse(apiUrl(profile, action))
         val array = JSONArray(body)
-        val result = ArrayList<MediaItem>(minOf(array.length(), 3000))
+        val result = ArrayList<MediaItem>(array.length())
         val base = profile.serverUrl.trimEnd('/')
         val user = Uri.encode(profile.username)
         val pass = Uri.encode(profile.password)
 
-        for (index in 0 until minOf(array.length(), 3000)) {
+        for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
             val name = item.optString("name").ifBlank { "Item ${index + 1}" }
             val id = item.optString("stream_id").ifBlank { item.optString("series_id") }
