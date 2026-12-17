@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - feature/alin4k-selectable-full-designs
-      - backup/pre-unified-features-2026-12-16
   workflow_dispatch:
 
 permissions:
