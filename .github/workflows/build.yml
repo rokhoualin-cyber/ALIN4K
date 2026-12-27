@@ -93,7 +93,7 @@ jobs:
         with:
           tag_name: v4.1.9-selectable-designs
           name: ALIN4K 4.1.9 — FOUR SELECTABLE DESIGNS
-          body: ALIN4K 4.1.9 adds four complete selectable home-screen layouts: Cinema Premium, TV Guide, Poster Wall and Split Stream.
+          body: "ALIN4K 4.1.9 adds four complete selectable home-screen layouts: Cinema Premium, TV Guide, Poster Wall and Split Stream."
           prerelease: true
           files: ALIN4K-4.1.9.apk
           make_latest: false
