@@ -54,8 +54,8 @@ private data class IslamicAyah(val number: Int, val text: String, val audio: Str
 
 @Composable
 fun IslamicSection(onBack: () -> Unit) {
-    val gold = Color(0xFFE8C878)
-    val card = Color(0xFF0B382F)
+    val gold = Color(0xFFDFBB92)
+    val card = Color(0xFF1C1838)
     val scope = rememberCoroutineScope()
     var city by remember { mutableStateOf("El Khroub") }
     var country by remember { mutableStateOf("Algeria") }
@@ -120,18 +120,18 @@ fun IslamicSection(onBack: () -> Unit) {
     DisposableEffect(Unit) { onDispose { player?.release(); player = null } }
     BackHandler { if (currentSurah != null) { currentSurah = null; ayahs = emptyList() } else if (showQuranFolder) { showQuranFolder = false } else if (showAdhkar) { if (adhkarCategory.isNotEmpty()) adhkarCategory = "" else showAdhkar = false } else onBack() }
 
-    val deepGreen = Color(0xFF062B27)
-    val emerald = Color(0xFF0B473B)
-    val panel = Color(0xFF0B4035)
-    val softGold = Color(0xFFE8C878)
+    val deepGreen = Color(0xFF141328)
+    val emerald = Color(0xFF1D193B)
+    val panel = Color(0xFF1D193B)
+    val softGold = Color(0xFFDFBB92)
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF063A30), Color(0xFF05271F), Color(0xFF031711))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF1B1736), Color(0xFF131226), Color(0xFF0F0E1D))))
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Box(
             Modifier.fillMaxWidth().height(54.dp)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF0B4036), Color(0xFF092A27))), RoundedCornerShape(14.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF1D193B), Color(0xFF17142E))), RoundedCornerShape(14.dp))
                 .border(1.dp, softGold.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
         ) {
             ArabesquePattern(Modifier.fillMaxSize(), softGold.copy(alpha = 0.16f))
@@ -154,7 +154,7 @@ fun IslamicSection(onBack: () -> Unit) {
         if (currentSurah == null && !showQuranFolder && !showAdhkar) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0A4939)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0D4D43)),
                 shape = RoundedCornerShape(15.dp),
                 border = BorderStroke(1.dp, softGold.copy(alpha = 0.72f))
             ) {
@@ -229,12 +229,12 @@ fun IslamicSection(onBack: () -> Unit) {
                             line.forEach { (name, time) ->
                                 Column(
                                     Modifier.weight(1f)
-                                        .background(Brush.verticalGradient(listOf(Color(0xFF17634C), Color(0xFF0A382C))), RoundedCornerShape(12.dp))
+                                        .background(Brush.verticalGradient(listOf(Color(0xFF1A6457), Color(0xFF0D3E36))), RoundedCornerShape(12.dp))
                                         .border(1.dp, softGold.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
                                         .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(name, color = Color(0xFFE8D9B5), fontSize = 10.sp)
+                                    Text(name, color = Color(0xFFE7D7C5), fontSize = 10.sp)
                                     Spacer(Modifier.height(3.dp))
                                     Text(time, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -249,19 +249,19 @@ fun IslamicSection(onBack: () -> Unit) {
             Spacer(Modifier.height(6.dp))
 
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF104637)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF134A41)),
                 shape = RoundedCornerShape(17.dp),
                 border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(34.dp).background(Color(0xFF246B51), RoundedCornerShape(11.dp)),
+                        Modifier.size(34.dp).background(Color(0xFF266A5E), RoundedCornerShape(11.dp)),
                         contentAlignment = Alignment.Center
                     ) { Text("۩", color = softGold, fontSize = 20.sp) }
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
                         Text("الأذان", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("استمع إلى نداء الصلاة", color = Color(0xFFD8D5C8), fontSize = 10.sp)
+                        Text("استمع إلى نداء الصلاة", color = Color(0xFFDAD3C6), fontSize = 10.sp)
                     }
                     Button(
                         onClick = { if (playing) { player?.pause(); playing = false } else play("https://www.islamcan.com/audio/adhan/azan1.mp3") },
@@ -282,12 +282,12 @@ fun IslamicSection(onBack: () -> Unit) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Card(
                         modifier = Modifier.fillMaxWidth().weight(1f).clickable { showQuranFolder = true },
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B4035)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1D193B)),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
                     ) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(32.dp).background(Color(0xFF1B674F), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).background(Color(0xFF1D675B), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.Book, contentDescription = "القرآن الكريم", tint = softGold, modifier = Modifier.size(18.dp))
                             }
                             Spacer(Modifier.width(10.dp))
@@ -300,12 +300,12 @@ fun IslamicSection(onBack: () -> Unit) {
                     }
                     Card(
                         modifier = Modifier.fillMaxWidth().weight(1f).clickable { showAdhkar = true },
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF10372F)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1D193A)),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, softGold.copy(alpha = 0.5f))
                     ) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(32.dp).background(Color(0xFF1B5544), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).background(Color(0xFF1D574D), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.Refresh, contentDescription = "الأذكار", tint = softGold, modifier = Modifier.size(18.dp))
                             }
                             Spacer(Modifier.width(10.dp))
@@ -334,7 +334,7 @@ fun IslamicSection(onBack: () -> Unit) {
                     if (adhkarCategory.isEmpty()) {
                         items(categories) { category ->
                             Row(
-                                Modifier.fillMaxWidth().background(Color(0xFF10372F), RoundedCornerShape(12.dp))
+                                Modifier.fillMaxWidth().background(Color(0xFF1D193A), RoundedCornerShape(12.dp))
                                     .border(1.dp, softGold.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
                                     .clickable { adhkarCategory = category }
                                     .padding(horizontal = 10.dp, vertical = 9.dp),
@@ -349,7 +349,7 @@ fun IslamicSection(onBack: () -> Unit) {
                     } else {
                         items(phrases) { phrase ->
                             Row(
-                                Modifier.fillMaxWidth().background(Color(0xFF10372F), RoundedCornerShape(12.dp))
+                                Modifier.fillMaxWidth().background(Color(0xFF1D193A), RoundedCornerShape(12.dp))
                                     .border(1.dp, softGold.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
                                     .padding(11.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -369,19 +369,19 @@ fun IslamicSection(onBack: () -> Unit) {
                     items(surahs) { s ->
                         Row(
                             Modifier.fillMaxWidth()
-                                .background(Color(0xFF10372F), RoundedCornerShape(12.dp))
+                                .background(Color(0xFF1D193A), RoundedCornerShape(12.dp))
                                 .border(1.dp, softGold.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
                                 .clickable { openSurah(s) }
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
-                                Modifier.size(26.dp).background(Color(0xFF1B5544), RoundedCornerShape(8.dp)),
+                                Modifier.size(26.dp).background(Color(0xFF1D574D), RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) { Text(s.number.toString(), color = softGold, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                             Spacer(Modifier.width(11.dp))
                             Text(s.name, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                            Text(s.english, color = Color(0xFFC9C6B9), fontSize = 9.sp)
+                            Text(s.english, color = Color(0xFFCFC5B3), fontSize = 9.sp)
                             Spacer(Modifier.width(5.dp))
                             Text("‹", color = softGold, fontSize = 18.sp)
                         }
@@ -417,7 +417,7 @@ fun IslamicSection(onBack: () -> Unit) {
                 }
             }
         }
-        if (error.isNotBlank()) Text(error, color = Color(0xFFFFAAAA), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+        if (error.isNotBlank()) Text(error, color = Color(0xFFF8A8C3), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
     }
 }
 

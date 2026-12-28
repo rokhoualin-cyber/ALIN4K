@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#181C4E"/><stop offset=".55" stop-color="#0D1130"/><stop offset="1" stop-color="#070A1C"/></linearGradient>
+  <radialGradient id="glow" cx=".5" cy=".36" r=".62"><stop offset="0" stop-color="#2FE3D8" stop-opacity=".26"/><stop offset=".6" stop-color="#6E5BFF" stop-opacity=".12"/><stop offset="1" stop-color="#6E5BFF" stop-opacity="0"/></radialGradient>
+  <clipPath id="clip"><rect x="4" y="4" width="120" height="120" rx="30"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+  <rect x="4" y="4" width="120" height="120" fill="url(#bg)"/>
+  <rect x="4" y="4" width="120" height="120" fill="url(#glow)"/>
+  <path d="M-8 86 Q30 62 64 78 T140 66" fill="none" stroke="#F0508C" stroke-width="10" opacity=".22"/>
+  <path d="M-8 96 Q34 76 66 90 T140 78" fill="none" stroke="#2FE3D8" stroke-width="8" opacity=".24"/>
+  <path d="M-8 108 L34 98 Q56 92 72 100 T136 94 L136 128 L-8 128 Z" fill="#05071A" opacity=".9"/>
+  
+<g transform="translate(64 62) scale(0.66)">
+  <defs>
+    <linearGradient id="prism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2FE3D8"/><stop offset=".5" stop-color="#6E5BFF"/><stop offset="1" stop-color="#F0508C"/></linearGradient>
+    <linearGradient id="eye" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2FE3D8"/><stop offset=".55" stop-color="#A99BFF"/><stop offset="1" stop-color="#F0508C"/></linearGradient>
+    <linearGradient id="sandg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE1B8"/><stop offset="1" stop-color="#F2C58C"/></linearGradient>
+  </defs>
+  <!-- outer prism diamond -->
+  <path d="M0-58 L46-14 L26 50 L-26 50 L-46-14 Z" fill="#0D1130" stroke="url(#sandg)" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M0-46 L35-11 L20 39 L-20 39 L-35-11 Z" fill="none" stroke="url(#prism)" stroke-width="2" opacity=".9"/>
+  <!-- aurora wing arcs (falcon brow) -->
+  <path d="M-60-20 Q-34-52 -6-40" fill="none" stroke="#F2C58C" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M-52-6 Q-30-30 -4-24" fill="none" stroke="#2FE3D8" stroke-width="2.6" stroke-linecap="round" opacity=".95"/>
+  <path d="M60-20 Q34-52 6-40" fill="none" stroke="#F2C58C" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M52-6 Q30-30 4-24" fill="none" stroke="#F0508C" stroke-width="2.6" stroke-linecap="round" opacity=".95"/>
+  <!-- falcon eye almond -->
+  <path d="M-42-2 Q0-34 42-2 Q0 28 -42-2 Z" fill="url(#eye)"/>
+  <path d="M-42-2 Q0-34 42-2" fill="none" stroke="#0B0E26" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M-42-2 Q0 28 42-2" fill="none" stroke="#0B0E26" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- iris & prism pupil -->
+  <circle cx="0" cy="-4" r="12.5" fill="#FFE1B8" stroke="#0B0E26" stroke-width="2.4"/>
+  <path d="M0-15 L7-4 L0 7 L-7-4 Z" fill="#0B0E26"/>
+  <circle cx="-4" cy="-8" r="2.4" fill="#FFFFFF"/>
+  <!-- 4K prism badge -->
+  <g transform="translate(14 34)">
+    <rect x="-19" y="-10" width="38" height="20" rx="6" fill="#0B0E26" stroke="#F2C58C" stroke-width="1.8"/>
+    <path d="M-11 2 L-4-6 L-4 3 L0 3 M2-6 L2 3 M9-6 L2-1 L9 3" fill="none" stroke="#FFE1B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- horizon dots -->
+  <circle cx="-56" cy="36" r="3" fill="#2FE3D8"/><circle cx="56" cy="-40" r="2.6" fill="#F0508C"/>
+</g>
+</g>
+<rect x="4" y="4" width="120" height="120" rx="30" fill="none" stroke="url(#prism)" stroke-width="2.4" opacity=".85"/>
+</svg>

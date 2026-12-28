@@ -29,6 +29,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -123,42 +130,42 @@ private val textPalettes = listOf(
     TextPalette(
         name = "سماوي واضح",
         primary = Color(0xFFFFFFFF),
-        secondary = Color(0xFFE2F1F8),
-        accent = Color(0xFF00E5FF),
+        secondary = Color(0xFFD7F3F4),
+        accent = Color(0xFF0FF2EC),
         fieldText = Color(0xFFFFFFFF),
-        fieldLabel = Color(0xFF80DEEA),
-        fieldBorder = Color(0xFF00E5FF),
-        fieldBg = Color(0xFF162236)
+        fieldLabel = Color(0xFF83E4E2),
+        fieldBorder = Color(0xFF0FF2EC),
+        fieldBg = Color(0xFF1D193B)
     ),
     TextPalette(
         name = "أبيض ناصع",
         primary = Color(0xFFFFFFFF),
         secondary = Color(0xFFF5F5F5),
-        accent = Color(0xFFFFD740),
+        accent = Color(0xFFE5AE6C),
         fieldText = Color(0xFFFFFFFF),
-        fieldLabel = Color(0xFFFFE082),
-        fieldBorder = Color(0xFFFFD740),
-        fieldBg = Color(0xFF1A1E29)
+        fieldLabel = Color(0xFFEFCCA3),
+        fieldBorder = Color(0xFFE5AE6C),
+        fieldBg = Color(0xFF1C1838)
     ),
     TextPalette(
         name = "زمردي مضيء",
         primary = Color(0xFFFFFFFF),
-        secondary = Color(0xFFD8F3DC),
-        accent = Color(0xFF69F0AE),
+        secondary = Color(0xFFC2EBE2),
+        accent = Color(0xFF5BEAD0),
         fieldText = Color(0xFFFFFFFF),
-        fieldLabel = Color(0xFFA5D6A7),
-        fieldBorder = Color(0xFF69F0AE),
-        fieldBg = Color(0xFF122620)
+        fieldLabel = Color(0xFF93D1C3),
+        fieldBorder = Color(0xFF5BEAD0),
+        fieldBg = Color(0xFF142E2A)
     ),
     TextPalette(
         name = "وردي نيون",
         primary = Color(0xFFFFFFFF),
-        secondary = Color(0xFFFCE4EC),
-        accent = Color(0xFFFF80AB),
+        secondary = Color(0xFFFADBE6),
+        accent = Color(0xFFF682AA),
         fieldText = Color(0xFFFFFFFF),
-        fieldLabel = Color(0xFFF48FB1),
-        fieldBorder = Color(0xFFFF80AB),
-        fieldBg = Color(0xFF241529)
+        fieldLabel = Color(0xFFF18BAE),
+        fieldBorder = Color(0xFFF682AA),
+        fieldBg = Color(0xFF1E122C)
     )
 )
 
@@ -208,6 +215,97 @@ fun Alin4kApp(manager: SubscriptionManager) {
 }
 
 @Composable
+private fun AuroraFalconMark(
+    modifier: Modifier = Modifier,
+    accent: Color = Color(0xFFF2C58C),
+    primary: Color = Color(0xFFF7F1E8)
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val cx = w * 0.5f
+        val cy = h * 0.5f
+        val u = minOf(w, h) / 100f
+        val ink = Color(0xFF0B0E26)
+        val teal = Color(0xFF2FE3D8)
+        val magenta = Color(0xFFF0508C)
+        val lilac = Color(0xFFA99BFF)
+
+        val prism = Path().apply {
+            moveTo(cx, cy - 46f * u)
+            lineTo(cx + 36f * u, cy - 10f * u)
+            lineTo(cx + 22f * u, cy + 38f * u)
+            lineTo(cx - 22f * u, cy + 38f * u)
+            lineTo(cx - 36f * u, cy - 10f * u)
+            close()
+        }
+        drawPath(prism, Brush.verticalGradient(listOf(Color(0xFF232A66), Color(0xFF0B0E26)), startY = cy - 46f * u, endY = cy + 38f * u))
+        drawPath(prism, Brush.linearGradient(listOf(accent, teal, magenta), start = Offset(cx - 36f * u, cy - 46f * u), end = Offset(cx + 36f * u, cy + 38f * u)), style = Stroke(width = 2.4f * u))
+        val innerPrism = Path().apply {
+            moveTo(cx, cy - 36f * u)
+            lineTo(cx + 27f * u, cy - 9f * u)
+            lineTo(cx + 16f * u, cy + 29f * u)
+            lineTo(cx - 16f * u, cy + 29f * u)
+            lineTo(cx - 27f * u, cy - 9f * u)
+            close()
+        }
+        drawPath(innerPrism, Brush.linearGradient(listOf(teal, lilac, magenta)), alpha = 0.55f, style = Stroke(width = 1.1f * u))
+
+        // Falcon brow wings
+        val browL = Path().apply { moveTo(cx - 44f * u, cy - 16f * u); cubicTo(cx - 36f * u, cy - 34f * u, cx - 20f * u, cy - 38f * u, cx - 6f * u, cy - 31f * u) }
+        drawPath(browL, accent, style = Stroke(width = 2.6f * u, cap = StrokeCap.Round))
+        val browR = Path().apply { moveTo(cx + 44f * u, cy - 16f * u); cubicTo(cx + 36f * u, cy - 34f * u, cx + 20f * u, cy - 38f * u, cx + 6f * u, cy - 31f * u) }
+        drawPath(browR, accent, style = Stroke(width = 2.6f * u, cap = StrokeCap.Round))
+        val browL2 = Path().apply { moveTo(cx - 38f * u, cy - 4f * u); cubicTo(cx - 30f * u, cy - 19f * u, cx - 18f * u, cy - 22f * u, cx - 6f * u, cy - 17f * u) }
+        drawPath(browL2, teal, alpha = 0.95f, style = Stroke(width = 1.9f * u, cap = StrokeCap.Round))
+        val browR2 = Path().apply { moveTo(cx + 38f * u, cy - 4f * u); cubicTo(cx + 30f * u, cy - 19f * u, cx + 18f * u, cy - 22f * u, cx + 6f * u, cy - 17f * u) }
+        drawPath(browR2, magenta, alpha = 0.95f, style = Stroke(width = 1.9f * u, cap = StrokeCap.Round))
+
+        // Falcon eye almond
+        val eye = Path().apply {
+            moveTo(cx - 30f * u, cy - 1f * u)
+            quadraticBezierTo(cx, cy - 25f * u, cx + 30f * u, cy - 1f * u)
+            quadraticBezierTo(cx, cy + 21f * u, cx - 30f * u, cy - 1f * u)
+            close()
+        }
+        drawPath(eye, Brush.horizontalGradient(listOf(teal, lilac, magenta), startX = cx - 30f * u, endX = cx + 30f * u))
+        drawPath(eye, ink, style = Stroke(width = 2.2f * u, cap = StrokeCap.Round))
+
+        // Iris with prism-diamond pupil
+        drawCircle(color = Color(0xFFFFE1B8), radius = 9f * u, center = Offset(cx, cy - 2f * u))
+        drawCircle(color = ink, radius = 9f * u, center = Offset(cx, cy - 2f * u), style = Stroke(width = 1.4f * u))
+        val pupil = Path().apply {
+            moveTo(cx, cy - 10f * u)
+            lineTo(cx + 5f * u, cy - 2f * u)
+            lineTo(cx, cy + 6f * u)
+            lineTo(cx - 5f * u, cy - 2f * u)
+            close()
+        }
+        drawPath(pupil, ink)
+        drawCircle(color = Color.White, radius = 1.9f * u, center = Offset(cx - 3f * u, cy - 5f * u))
+
+        // 4K prism badge
+        val bx = cx + 11f * u
+        val by = cy + 25f * u
+        drawRoundRect(color = ink, topLeft = Offset(bx - 13f * u, by - 7f * u), size = Size(26f * u, 14f * u), cornerRadius = CornerRadius(4f * u, 4f * u))
+        drawRoundRect(color = accent, topLeft = Offset(bx - 13f * u, by - 7f * u), size = Size(26f * u, 14f * u), cornerRadius = CornerRadius(4f * u, 4f * u), style = Stroke(width = 1.2f * u))
+        val k = 1.4f * u
+        val sx = bx - 7.5f * u
+        val sy = by - 3.5f * u
+        drawLine(accent, Offset(sx + 2f * k, sy), Offset(sx - 0.5f * k, sy + 4f * k), strokeWidth = k, cap = StrokeCap.Round)
+        drawLine(accent, Offset(sx - 0.5f * k, sy + 4f * k), Offset(sx + 4.5f * k, sy + 4f * k), strokeWidth = k, cap = StrokeCap.Round)
+        drawLine(accent, Offset(sx + 2.5f * k, sy + 0.5f * k), Offset(sx + 2.5f * k, sy + 6.5f * k), strokeWidth = k, cap = StrokeCap.Round)
+        val kx = sx + 7.2f * k
+        drawLine(accent, Offset(kx, sy), Offset(kx, sy + 6.5f * k), strokeWidth = k, cap = StrokeCap.Round)
+        drawLine(accent, Offset(kx + 4.5f * k, sy), Offset(kx, sy + 3.6f * k), strokeWidth = k, cap = StrokeCap.Round)
+        drawLine(accent, Offset(kx, sy + 3.6f * k), Offset(kx + 4.8f * k, sy + 6.5f * k), strokeWidth = k, cap = StrokeCap.Round)
+
+        drawCircle(teal, radius = 1.8f * u, center = Offset(cx - 40f * u, cy + 26f * u))
+        drawCircle(magenta, radius = 1.6f * u, center = Offset(cx + 34f * u, cy - 32f * u))
+    }
+}
+
+@Composable
 fun BrandLogo(
     brandTitle: String,
     accentColor: Color,
@@ -220,40 +318,12 @@ fun BrandLogo(
     val prefix = if (has4K) clean.dropLast(2) else clean
     val suffix = if (has4K) clean.takeLast(2) else ""
     val markSize = if (iconSizeDp > 0) iconSizeDp.dp else 38.dp
-    val markIconSize = if (iconSizeDp >= 42) 27.dp else 22.dp
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(markSize)
-                .clip(RoundedCornerShape(13.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(accentColor, Color(0xFF176ED1), Color(0xFF0A294A))
-                    )
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(13.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(markIconSize + 5.dp)) {
-                Text(
-                    text = "A",
-                    color = Color.White,
-                    fontSize = (markIconSize.value + 5).sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-2).sp
-                )
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = Color(0xFFFFD978),
-                    modifier = Modifier.size(markIconSize * 0.72f).offset(x = 4.dp, y = 2.dp)
-                )
-            }
-        }
+        AuroraFalconMark(modifier = Modifier.size(markSize), accent = accentColor, primary = primaryColor)
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
@@ -261,7 +331,7 @@ fun BrandLogo(
                     color = primaryColor,
                     fontSize = fontSizeSp.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.8).sp,
+                    letterSpacing = 0.4.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -270,17 +340,17 @@ fun BrandLogo(
                         text = suffix,
                         color = accentColor,
                         fontSize = fontSizeSp.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.6).sp
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.2.sp
                     )
                 }
             }
             Text(
-                text = "ULTRA HD  •  IPTV",
-                color = primaryColor.copy(alpha = 0.72f),
+                text = "AURORA DUNES  •  4K IPTV",
+                color = accentColor.copy(alpha = 0.78f),
                 fontSize = if (fontSizeSp >= 40) 10.sp else 7.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.15.sp,
+                letterSpacing = 1.35.sp,
                 maxLines = 1
             )
         }
@@ -290,46 +360,47 @@ fun BrandLogo(
 @Composable
 fun SplashScreen(brandTitle: String) {
     Box(
-        modifier = Modifier.fillMaxSize().background(
-            Brush.radialGradient(colors = listOf(Color(0xFF102B4B), Color(0xFF071326), Color(0xFF030812)))
-        ),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF070A1C)),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(310.dp).clip(CircleShape).border(1.dp, Color(0xFFD9B45F).copy(alpha = 0.22f), CircleShape))
-        Box(Modifier.size(250.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.07f), CircleShape))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(
-                    modifier = Modifier.size(112.dp).clip(CircleShape)
-                        .border(1.5.dp, Color(0xFFFFD978).copy(alpha = 0.85f), CircleShape)
-                        .background(Brush.radialGradient(listOf(Color(0xFF17385D), Color(0xFF071326)))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(Modifier.fillMaxSize().padding(7.dp).border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape))
-                    Text("A", color = Color(0xFFFFD978), fontSize = 76.sp, fontWeight = FontWeight.Black, letterSpacing = (-7).sp)
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(43.dp).offset(x = 13.dp, y = 8.dp))
-                }
-                Text(
-                    text = "ALIN4K",
-                    color = Color(0xFFFFD978),
-                    fontSize = 54.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
-                )
-                Text(
-                    text = "IPTV  •  MOVIES  •  SERIES",
-                    color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                )
-            }
-            Box(
-                Modifier.width(190.dp).height(3.dp).clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF8C672C), Color(0xFFFFD978), Color(0xFF8C672C))))
+        Image(
+            painter = painterResource(id = R.drawable.redesign_splash),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color(0x26070A1C), Color(0x14070A1C), Color(0xD9070A1C)))
             )
-            Text("عالم الترفيه بين يديك", color = Color(0xFFE8D5A5), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text("ULTRA HD  •  IPTV", color = Color(0xFF9EB4CB), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = 28.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(196.dp)) {
+                Box(Modifier.size(196.dp).clip(CircleShape).border(1.dp, Color(0xFF2FE3D8).copy(alpha = 0.35f), CircleShape))
+                Box(Modifier.size(156.dp).clip(CircleShape).border(1.dp, Color(0xFFF2C58C).copy(alpha = 0.45f), CircleShape))
+                AuroraFalconMark(modifier = Modifier.size(122.dp), accent = Color(0xFFF2C58C), primary = Color(0xFFF7F1E8))
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("ALIN", color = Color(0xFFF7F1E8), fontSize = 52.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("4K", color = Color(0xFFF2C58C), fontSize = 52.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            }
+            Text(
+                text = "AURORA DUNES  •  ULTRA HD IPTV",
+                color = Color(0xFF8FF2E2),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.6.sp
+            )
+            Box(
+                Modifier.width(210.dp).height(3.dp).clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF2FE3D8), Color(0xFFA99BFF), Color(0xFFF0508C), Color(0xFFF2C58C))))
+            )
+            Text("عالم الترفيه بين يديك", color = Color(0xFFFFE1B8), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("أفق الترفيه بلا حدود", color = Color(0xFFDAD5F3).copy(alpha = 0.84f), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp)
         }
     }
 }
@@ -456,17 +527,17 @@ fun HomeScreen(
     }
 
     val backgrounds = listOf(
-        listOf(Color(0xFF0B2E2B), Color(0xFF06151C), Color(0xFF03080D)),
-        listOf(Color(0xFF102542), Color(0xFF0B132B), Color(0xFF050811)),
-        listOf(Color(0xFF2B1331), Color(0xFF160B24), Color(0xFF07040D)),
-        listOf(Color(0xFF1F2421), Color(0xFF11181C), Color(0xFF06090B))
+        listOf(Color(0xFF141A4A), Color(0xFF1A1038), Color(0xFF070A1C)),
+        listOf(Color(0xFF1E1B55), Color(0xFF121033), Color(0xFF070A1C)),
+        listOf(Color(0xFF3A1B4A), Color(0xFF221033), Color(0xFF0A0818)),
+        listOf(Color(0xFF0E3044), Color(0xFF0A1A30), Color(0xFF060B18))
     )
     val bgIndex = Math.floorMod(themeIndex, backgrounds.size)
     val themeAccent = when (Math.floorMod(themeIndex, 4)) {
-        0 -> Color(0xFF69F0AE) // Émeraude
-        1 -> Color(0xFFFFC94A) // Cinéma
-        2 -> Color(0xFF8EA7FF) // Royal
-        else -> Color(0xFFB0BEC5) // Carbone
+        0 -> Color(0xFF4FE3CF) // Aurora teal
+        1 -> Color(0xFFF2C58C) // Dune sand
+        2 -> Color(0xFFB0A2FF) // Aurora violet
+        else -> Color(0xFFF06AA0) // Aurora magenta
     }
 
     // Cinematic wallpapers: movies, stadiums, nature and modern technology.
@@ -550,7 +621,7 @@ fun HomeScreen(
                         0.0f to backgrounds[bgIndex][0].copy(alpha = 0.52f),
                         0.30f to backgrounds[bgIndex][1].copy(alpha = 0.58f),
                         0.66f to backgrounds[bgIndex][2].copy(alpha = 0.91f),
-                        1.0f to Color(0xFF03060C)
+                        1.0f to Color(0xFF0C0B17)
                     )
                 )
             )
@@ -559,10 +630,10 @@ fun HomeScreen(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xCC080604),
-                        0.42f to Color(0x44080604),
-                        0.72f to Color(0x66080604),
-                        1.0f to Color(0xDD080706)
+                        0.0f to Color(0xCC0B0A16),
+                        0.42f to Color(0x440B0A16),
+                        0.72f to Color(0x660B0A16),
+                        1.0f to Color(0xDD0C0B17)
                     )
                 )
             )
@@ -582,14 +653,14 @@ fun HomeScreen(
             ) {
                 BrandLogo(
                     brandTitle = uiPrefs.brandTitle,
-                    accentColor = Color(0xFFFFC94A),
+                    accentColor = Color(0xFFE7B175),
                     primaryColor = Color.White,
                     fontSizeSp = if (compactHome) 22 else 31,
                     iconSizeDp = if (compactHome) 33 else 48
                 )
                 Spacer(Modifier.weight(1f))
                 if (uiPrefs.showDate && dateText.isNotEmpty()) {
-                    Text(dateText, color = Color(0xFFC8D8EF), fontSize = if (compactHome) 9.sp else 12.sp)
+                    Text(dateText, color = Color(0xFFC2BAEB), fontSize = if (compactHome) 9.sp else 12.sp)
                     Spacer(Modifier.width(if (compactHome) 8.dp else 16.dp))
                 }
                 if (uiPrefs.showClock && timeText.isNotEmpty()) {
@@ -597,17 +668,17 @@ fun HomeScreen(
                     Spacer(Modifier.width(if (compactHome) 8.dp else 16.dp))
                 }
                 if (isLoadingContent) {
-                    CircularProgressIndicator(Modifier.size(17.dp), color = Color(0xFFFFC94A), strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(17.dp), color = Color(0xFFE7B175), strokeWidth = 2.dp)
                     Spacer(Modifier.width(9.dp))
                 }
                 IconButton(
                     onClick = { initialSettingsSection = null; showSettings = true },
                     modifier = Modifier.size(if (compactHome) 38.dp else 46.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF102344))
-                        .border(1.5.dp, Color(0xFFFFC94A), CircleShape)
+                        .background(Color(0xFF1D193B))
+                        .border(1.5.dp, Color(0xFFE7B175), CircleShape)
                 ) {
-                    Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = Color(0xFFFFD166))
+                    Icon(Icons.Default.Settings, contentDescription = "الإعدادات", tint = Color(0xFFEBBE8C))
                 }
             }
 
@@ -790,8 +861,8 @@ fun HomeScreen(
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xF20A1930), Color(0xF20D2344), Color(0xF2071428))))
-                    .border(1.dp, Color(0x99FFC94A), RoundedCornerShape(14.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xF2191633), Color(0xF21D193B), Color(0xF2141328))))
+                    .border(1.dp, Color(0x99E7B175), RoundedCornerShape(14.dp))
                     .padding(horizontal = if (compactHome) 3.dp else 10.dp, vertical = if (compactHome) 4.dp else 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
@@ -803,7 +874,7 @@ fun HomeScreen(
                             .onFocusChanged { focused = it.isFocused }
                             .focusable()
                             .clip(RoundedCornerShape(9.dp))
-                            .background(if (focused) Color(0xFFFFC94A).copy(alpha = 0.22f) else Color.Transparent)
+                            .background(if (focused) Color(0xFFE7B175).copy(alpha = 0.22f) else Color.Transparent)
                             .clickable {
                                 when (key) {
                                     "HOME" -> { selectedMenu = null; showRadio = false }
@@ -819,12 +890,12 @@ fun HomeScreen(
                         Icon(
                             icon,
                             contentDescription = label,
-                            tint = if (focused) Color(0xFFFFD166) else Color(0xFFB5C7DF),
+                            tint = if (focused) Color(0xFFEBBE8C) else Color(0xFFACA6C9),
                             modifier = Modifier.size(if (compactHome) 16.dp else 21.dp)
                         )
                         Text(
                             label,
-                            color = if (focused) Color(0xFFFFD166) else Color.White,
+                            color = if (focused) Color(0xFFEBBE8C) else Color.White,
                             fontSize = if (compactHome) 8.sp else 11.sp,
                             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1
@@ -917,35 +988,36 @@ fun HomeScreen(
 @Composable
 private fun DesignCategoryCard(key: String, title: String, icon: ImageVector, design: Int, compact: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember(key, design) { mutableStateOf(false) }
-    val accent = when (design) { 1 -> Color(0xFF55D6B0); 2 -> Color(0xFFFFC94A); else -> Color(0xFFC39BFF) }
-    val shape = when (design) { 1 -> RoundedCornerShape(9.dp); 2 -> RoundedCornerShape(22.dp); else -> RoundedCornerShape(15.dp) }
+    val accent = when (design) { 1 -> Color(0xFF2FE3D8); 2 -> Color(0xFFF2C58C); else -> Color(0xFFA99BFF) }
+    val shape = when (design) { 1 -> RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomEnd = 16.dp, bottomStart = 4.dp); 2 -> RoundedCornerShape(20.dp); else -> RoundedCornerShape(8.dp) }
     val brush = when (design) {
-        1 -> Brush.verticalGradient(listOf(Color(0xFF153E38), Color(0xFF071B1A)))
-        2 -> Brush.linearGradient(listOf(Color(0xFF49300D), Color(0xFF171008), Color(0xFF080706)))
-        else -> Brush.linearGradient(listOf(Color(0xFF38205A), Color(0xFF171027), Color(0xFF090711)))
+        1 -> Brush.verticalGradient(listOf(Color(0xFF144A4A), Color(0xFF0B1730)))
+        2 -> Brush.linearGradient(listOf(Color(0xFF5A3A1E), Color(0xFF1A1430), Color(0xFF0C0B18)))
+        else -> Brush.linearGradient(listOf(Color(0xFF35216A), Color(0xFF1B1438), Color(0xFF0E0D1C)))
     }
     Column(modifier.height(if (compact) 62.dp else 92.dp).onFocusChanged { focused = it.isFocused }.focusable()
         .clip(shape).background(brush).border(if (focused) 2.dp else 1.dp, accent.copy(alpha = if (focused) 1f else 0.55f), shape)
         .clickable(onClick = onClick).padding(horizontal = 5.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(if (compact) 20.dp else 27.dp))
+        Icon(icon, contentDescription = title, tint = if (focused) Color(0xFFFFE1B8) else accent, modifier = Modifier.size(if (compact) 20.dp else 27.dp))
         Spacer(Modifier.height(4.dp))
-        Text(title, color = Color.White, fontSize = if (compact) 9.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(title, color = Color(0xFFF7F1E8), fontSize = if (compact) 9.sp else 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
 @Composable
 private fun DesignHeroPanel(modifier: Modifier = Modifier, imageUrl: String, headline: String, design: Int, compact: Boolean, onWatch: () -> Unit) {
-    val accent = when (design) { 1 -> Color(0xFF55D6B0); 2 -> Color(0xFFFFC94A); else -> Color(0xFFC39BFF) }
-    val shape = when (design) { 1 -> RoundedCornerShape(8.dp); 2 -> RoundedCornerShape(26.dp); else -> RoundedCornerShape(17.dp) }
-    Box(modifier.clip(shape).background(Color(0xFF090A10)).border(1.5.dp, accent.copy(alpha = 0.85f), shape)) {
+    val accent = when (design) { 1 -> Color(0xFF2FE3D8); 2 -> Color(0xFFF2C58C); else -> Color(0xFFA99BFF) }
+    val shape = when (design) { 1 -> RoundedCornerShape(topStart = 20.dp, topEnd = 6.dp, bottomEnd = 20.dp, bottomStart = 6.dp); 2 -> RoundedCornerShape(24.dp); else -> RoundedCornerShape(14.dp) }
+    Box(modifier.clip(shape).background(Color(0xFF0B0E26)).border(1.5.dp, accent.copy(alpha = 0.85f), shape)) {
         AsyncImage(model = imageUrl, contentDescription = "ALIN4K featured", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x11000000), Color(0xDD050609)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x11000000), Color(0xDD0B0E26)))))
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(listOf(accent, Color(0xFFF0508C), Color(0xFF2FE3D8)))))
         Column(Modifier.align(Alignment.BottomStart).padding(if (compact) 10.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("ALIN4K  •  À LA UNE", color = accent, fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-            Text(headline, color = Color.White, fontSize = if (compact) 15.sp else 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Button(onClick = onWatch, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF101014)),
-                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 5.dp), shape = RoundedCornerShape(if (design == 2) 50.dp else 8.dp)) {
+            Text("ALIN4K  •  AURORA DUNES", color = accent, fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+            Text(headline, color = Color(0xFFF7F1E8), fontSize = if (compact) 15.sp else 23.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Button(onClick = onWatch, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF0B0E26)),
+                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 5.dp), shape = RoundedCornerShape(if (design == 2) 50.dp else 10.dp)) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp)); Text("REGARDER", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
             }
@@ -967,7 +1039,7 @@ private fun AlternativeHomeDesign(
         Triple("SÉRIES", Icons.Default.VideoLibrary, "مسلسلات"), Triple("SPORT", Icons.Default.SportsSoccer, "رياضة"),
         Triple("KIDS", Icons.Default.ChildCare, "أطفال"), Triple("RADIO", Icons.Default.Radio, "راديو")
     )
-    val accent = when (design) { 1 -> Color(0xFF55D6B0); 2 -> Color(0xFFFFC94A); else -> Color(0xFFC39BFF) }
+    val accent = when (design) { 1 -> Color(0xFF4DD0BA); 2 -> Color(0xFFE7B175); else -> Color(0xFFC0A3F8) }
     val pad = if (compact) 9.dp else 22.dp
     val headingSize = if (compact) 18.sp else 26.sp
     when (design) {
@@ -975,7 +1047,7 @@ private fun AlternativeHomeDesign(
             // TV GUIDE: persistent vertical rail and a wide viewing area.
             Row(Modifier.fillMaxSize().padding(pad), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.width(if (compact) 92.dp else 158.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xE909211F)).border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)).padding(6.dp),
+                    .background(Color(0xE9131125)).border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)).padding(6.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("ALIN4K", color = accent, fontSize = if (compact) 13.sp else 21.sp, fontWeight = FontWeight.Black)
                     Text("TV GUIDE", color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, fontWeight = FontWeight.Bold)
@@ -1073,8 +1145,15 @@ private fun HomeCategoryTile(
     onClick: () -> Unit
 ) {
     var focused by remember(key) { mutableStateOf(false) }
-    val accent = Color(0xFFFFC94A)
-    val shape = RoundedCornerShape(if (compact) 13.dp else 18.dp)
+    val accent = when (key) {
+        "LIVE TV" -> Color(0xFF2FE3D8)
+        "FILMS" -> Color(0xFFF0508C)
+        "SÉRIES" -> Color(0xFFA99BFF)
+        "SPORT" -> Color(0xFFF2C58C)
+        "KIDS" -> Color(0xFFFFB86B)
+        else -> Color(0xFF8FF2E2)
+    }
+    val shape = if (compact) RoundedCornerShape(14.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomEnd = 24.dp, bottomStart = 8.dp)
     Column(
         modifier = modifier
             .height(if (compact) 106.dp else 132.dp)
@@ -1083,11 +1162,11 @@ private fun HomeCategoryTile(
             .clip(shape)
             .background(
                 Brush.verticalGradient(
-                    if (focused) listOf(Color(0xFF8B5A08), Color(0xFF172B4B), Color(0xFF071225))
-                    else listOf(Color(0xFF12315B), Color(0xFF0B1C35), Color(0xFF050D1B))
+                    if (focused) listOf(accent.copy(alpha = 0.42f), Color(0xFF2D2654), Color(0xFF121124))
+                    else listOf(accent.copy(alpha = 0.20f), Color(0xFF1B1736), Color(0xFF0E0D1C))
                 )
             )
-            .border(if (focused) 2.5.dp else 1.dp, if (focused) Color(0xFFFFE27A) else accent.copy(alpha = 0.48f), shape)
+            .border(if (focused) 2.5.dp else 1.dp, if (focused) Color(0xFFFFE1B8) else accent.copy(alpha = 0.55f), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 5.dp, vertical = if (compact) 8.dp else 11.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1097,15 +1176,15 @@ private fun HomeCategoryTile(
             modifier = Modifier
                 .size(if (compact) 37.dp else 49.dp)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = if (focused) 0.24f else 0.12f))
-                .border(1.dp, accent.copy(alpha = 0.5f), CircleShape),
+                .background(accent.copy(alpha = if (focused) 0.30f else 0.15f))
+                .border(1.2.dp, accent.copy(alpha = if (focused) 0.95f else 0.60f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = title, tint = if (focused) Color(0xFFFFE27A) else accent, modifier = Modifier.size(if (compact) 23.dp else 30.dp))
+            Icon(icon, contentDescription = title, tint = if (focused) Color(0xFFFFE1B8) else accent, modifier = Modifier.size(if (compact) 23.dp else 30.dp))
         }
         Spacer(Modifier.height(if (compact) 5.dp else 8.dp))
-        Text(title, color = Color.White, fontSize = if (compact) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text(subtitle, color = if (focused) Color(0xFFFFD166) else Color(0xFFBDCEE2), fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(title, color = Color(0xFFF7F1E8), fontSize = if (compact) 11.sp else 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(subtitle, color = if (focused) accent else Color(0xFFB9B3DA), fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp, maxLines = 1)
     }
 }
 
@@ -1118,13 +1197,19 @@ private fun HomeHeroPanel(
     compact: Boolean,
     onWatch: () -> Unit
 ) {
-    val accent = Color(0xFFFFC94A)
-    val shape = RoundedCornerShape(if (compact) 17.dp else 25.dp)
+    val accent = Color(0xFFF2C58C)
+    val teal = Color(0xFF2FE3D8)
+    val shape = RoundedCornerShape(
+        topStart = if (compact) 20.dp else 30.dp,
+        topEnd = if (compact) 8.dp else 12.dp,
+        bottomEnd = if (compact) 20.dp else 30.dp,
+        bottomStart = if (compact) 8.dp else 12.dp
+    )
     Box(
         modifier = modifier
             .clip(shape)
-            .background(Color(0xFF07162B))
-            .border(1.6.dp, accent.copy(alpha = 0.82f), shape)
+            .background(Color(0xFF0B0E26))
+            .border(1.4.dp, Brush.linearGradient(listOf(teal, accent, Color(0xFFF0508C))), shape)
     ) {
         AsyncImage(
             model = imageUrl,
@@ -1132,32 +1217,33 @@ private fun HomeHeroPanel(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xE60B0E26), Color(0xA60B0E26), Color(0x260B0E26)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x1A0B0E26), Color(0x330B0E26), Color(0xF00B0E26)))))
         Box(
-            Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(
-                    listOf(Color(0xCC020817), Color(0xA6020817), Color(0x33020817))
-                )
-            )
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    listOf(Color(0x22020817), Color(0x22020817), Color(0xE8020817))
-                )
-            )
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp)
+                .background(Brush.horizontalGradient(listOf(teal, Color(0xFFA99BFF), Color(0xFFF0508C), accent)))
         )
         Row(
-            modifier = Modifier.align(Alignment.TopEnd)
-                .padding(if (compact) 9.dp else 15.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Color(0xEA07152A))
+            modifier = Modifier.align(Alignment.TopStart).padding(if (compact) 9.dp else 15.dp)
+                .clip(RoundedCornerShape(50)).background(Color(0xCC0B0E26))
+                .border(1.dp, teal.copy(alpha = 0.65f), RoundedCornerShape(50))
+                .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 4.dp else 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(if (compact) 6.dp else 8.dp).clip(CircleShape).background(teal))
+            Spacer(Modifier.width(6.dp))
+            Text("AURORA DUNES", color = Color(0xFF8FF2E2), fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
+        }
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd).padding(if (compact) 9.dp else 15.dp)
+                .clip(RoundedCornerShape(50)).background(Color(0xCC0B0E26))
                 .border(1.dp, accent, RoundedCornerShape(50))
                 .padding(horizontal = if (compact) 9.dp else 14.dp, vertical = if (compact) 5.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Default.Star, contentDescription = null, tint = accent, modifier = Modifier.size(if (compact) 13.dp else 18.dp))
             Spacer(Modifier.width(5.dp))
-            Text("ALIN KATKÁ 4K", color = Color.White, fontSize = if (compact) 9.sp else 12.sp, fontWeight = FontWeight.ExtraBold)
+            Text("ALIN KATKÁ 4K", color = Color(0xFFF7F1E8), fontSize = if (compact) 9.sp else 12.sp, fontWeight = FontWeight.ExtraBold)
         }
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(if (compact) 13.dp else 24.dp),
@@ -1166,7 +1252,7 @@ private fun HomeHeroPanel(
             Text("عالم الترفيه بين يديك", color = accent, fontSize = if (compact) 13.sp else 19.sp, fontWeight = FontWeight.Bold)
             Text(
                 headline,
-                color = Color.White,
+                color = Color(0xFFF7F1E8),
                 fontSize = if (compact) 19.sp else 31.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
@@ -1174,15 +1260,15 @@ private fun HomeHeroPanel(
             )
             Text(
                 if (loading) "جاري تحميل محتوى اشتراكك..." else "قنوات مباشرة  •  أفلام  •  مسلسلات  •  رياضة",
-                color = Color(0xFFE4ECF7),
+                color = Color(0xFFDAD5F3),
                 fontSize = if (compact) 9.sp else 13.sp,
                 maxLines = 1
             )
             Button(
                 onClick = onWatch,
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF081322)),
-                contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 19.dp, vertical = if (compact) 4.dp else 8.dp),
-                shape = RoundedCornerShape(10.dp)
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF0B0E26)),
+                contentPadding = PaddingValues(horizontal = if (compact) 14.dp else 20.dp, vertical = if (compact) 4.dp else 8.dp),
+                shape = RoundedCornerShape(50)
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(if (compact) 15.dp else 20.dp))
                 Spacer(Modifier.width(5.dp))
@@ -1201,8 +1287,9 @@ private fun HomeQuickAction(
     onClick: () -> Unit
 ) {
     var focused by remember(title) { mutableStateOf(false) }
-    val accent = Color(0xFFFFC94A)
-    val shape = RoundedCornerShape(14.dp)
+    val accent = Color(0xFFF2C58C)
+    val teal = Color(0xFF2FE3D8)
+    val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 6.dp, bottomEnd = 16.dp, bottomStart = 6.dp)
     Row(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
@@ -1210,27 +1297,29 @@ private fun HomeQuickAction(
             .clip(shape)
             .background(
                 Brush.horizontalGradient(
-                    if (focused) listOf(Color(0xFF66460D), Color(0xFF18375A))
-                    else listOf(Color(0xE70C203A), Color(0xE7071428))
+                    if (focused) listOf(Color(0xFF5A3E2A), Color(0xFF2A2458))
+                    else listOf(Color(0xE61B1940), Color(0xE7111024))
                 )
             )
-            .border(if (focused) 2.dp else 1.dp, if (focused) accent else accent.copy(alpha = 0.42f), shape)
+            .border(if (focused) 2.dp else 1.dp, if (focused) Color(0xFFFFE1B8) else accent.copy(alpha = 0.38f), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(Modifier.width(3.dp).height(26.dp).clip(RoundedCornerShape(50)).background(if (focused) teal else accent.copy(alpha = 0.75f)))
+        Spacer(Modifier.width(7.dp))
         Box(
             Modifier.size(if (title == "الإعدادات" && subtitle == "تخصيص") 30.dp else 37.dp)
                 .clip(CircleShape)
                 .background(accent.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(21.dp))
+            Icon(icon, contentDescription = title, tint = if (focused) teal else accent, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = if (focused) Color(0xFFFFD166) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = Color(0xFFB7C9DC), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = if (focused) Color(0xFFFFE1B8) else Color(0xFFF7F1E8), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = Color(0xFFB9B3DA), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = accent.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
     }
@@ -1244,55 +1333,150 @@ private fun HomeFeatureChip(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(11.dp))
-            .background(Color(0xD9091A31))
-            .border(1.dp, Color(0x77FFC94A), RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xCC0B0E26))
+            .border(1.dp, Color(0xFF2FE3D8).copy(alpha = 0.45f), RoundedCornerShape(50))
             .padding(horizontal = 7.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = Color(0xFFFFD166), modifier = Modifier.size(16.dp))
+        Icon(icon, contentDescription = null, tint = Color(0xFF8FF2E2), modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(5.dp))
-        Text(text, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text, color = Color(0xFFF7F1E8), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
+}
+
+private fun DrawScope.drawAuroraDunes() {
+    val w = size.width
+    val h = size.height
+    val unit = w / 100f
+    drawRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.00f to Color(0xFF05071A),
+                0.30f to Color(0xFF0D1136),
+                0.54f to Color(0xFF271B56),
+                0.64f to Color(0xFF5B2A58),
+                0.74f to Color(0xFF9A4F58),
+                0.84f to Color(0xFF3A2350),
+                1.00f to Color(0xFF070A1C)
+            )
+        )
+    )
+    // Deterministic star field
+    for (i in 0 until 34) {
+        val fx = ((i * 37 + 11) % 100) / 100f
+        val fy = ((i * 23 + 7) % 52) / 100f
+        val starColor = when (i % 5) { 0 -> Color(0xFFF2C58C); 1 -> Color(0xFF8FF2E2); else -> Color(0xFFFFFFFF) }
+        drawCircle(
+            color = starColor,
+            radius = (0.9f + (i % 3) * 0.55f) * unit,
+            center = Offset(fx * w, fy * h),
+            alpha = 0.30f + (i % 4) * 0.12f
+        )
+    }
+    // Aurora ribbon A — teal to lilac
+    val ribbonA = Path().apply {
+        moveTo(-0.05f * w, 0.30f * h)
+        cubicTo(0.18f * w, 0.12f * h, 0.38f * w, 0.42f * h, 0.62f * w, 0.27f * h)
+        cubicTo(0.80f * w, 0.16f * h, 0.93f * w, 0.34f * h, 1.05f * w, 0.29f * h)
+        lineTo(1.05f * w, 0.41f * h)
+        cubicTo(0.92f * w, 0.46f * h, 0.80f * w, 0.30f * h, 0.62f * w, 0.38f * h)
+        cubicTo(0.38f * w, 0.50f * h, 0.18f * w, 0.28f * h, -0.05f * w, 0.42f * h)
+        close()
+    }
+    drawPath(
+        ribbonA,
+        Brush.horizontalGradient(
+            listOf(Color(0x002FE3D8), Color(0xB32FE3D8), Color(0x998FF2E2), Color(0x887B6BFF), Color(0x002FE3D8)),
+            startX = 0f, endX = w
+        ),
+        alpha = 0.72f
+    )
+    // Aurora ribbon B — violet to magenta
+    val ribbonB = Path().apply {
+        moveTo(-0.05f * w, 0.42f * h)
+        cubicTo(0.22f * w, 0.30f * h, 0.40f * w, 0.52f * h, 0.66f * w, 0.36f * h)
+        cubicTo(0.82f * w, 0.26f * h, 0.94f * w, 0.44f * h, 1.05f * w, 0.38f * h)
+        lineTo(1.05f * w, 0.50f * h)
+        cubicTo(0.92f * w, 0.55f * h, 0.80f * w, 0.40f * h, 0.62f * w, 0.47f * h)
+        cubicTo(0.40f * w, 0.60f * h, 0.20f * w, 0.40f * h, -0.05f * w, 0.52f * h)
+        close()
+    }
+    drawPath(
+        ribbonB,
+        Brush.horizontalGradient(
+            listOf(Color(0x006E5BFF), Color(0xAA6E5BFF), Color(0xAAF0508C), Color(0x88F2C58C), Color(0x00F0508C)),
+            startX = 0f, endX = w
+        ),
+        alpha = 0.55f
+    )
+    // Crisp aurora vein
+    val vein = Path().apply {
+        moveTo(-0.05f * w, 0.30f * h)
+        cubicTo(0.18f * w, 0.12f * h, 0.38f * w, 0.42f * h, 0.62f * w, 0.27f * h)
+        cubicTo(0.80f * w, 0.16f * h, 0.93f * w, 0.34f * h, 1.05f * w, 0.29f * h)
+    }
+    drawPath(
+        vein,
+        Brush.horizontalGradient(
+            listOf(Color(0x002FE3D8), Color(0xCC8FF2E2), Color(0xCCF0508C), Color(0x00F2C58C)),
+            startX = 0f, endX = w
+        ),
+        style = Stroke(width = 1.6f * unit, cap = StrokeCap.Round)
+    )
+    // Low sun over the dunes
+    val sunX = w * 0.78f
+    val sunY = h * 0.635f
+    val sunR = (minOf(w, h) * 0.052f).coerceAtLeast(10f)
+    drawCircle(Color(0xFFF2C58C), radius = sunR * 3.2f, center = Offset(sunX, sunY), alpha = 0.10f)
+    drawCircle(Color(0xFFF2C58C), radius = sunR * 1.9f, center = Offset(sunX, sunY), alpha = 0.16f)
+    drawCircle(Color(0xFFFFE1B8), radius = sunR, center = Offset(sunX, sunY), alpha = 0.92f)
+
+    // Layered dunes
+    val duneBack = Path().apply {
+        moveTo(0f, 0.68f * h)
+        cubicTo(0.16f * w, 0.60f * h, 0.30f * w, 0.71f * h, 0.47f * w, 0.665f * h)
+        cubicTo(0.64f * w, 0.62f * h, 0.79f * w, 0.70f * h, w, 0.67f * h)
+        lineTo(w, h); lineTo(0f, h); close()
+    }
+    drawPath(duneBack, Brush.verticalGradient(listOf(Color(0xFF3F2768), Color(0xFF160F33)), startY = 0.60f * h, endY = h))
+    val rimBack = Path().apply {
+        moveTo(0f, 0.68f * h)
+        cubicTo(0.16f * w, 0.60f * h, 0.30f * w, 0.71f * h, 0.47f * w, 0.665f * h)
+        cubicTo(0.64f * w, 0.62f * h, 0.79f * w, 0.70f * h, w, 0.67f * h)
+    }
+    drawPath(
+        rimBack,
+        Brush.horizontalGradient(listOf(Color(0x00F2C58C), Color(0xCCFFE1B8), Color(0x99D9834E), Color(0x00F2C58C)), startX = 0f, endX = w),
+        style = Stroke(width = 1.6f * unit, cap = StrokeCap.Round),
+        alpha = 0.85f
+    )
+    val duneMid = Path().apply {
+        moveTo(0f, 0.76f * h)
+        cubicTo(0.18f * w, 0.70f * h, 0.34f * w, 0.82f * h, 0.56f * w, 0.755f * h)
+        cubicTo(0.74f * w, 0.70f * h, 0.88f * w, 0.80f * h, w, 0.74f * h)
+        lineTo(w, h); lineTo(0f, h); close()
+    }
+    drawPath(duneMid, Brush.verticalGradient(listOf(Color(0xFF261B52), Color(0xFF0D0A24)), startY = 0.70f * h, endY = h))
+    val duneFront = Path().apply {
+        moveTo(0f, 0.86f * h)
+        cubicTo(0.20f * w, 0.80f * h, 0.42f * w, 0.92f * h, 0.68f * w, 0.855f * h)
+        cubicTo(0.82f * w, 0.82f * h, 0.92f * w, 0.87f * h, w, 0.845f * h)
+        lineTo(w, h); lineTo(0f, h); close()
+    }
+    drawPath(duneFront, Brush.verticalGradient(listOf(Color(0xFF130E30), Color(0xFF070A1C)), startY = 0.80f * h, endY = h))
+    val rimFront = Path().apply {
+        moveTo(0f, 0.86f * h)
+        cubicTo(0.20f * w, 0.80f * h, 0.42f * w, 0.92f * h, 0.68f * w, 0.855f * h)
+        cubicTo(0.82f * w, 0.82f * h, 0.92f * w, 0.87f * h, w, 0.845f * h)
+    }
+    drawPath(rimFront, Color(0xFFF2C58C), style = Stroke(width = 1.4f * unit, cap = StrokeCap.Round), alpha = 0.38f)
 }
 
 @Composable
 private fun Alin4kBackdrop(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF020817), Color(0xFF061638), Color(0xFF020612))
-            )
-        )
-        val topWave = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(size.width, 0f)
-            cubicTo(size.width * 0.78f, size.height * 0.20f, size.width * 0.52f, size.height * 0.28f, size.width * 0.30f, size.height * 0.17f)
-            cubicTo(size.width * 0.16f, size.height * 0.10f, size.width * 0.08f, size.height * 0.12f, 0f, size.height * 0.28f)
-            close()
-        }
-        drawPath(topWave, Brush.linearGradient(listOf(Color(0xFF064DBB), Color(0xFF071B46), Color(0xFF020817))))
-        val lowerWave = Path().apply {
-            moveTo(0f, size.height * 0.76f)
-            cubicTo(size.width * 0.22f, size.height * 0.62f, size.width * 0.38f, size.height * 0.91f, size.width * 0.60f, size.height * 0.83f)
-            cubicTo(size.width * 0.79f, size.height * 0.77f, size.width * 0.90f, size.height * 0.66f, size.width, size.height * 0.60f)
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
-        drawPath(lowerWave, Brush.linearGradient(listOf(Color(0xFF032B79), Color(0xFF087BEE), Color(0xFF06102B))))
-        val goldWave = Path().apply {
-            moveTo(0f, size.height * 0.79f)
-            cubicTo(size.width * 0.25f, size.height * 0.68f, size.width * 0.39f, size.height * 0.94f, size.width * 0.62f, size.height * 0.86f)
-            cubicTo(size.width * 0.82f, size.height * 0.79f, size.width * 0.92f, size.height * 0.69f, size.width, size.height * 0.64f)
-        }
-        drawPath(
-            path = goldWave,
-            color = Color(0xFFFFC94A).copy(alpha = 0.78f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
-        )
-    }
+    Canvas(modifier = modifier) { drawAuroraDunes() }
 }
 
 @Composable
@@ -1301,7 +1485,7 @@ fun CircularMediaRow(
     items: List<MediaItem>,
     titleColor: Color = Color.White,
     itemTextColor: Color = Color.White,
-    accentColor: Color = Color(0xFF00E5FF),
+    accentColor: Color = Color(0xFF0FF2EC),
     highlightBorder: Boolean = false,
     showImages: Boolean = true,
     onTitleClick: (() -> Unit)? = null,
@@ -1368,8 +1552,8 @@ fun CircularMediaRow(
                 items(items) { item ->
                     val isSeriesItem = item.category == "SERIES"
                     val ringColor = when {
-                        highlightBorder && isSeriesItem -> Color(0xFF40C4FF)
-                        highlightBorder -> Color(0xFFFFD740)
+                        highlightBorder && isSeriesItem -> Color(0xFF49F1F5)
+                        highlightBorder -> Color(0xFFE5AE6C)
                         else -> accentColor.copy(alpha = 0.7f)
                     }
                     Column(
@@ -1462,7 +1646,7 @@ private fun CategoryOverlay(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.28f), Color(0xFF102744))))
+                        .background(Brush.linearGradient(listOf(palette.accent.copy(alpha = 0.28f), Color(0xFF1D193B))))
                         .border(1.dp, palette.accent.copy(alpha = 0.82f), CircleShape)
                 ) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Retour", tint = palette.accent, modifier = Modifier.size(23.dp))
@@ -1552,7 +1736,7 @@ private fun CategoryOverlay(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.size(width = 54.dp, height = 76.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFF17243A))
+                                            .background(Color(0xFF1D193B))
                                     )
                                 } else {
                                     Box(Modifier.size(42.dp).background(palette.accent.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) {
@@ -1816,9 +2000,9 @@ private fun SettingsDialog(
         }
     }
 
-    val navy = Color(0xFF07152B)
-    val cardBlue = Color(0xFF102744)
-    val gold = Color(0xFFFFC94A)
+    val navy = Color(0xFF141328)
+    val cardBlue = Color(0xFF1D193B)
+    val gold = Color(0xFFE7B175)
     val sections = listOf(
         Triple("PLAYLIST", "إضافة الاشتراكات وتعديلها وحذفها", Icons.Default.PlaylistPlay),
         Triple("FONDS D'ÉCRAN", "خلفيات سينمائية ومساجد وطبيعة وملاعب", Icons.Default.Wallpaper),
@@ -1919,8 +2103,8 @@ private fun SettingsDialog(
                 .fillMaxHeight(0.93f)
                 .widthIn(max = 1000.dp)
                 .clip(RoundedCornerShape(27.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF08182C), Color(0xFF061226), Color(0xFF050E1C))))
-                .border(1.dp, Color(0xFF315675), RoundedCornerShape(27.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF17142F), Color(0xFF131226), Color(0xFF100F20))))
+                .border(1.dp, Color(0xFF5A5185), RoundedCornerShape(27.dp))
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp),
@@ -1928,16 +2112,16 @@ private fun SettingsDialog(
             ) {
                 Box(
                     Modifier.size(45.dp).clip(RoundedCornerShape(15.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF2C8EAB), Color(0xFF17436A), Color(0xFF10243F)))),
+                        .background(Brush.linearGradient(listOf(Color(0xFF31AAAA), Color(0xFF382F68), Color(0xFF1D193B)))),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Tune, contentDescription = null, tint = Color.White, modifier = Modifier.size(25.dp))
                 }
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("ALIN4K  •  CONTROL CENTER", color = Color(0xFF64DCE8), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.15.sp)
+                    Text("ALIN4K  •  CONTROL CENTER", color = Color(0xFF6AE1DD), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.15.sp)
                     Text(if (selectedSection == null) "مركز إعدادات التطبيق" else "إعدادات ALIN4K", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(if (selectedSection == null) "تحكم كامل في تجربة المشاهدة" else "تعديل الخيارات وحفظ التغييرات", color = Color(0xFF9EB4CB), fontSize = 10.sp)
+                    Text(if (selectedSection == null) "تحكم كامل في تجربة المشاهدة" else "تعديل الخيارات وحفظ التغييرات", color = Color(0xFFAAA4C7), fontSize = 10.sp)
                 }
                 if (selectedSection == "PLAYLIST") {
                     IconButton(onClick = {
@@ -1955,19 +2139,19 @@ private fun SettingsDialog(
                             Toast.makeText(context, "Le presse-papiers est vide", Toast.LENGTH_SHORT).show()
                         }
                     }) {
-                        Icon(Icons.Default.ContentPaste, contentDescription = "Coller", tint = Color(0xFFFFC94A))
+                        Icon(Icons.Default.ContentPaste, contentDescription = "Coller", tint = Color(0xFFE7B175))
                     }
                 }
                 if (selectedSection != null) {
                     IconButton(onClick = { selectedSection = null }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = Color(0xFFB7D4EA))
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = Color(0xFFB9B0E8))
                     }
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "إغلاق الإعدادات", tint = Color(0xFFB7D4EA))
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق الإعدادات", tint = Color(0xFFB9B0E8))
                 }
             }
-            Divider(color = Color(0xFF29445F))
+            Divider(color = Color(0xFF3B316D))
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth()
                     .verticalScroll(rememberScrollState())
@@ -1981,39 +2165,39 @@ private fun SettingsDialog(
                             .clip(RoundedCornerShape(22.dp))
                             .background(
                                 Brush.linearGradient(
-                                    listOf(Color(0xFF173B61), Color(0xFF102744), Color(0xFF09182D))
+                                    listOf(Color(0xFF352C62), Color(0xFF1D193B), Color(0xFF181530))
                                 )
                             )
-                            .border(1.dp, Color(0xFF39C8D8).copy(alpha = 0.52f), RoundedCornerShape(22.dp))
+                            .border(1.dp, Color(0xFF42D0CC).copy(alpha = 0.52f), RoundedCornerShape(22.dp))
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Text("ALIN4K  /  CONTROL CENTER", color = Color(0xFF64DCE8), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                        Text("ALIN4K  /  CONTROL CENTER", color = Color(0xFF6AE1DD), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                         Text("كل إعداداتك في مكان واحد", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("تحكّم في الاشتراكات والخلفيات والمظهر وتجربة المشاهدة من واجهة واحدة.", color = Color(0xFFC0D2E5), fontSize = 12.sp, lineHeight = 19.sp)
+                        Text("تحكّم في الاشتراكات والخلفيات والمظهر وتجربة المشاهدة من واجهة واحدة.", color = Color(0xFFACA6C9), fontSize = 12.sp, lineHeight = 19.sp)
                     }
 
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF10243C))
-                            .border(1.dp, Color(0xFF294B6A), RoundedCornerShape(16.dp))
+                            .background(Color(0xFF1D193B))
+                            .border(1.dp, Color(0xFF3F3474), RoundedCornerShape(16.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             Modifier.size(42.dp).clip(CircleShape)
-                                .background(Color(0xFF1D4565)),
+                                .background(Color(0xFF392F69)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.PlaylistPlay, contentDescription = null, tint = Color(0xFF64DCE8), modifier = Modifier.size(23.dp))
+                            Icon(Icons.Default.PlaylistPlay, contentDescription = null, tint = Color(0xFF6AE1DD), modifier = Modifier.size(23.dp))
                         }
                         Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(if (currentSub != null) "الاشتراك النشط" else "لا يوجد اشتراك نشط", color = Color(0xFF9DB6CF), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (currentSub != null) "الاشتراك النشط" else "لا يوجد اشتراك نشط", color = Color(0xFFACA6C8), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             Text(currentSub?.name ?: "أضف اشتراكك للبدء", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(if (currentSub != null) "متصل" else "إعداد", color = if (currentSub != null) Color(0xFF69F0AE) else Color(0xFFFFD166), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(if (currentSub != null) "متصل" else "إعداد", color = if (currentSub != null) Color(0xFF5BEAD0) else Color(0xFFEBBE8C), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Row(
@@ -2022,7 +2206,7 @@ private fun SettingsDialog(
                     ) {
                         Text("إدارة التطبيق", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                         Spacer(Modifier.weight(1f))
-                        Text("7 أقسام", color = Color(0xFF8DA8C5), fontSize = 10.sp)
+                        Text("7 أقسام", color = Color(0xFF9D97BF), fontSize = 10.sp)
                     }
 
                     sections.forEach { (name, _, icon) ->
@@ -2051,12 +2235,12 @@ private fun SettingsDialog(
                                 .onFocusChanged { focused = it.isFocused }
                                 .clip(RoundedCornerShape(17.dp))
                                 .background(
-                                    if (focused) Brush.linearGradient(listOf(Color(0xFF214968), Color(0xFF17334F)))
-                                    else Brush.linearGradient(listOf(Color(0xFF122A44), Color(0xFF0D2036)))
+                                    if (focused) Brush.linearGradient(listOf(Color(0xFF3B316D), Color(0xFF2F2756)))
+                                    else Brush.linearGradient(listOf(Color(0xFF1D193B), Color(0xFF1C1838)))
                                 )
                                 .border(
                                     if (focused) 2.dp else 1.dp,
-                                    if (focused) Color(0xFFFFC94A) else Color(0xFF294965),
+                                    if (focused) Color(0xFFE7B175) else Color(0xFF3D3370),
                                     RoundedCornerShape(17.dp)
                                 )
                                 .clickable { selectedSection = name }
@@ -2065,32 +2249,32 @@ private fun SettingsDialog(
                         ) {
                             Box(
                                 Modifier.size(43.dp).clip(CircleShape)
-                                    .background(if (focused) Color(0xFFFFC94A).copy(alpha = 0.18f) else Color(0xFF1B3D5B)),
+                                    .background(if (focused) Color(0xFFE7B175).copy(alpha = 0.18f) else Color(0xFF342B61)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(icon, contentDescription = null, tint = if (focused) Color(0xFFFFD166) else Color(0xFF9BC5DF), modifier = Modifier.size(22.dp))
+                                Icon(icon, contentDescription = null, tint = if (focused) Color(0xFFEBBE8C) else Color(0xFFACA6C9), modifier = Modifier.size(22.dp))
                             }
                             Spacer(Modifier.width(13.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(title, color = if (focused) Color(0xFFFFD166) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(detail, color = Color(0xFFADC2D8), fontSize = 10.sp, maxLines = 2, lineHeight = 14.sp, overflow = TextOverflow.Ellipsis)
+                                Text(title, color = if (focused) Color(0xFFEBBE8C) else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(detail, color = Color(0xFFACA6C9), fontSize = 10.sp, maxLines = 2, lineHeight = 14.sp, overflow = TextOverflow.Ellipsis)
                             }
-                            Icon(Icons.Default.ChevronRight, contentDescription = "فتح القسم", tint = if (focused) Color(0xFFFFD166) else Color(0xFF7F9AB5), modifier = Modifier.size(23.dp))
+                            Icon(Icons.Default.ChevronRight, contentDescription = "فتح القسم", tint = if (focused) Color(0xFFEBBE8C) else Color(0xFF887FB2), modifier = Modifier.size(23.dp))
                         }
                     }
-                    Text("اختر أي قسم للمتابعة. استخدم OK في الريموت أو اضغط على القسم.", color = Color(0xFF8FA9C3), fontSize = 10.sp)
+                    Text("اختر أي قسم للمتابعة. استخدم OK في الريموت أو اضغط على القسم.", color = Color(0xFF9D97BF), fontSize = 10.sp)
                 } else {
                     Column(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(17.dp))
                             .background(
-                                Brush.horizontalGradient(listOf(Color(0xFF173B5D), Color(0xFF10243B), Color(0xFF0C1A2D)))
+                                Brush.horizontalGradient(listOf(Color(0xFF342B5F), Color(0xFF1D193B), Color(0xFF191532)))
                             )
-                            .border(1.dp, Color(0xFF355B79), RoundedCornerShape(17.dp))
+                            .border(1.dp, Color(0xFF5A5185), RoundedCornerShape(17.dp))
                             .padding(horizontal = 15.dp, vertical = 13.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("ALIN4K  /  SETTINGS MODULE", color = Color(0xFF64DCE8), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.25.sp)
+                        Text("ALIN4K  /  SETTINGS MODULE", color = Color(0xFF6AE1DD), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.25.sp)
                         Text(
                             when (selectedSection) {
                                 "PLAYLIST" -> "إدارة الاشتراكات"
@@ -2113,7 +2297,7 @@ private fun SettingsDialog(
                                 "ACCUEIL" -> "اختر العناصر التي تظهر في الرئيسية."
                                 else -> "معلومات التطبيق والإصدار المثبت."
                             },
-                            color = Color(0xFFB8CBE0), fontSize = 10.sp
+                            color = Color(0xFFACA6C9), fontSize = 10.sp
                         )
                     }
                     Spacer(Modifier.height(5.dp))
@@ -2122,7 +2306,7 @@ private fun SettingsDialog(
                         Text("نقل الاشتراك برمز QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(
                             "استعمل أسهم الريموت لاختيار الاشتراك. سيظهر الرمز على التلفاز، وامسحه بهاتف الجهاز الآخر.",
-                            color = Color(0xFFB5C9DE), fontSize = 11.sp
+                            color = Color(0xFFACA6C9), fontSize = 11.sp
                         )
                         val transferProfiles = savedProfiles.filterNot { it.isOfficial }
                         if (transferProfiles.isEmpty()) {
@@ -2140,7 +2324,7 @@ private fun SettingsDialog(
                                         .background(if (focused || selected) gold.copy(alpha = 0.16f) else cardBlue)
                                         .border(
                                             if (focused || selected) 2.dp else 1.dp,
-                                            if (focused || selected) gold else Color(0xFF37618B),
+                                            if (focused || selected) gold else Color(0xFF5A5185),
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable { transferProfile = profile }
@@ -2151,7 +2335,7 @@ private fun SettingsDialog(
                                     Spacer(Modifier.width(9.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(profile.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                        Text(profile.type, color = Color(0xFFB5C9DE), fontSize = 10.sp)
+                                        Text(profile.type, color = Color(0xFFACA6C9), fontSize = 10.sp)
                                     }
                                     if (selected) Icon(Icons.Default.CheckCircle, null, tint = gold)
                                 }
@@ -2183,11 +2367,11 @@ private fun SettingsDialog(
                                     )
                                     Text("خلي الشاشة مفتوحة حتى يكمل الجهاز الآخر قراءة الرمز.", color = Color.White, fontSize = 11.sp)
                                 } else {
-                                    Text("تعذر إنشاء رمز QR لهذا الاشتراك.", color = Color(0xFFFF8A80), fontSize = 11.sp)
+                                    Text("تعذر إنشاء رمز QR لهذا الاشتراك.", color = Color(0xFFF682A8), fontSize = 11.sp)
                                 }
                                 Text(
                                     "تنبيه أمني: رمز QR يحتوي بيانات الدخول كاملة. اعرضه فقط أمام جهاز تثق به.",
-                                    color = Color(0xFFFFCC80), fontSize = 10.sp
+                                    color = Color(0xFFEEC8A1), fontSize = 10.sp
                                 )
                             }
                         }
@@ -2210,11 +2394,11 @@ private fun SettingsDialog(
                             }
                         }
 
-                        Divider(color = Color(0xFF35577D))
+                        Divider(color = Color(0xFF5A5185))
                         Text("النقل عبر PIN — بديل عند تعذر مسح QR", color = gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Column(
                             Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(14.dp))
-                                .border(1.dp, Color(0xFF35577D), RoundedCornerShape(14.dp)).padding(12.dp),
+                                .border(1.dp, Color(0xFF5A5185), RoundedCornerShape(14.dp)).padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text("الجهاز المستقبل", color = gold, fontWeight = FontWeight.Bold)
@@ -2256,7 +2440,7 @@ private fun SettingsDialog(
                                 )
                             }
                             if (incomingPending && receiverToken.isNotBlank()) {
-                                Text("وصل طلب نقل وينتظر موافقتك.", color = Color(0xFF69F0AE), fontWeight = FontWeight.SemiBold)
+                                Text("وصل طلب نقل وينتظر موافقتك.", color = Color(0xFF5BEAD0), fontWeight = FontWeight.SemiBold)
                                 OutlinedButton(
                                     enabled = !pairingBusy,
                                     onClick = {
@@ -2293,9 +2477,9 @@ private fun SettingsDialog(
                                     focusedTextColor = Color.White,
                                     unfocusedTextColor = Color.White,
                                     focusedBorderColor = gold,
-                                    unfocusedBorderColor = Color(0xFF55718F),
+                                    unfocusedBorderColor = Color(0xFF645A93),
                                     focusedLabelColor = gold,
-                                    unfocusedLabelColor = Color(0xFFB5C9DE),
+                                    unfocusedLabelColor = Color(0xFFACA6C9),
                                     cursorColor = gold
                                 )
                             )
@@ -2322,21 +2506,21 @@ private fun SettingsDialog(
                                         }
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C4772), contentColor = Color.White)
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3D3370), contentColor = Color.White)
                             ) {
                                 Icon(Icons.Default.Send, contentDescription = null)
                                 Spacer(Modifier.width(7.dp))
                                 Text("إرسال الاشتراك عبر PIN")
                             }
                             pairingMessage?.let {
-                                Text(it, color = if (incomingPending) Color(0xFF69F0AE) else Color(0xFFFFD98A), fontSize = 11.sp)
+                                Text(it, color = if (incomingPending) Color(0xFF5BEAD0) else Color(0xFFF0CEA9), fontSize = 11.sp)
                             }
                         }
                     }
                     "PLAYLIST" -> {
                         Text("MES ABONNEMENTS  •  ${savedProfiles.size}", color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         if (savedProfiles.isEmpty()) {
-                            Text("Aucun abonnement enregistré", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                            Text("Aucun abonnement enregistré", color = Color(0xFFACA6C9), fontSize = 11.sp)
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 savedProfiles.forEach { profile ->
@@ -2347,10 +2531,10 @@ private fun SettingsDialog(
                                         Modifier.fillMaxWidth()
                                             .onFocusChanged { profileFocused = it.isFocused }
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (active || profileFocused) gold.copy(alpha = 0.16f) else Color(0xFF102744))
+                                            .background(if (active || profileFocused) gold.copy(alpha = 0.16f) else Color(0xFF1D193B))
                                             .border(
                                                 if (active || profileFocused) 2.dp else 1.dp,
-                                                if (active || profileFocused) gold else Color(0xFF37618B),
+                                                if (active || profileFocused) gold else Color(0xFF5A5185),
                                                 RoundedCornerShape(12.dp)
                                             )
                                             .clickable {
@@ -2369,14 +2553,14 @@ private fun SettingsDialog(
                                         Spacer(Modifier.width(8.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(profile.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                            Text(profile.type, color = Color(0xFFB5C9DE), fontSize = 10.sp)
+                                            Text(profile.type, color = Color(0xFFACA6C9), fontSize = 10.sp)
                                         }
                                         if (profile.isOfficial) {
                                             Text("OFFICIEL • PROTÉGÉ", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                         } else {
                                             if (active) Text("CHOISI", color = gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                             IconButton(onClick = { profileToDelete = profile }) {
-                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer ${profile.name}", tint = Color(0xFFFF8A80))
+                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Supprimer ${profile.name}", tint = Color(0xFFF682A8))
                                             }
                                         }
                                     }
@@ -2415,9 +2599,9 @@ private fun SettingsDialog(
                                     modifier = Modifier.size(176.dp).clip(RoundedCornerShape(8.dp))
                                 )
                                 Text("صوّر الرمز بهاتف آخر لإدخال الاشتراك في ALIN4K.", color = Color.White, fontSize = 11.sp)
-                                Text("تنبيه: الرمز يحتوي بيانات الدخول. لا تشاركه مع الآخرين.", color = Color(0xFFFFCC80), fontSize = 10.sp)
+                                Text("تنبيه: الرمز يحتوي بيانات الدخول. لا تشاركه مع الآخرين.", color = Color(0xFFEEC8A1), fontSize = 10.sp)
                             } else {
-                                Text("أدخل بيانات الاشتراك أولاً لإنشاء رمز QR.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                                Text("أدخل بيانات الاشتراك أولاً لإنشاء رمز QR.", color = Color(0xFFACA6C9), fontSize = 11.sp)
                             }
                             if (hasCamera) {
                                 OutlinedButton(
@@ -2447,7 +2631,7 @@ private fun SettingsDialog(
                                     label = { Text(type) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = gold,
-                                        selectedLabelColor = Color(0xFF07152B),
+                                        selectedLabelColor = Color(0xFF141328),
                                         labelColor = Color.White
                                     )
                                 )
@@ -2473,10 +2657,10 @@ private fun SettingsDialog(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Event, contentDescription = null, tint = gold, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(7.dp))
-                            Text("Date d'expiration : $expiryPreview", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                            Text("Date d'expiration : $expiryPreview", color = Color(0xFFACA6C9), fontSize = 11.sp)
                         }
                         if (testMessage != null) {
-                            Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF69F0AE) else Color(0xFFFF8A80), fontSize = 12.sp)
+                            Text(testMessage!!, color = if (testMessage!!.startsWith("OK")) Color(0xFF5BEAD0) else Color(0xFFF682A8), fontSize = 12.sp)
                         }
                         OutlinedButton(
                             enabled = !isTesting && editingProfile?.isOfficial != true,
@@ -2549,23 +2733,23 @@ private fun SettingsDialog(
 
                     "DESIGN" -> {
                         Text("اختر شكل التطبيق بالكامل", color = gold, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                        Text("هذه اختيارات لتخطيط الشاشة الرئيسية وطريقة عرض القوائم والبطاقات، وليست مجرد ألوان.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        Text("هذه اختيارات لتخطيط الشاشة الرئيسية وطريقة عرض القوائم والبطاقات، وليست مجرد ألوان.", color = Color(0xFFACA6C9), fontSize = 11.sp)
                         val designNames = listOf(
-                            Triple("CINEMA PREMIUM", "بانر سينمائي عريض وبطاقات أقسام وشريط تنقل سفلي", Color(0xFFFFC94A)),
-                            Triple("TV GUIDE", "قائمة جانبية ثابتة ومساحة مشاهدة كبيرة", Color(0xFF55D6B0)),
-                            Triple("POSTER WALL", "بانر رئيسي وشبكة من ست بطاقات كبيرة", Color(0xFFFFC94A)),
-                            Triple("SPLIT STREAM", "تقسيم الشاشة بين المشاهدة والأقسام وصفوف المحتوى", Color(0xFFC39BFF))
+                            Triple("CINEMA PREMIUM", "بانر سينمائي عريض وبطاقات أقسام وشريط تنقل سفلي", Color(0xFFE7B175)),
+                            Triple("TV GUIDE", "قائمة جانبية ثابتة ومساحة مشاهدة كبيرة", Color(0xFF4DD0BA)),
+                            Triple("POSTER WALL", "بانر رئيسي وشبكة من ست بطاقات كبيرة", Color(0xFFE7B175)),
+                            Triple("SPLIT STREAM", "تقسيم الشاشة بين المشاهدة والأقسام وصفوف المحتوى", Color(0xFFC0A3F8))
                         )
                         designNames.forEachIndexed { index, item ->
                             val selected = selectedDesign == index
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (index == 2) 22.dp else 13.dp))
                                 .background(when (index) {
-                                    0 -> Brush.horizontalGradient(listOf(Color(0xFF4A310E), Color(0xFF101018)))
-                                    1 -> Brush.horizontalGradient(listOf(Color(0xFF123B34), Color(0xFF091713)))
-                                    2 -> Brush.linearGradient(listOf(Color(0xFF54370D), Color(0xFF171008), Color(0xFF080706)))
-                                    else -> Brush.horizontalGradient(listOf(Color(0xFF39215B), Color(0xFF100D1A)))
+                                    0 -> Brush.horizontalGradient(listOf(Color(0xFF57391B), Color(0xFF121124)))
+                                    1 -> Brush.horizontalGradient(listOf(Color(0xFF1D193B), Color(0xFF100F20)))
+                                    2 -> Brush.linearGradient(listOf(Color(0xFF5F3D1B), Color(0xFF100F1F), Color(0xFF0C0B17)))
+                                    else -> Brush.horizontalGradient(listOf(Color(0xFF35215B), Color(0xFF121123)))
                                 })
-                                .border(if (selected) 2.dp else 1.dp, if (selected) item.third else Color(0xFF35506A), RoundedCornerShape(if (index == 2) 22.dp else 13.dp))
+                                .border(if (selected) 2.dp else 1.dp, if (selected) item.third else Color(0xFF5A5185), RoundedCornerShape(if (index == 2) 22.dp else 13.dp))
                                 .clickable { selectedDesign = index }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(item.first, color = item.third, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -2573,24 +2757,24 @@ private fun SettingsDialog(
                                     else RadioButton(selected = false, onClick = { selectedDesign = index }, colors = RadioButtonDefaults.colors(selectedColor = item.third, unselectedColor = Color.LightGray))
                                 }
                                 when (index) {
-                                    0 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { repeat(6) { Box(Modifier.weight(1f).height(25.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF72511D))) } }
+                                    0 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { repeat(6) { Box(Modifier.weight(1f).height(25.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF7A542D))) } }
                                     1 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Column(Modifier.width(28.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { repeat(4) { Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFF286B5B), RoundedCornerShape(3.dp))) } }
+                                        Column(Modifier.width(28.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { repeat(4) { Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFF3F3474), RoundedCornerShape(3.dp))) } }
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Box(Modifier.fillMaxWidth().height(20.dp).background(Color(0xFF1A5548), RoundedCornerShape(4.dp)))
-                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF286B5B), RoundedCornerShape(3.dp))) } }
+                                            Box(Modifier.fillMaxWidth().height(20.dp).background(Color(0xFF32295C), RoundedCornerShape(4.dp)))
+                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF3F3474), RoundedCornerShape(3.dp))) } }
                                         }
                                     }
                                     2 -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Box(Modifier.fillMaxWidth().height(20.dp).background(Color(0xFF72511D), RoundedCornerShape(5.dp)))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF72511D), RoundedCornerShape(5.dp))) } }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF72511D), RoundedCornerShape(5.dp))) } }
+                                        Box(Modifier.fillMaxWidth().height(20.dp).background(Color(0xFF7A542D), RoundedCornerShape(5.dp)))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF7A542D), RoundedCornerShape(5.dp))) } }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(14.dp).background(Color(0xFF7A542D), RoundedCornerShape(5.dp))) } }
                                     }
                                     else -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Box(Modifier.weight(0.55f).height(48.dp).background(Color(0xFF55377A), RoundedCornerShape(5.dp)))
+                                        Box(Modifier.weight(0.55f).height(48.dp).background(Color(0xFF4E337E), RoundedCornerShape(5.dp)))
                                         Column(Modifier.weight(0.45f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(22.dp).background(Color(0xFF55377A), RoundedCornerShape(3.dp))) } }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(22.dp).background(Color(0xFF55377A), RoundedCornerShape(3.dp))) } }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(22.dp).background(Color(0xFF4E337E), RoundedCornerShape(3.dp))) } }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { Box(Modifier.weight(1f).height(22.dp).background(Color(0xFF4E337E), RoundedCornerShape(3.dp))) } }
                                         }
                                     }
                                 }
@@ -2605,7 +2789,7 @@ private fun SettingsDialog(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(clockPreview, color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                            Text(datePreview, color = Color(0xFFB5C9DE), fontSize = 13.sp)
+                            Text(datePreview, color = Color(0xFFACA6C9), fontSize = 13.sp)
                             Text("Fuseau horaire automatique", color = gold, fontSize = 10.sp)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2631,7 +2815,7 @@ private fun SettingsDialog(
                             Text("إظهار قسم المسلسلات في القائمة الرئيسية", color = Color.White, modifier = Modifier.weight(1f))
                             Switch(checked = showSeriesRow, onCheckedChange = { showSeriesRow = it })
                         }
-                        Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFB5C9DE), fontSize = 11.sp)
+                        Text("Ces options contrôlent les rangées de contenu sur l'accueil.", color = Color(0xFFACA6C9), fontSize = 11.sp)
                     }
                     "FONDS D'ÉCRAN" -> {
                         val categories = listOf("Mosquées", "Historiques", "Touristiques", "Nature", "Mer", "رياضة", "ملاعب وفرق", "سينما وتقنية")
@@ -2687,12 +2871,12 @@ private fun SettingsDialog(
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                 .background(cardBlue).clickable { selectedWallpaper = "" }
-                                .border(if (selectedWallpaper.isBlank()) 2.dp else 1.dp, if (selectedWallpaper.isBlank()) gold else Color(0xFF37618B), RoundedCornerShape(14.dp))
+                                .border(if (selectedWallpaper.isBlank()) 2.dp else 1.dp, if (selectedWallpaper.isBlank()) gold else Color(0xFF5A5185), RoundedCornerShape(14.dp))
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(Modifier.size(76.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(
-                                Brush.verticalGradient(listOf(Color(0xFF061638), Color(0xFF087BEE)))
+                                Brush.verticalGradient(listOf(Color(0xFF1A1735), Color(0xFF4514ED)))
                             ))
                             Spacer(Modifier.width(12.dp))
                             Text("خلفيات متغيرة تلقائياً كل دقيقتين", color = Color.White, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
@@ -2708,7 +2892,7 @@ private fun SettingsDialog(
                                     .background(if (selected || wallpaperFocused) gold.copy(alpha = 0.14f) else cardBlue)
                                     .border(
                                         if (selected || wallpaperFocused) 2.dp else 1.dp,
-                                        if (selected || wallpaperFocused) gold else Color(0xFF37618B),
+                                        if (selected || wallpaperFocused) gold else Color(0xFF5A5185),
                                         RoundedCornerShape(14.dp)
                                     )
                                     .clickable { selectedWallpaper = imageUrl }
@@ -2728,7 +2912,7 @@ private fun SettingsDialog(
                         }
                         Text(
                             "عند اختيار الخلفيات المتغيرة تلقائياً تتبدل الصور العصرية كل دقيقتين. اختيار صورة منفردة يثبتها كخلفية. يلزم اتصال بالإنترنت لتحميل الصور.",
-                            color = Color(0xFFB5C9DE),
+                            color = Color(0xFFACA6C9),
                             fontSize = 10.sp
                         )
                     }
@@ -2746,35 +2930,35 @@ private fun SettingsDialog(
                         Column(Modifier.fillMaxWidth().background(cardBlue, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                             Text("ALIN4K", color = gold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                             Text("Lecteur IPTV pour Android TV", color = Color.White, fontSize = 13.sp)
-                            Text("Version : ${packageInfo?.versionName ?: "indisponible"}", color = Color(0xFFB5C9DE), fontSize = 12.sp)
-                            Text("Package : ${context.packageName}", color = Color(0xFFB5C9DE), fontSize = 10.sp)
+                            Text("Version : ${packageInfo?.versionName ?: "indisponible"}", color = Color(0xFFACA6C9), fontSize = 12.sp)
+                            Text("Package : ${context.packageName}", color = Color(0xFFACA6C9), fontSize = 10.sp)
                         }
                     }
                 }
                 }
 
             }
-            Divider(color = Color(0xFF29445F))
+            Divider(color = Color(0xFF3B316D))
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (selectedSection != null) {
                     TextButton(onClick = { selectedSection = null }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFF9FBBD3))
+                        Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color(0xFFACA6C9))
                         Spacer(Modifier.width(5.dp))
-                        Text("رجوع", color = Color(0xFFB9D0E3), fontWeight = FontWeight.SemiBold)
+                        Text("رجوع", color = Color(0xFFACA6C9), fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = { saveSettings() },
                         enabled = !isTesting,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC94A), contentColor = Color(0xFF07152B)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE7B175), contentColor = Color(0xFF141328)),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 11.dp)
                     ) {
                         if (isTesting) {
-                            CircularProgressIndicator(Modifier.size(16.dp), color = Color(0xFF07152B), strokeWidth = 2.dp)
+                            CircularProgressIndicator(Modifier.size(16.dp), color = Color(0xFF141328), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
                         } else {
                             Icon(Icons.Default.Save, contentDescription = null)
@@ -2783,11 +2967,11 @@ private fun SettingsDialog(
                         Text("حفظ التغييرات", fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Text("تجربة مشاهدة أكثر تنظيماً", color = Color(0xFF829CB7), fontSize = 10.sp)
+                    Text("تجربة مشاهدة أكثر تنظيماً", color = Color(0xFF8B82B4), fontSize = 10.sp)
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC94A), contentColor = Color(0xFF07152B)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE7B175), contentColor = Color(0xFF141328)),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 25.dp, vertical = 11.dp)
                     ) {
@@ -2807,7 +2991,7 @@ private fun SettingsDialog(
             onDismissRequest = { profileToDelete = null },
             containerColor = navy,
             title = { Text("حذف الاشتراك؟", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = { Text("سيتم حذف «${deleting.name}» من هذا الجهاز فقط. يمكنك إضافته من جديد لاحقاً.", color = Color(0xFFB5C9DE)) },
+            text = { Text("سيتم حذف «${deleting.name}» من هذا الجهاز فقط. يمكنك إضافته من جديد لاحقاً.", color = Color(0xFFACA6C9)) },
             confirmButton = {
                 TextButton(onClick = {
                     manager.removeSubscription(deleting)
@@ -2834,7 +3018,7 @@ private fun SettingsDialog(
                     appDesign = selectedDesign
                     )
                     onSaveSubAndPrefs(activeAfterDelete, prefs, themeChoice, null)
-                }) { Text("حذف", color = Color(0xFFFF8A80)) }
+                }) { Text("حذف", color = Color(0xFFF682A8)) }
             },
             dismissButton = {
                 TextButton(onClick = { profileToDelete = null }) {

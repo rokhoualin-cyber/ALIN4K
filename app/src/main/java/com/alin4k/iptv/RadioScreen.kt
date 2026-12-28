@@ -80,8 +80,8 @@ private suspend fun loadArabicStationsFallback(): List<RadioStation> = withConte
 
 @Composable
 fun RadioScreen(onBack: () -> Unit, onSelect: (MediaItem) -> Unit) {
-    val navy = Color(0xFF061326)
-    val gold = Color(0xFFD9B45F)
+    val navy = Color(0xFF131226)
+    val gold = Color(0xFFD0A87A)
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var stations by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
@@ -132,7 +132,7 @@ fun RadioScreen(onBack: () -> Unit, onSelect: (MediaItem) -> Unit) {
             },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedBorderColor = gold, unfocusedBorderColor = Color(0xFF53647A),
+                focusedBorderColor = gold, unfocusedBorderColor = Color(0xFF5A5285),
                 cursorColor = gold
             )
         )
@@ -156,8 +156,8 @@ fun RadioScreen(onBack: () -> Unit, onSelect: (MediaItem) -> Unit) {
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF10243D))
-                            .border(1.dp, Color(0x665C7899), RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1D193B))
+                            .border(1.dp, Color(0x66837AAE), RoundedCornerShape(12.dp))
                             .clickable {
                                 onSelect(MediaItem(
                                     id = "radio:" + station.stream,
