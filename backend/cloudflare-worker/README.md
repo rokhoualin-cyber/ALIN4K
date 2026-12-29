@@ -61,7 +61,7 @@ To avoid typing any provider password into source files or chat, add these repos
 Actions secrets under **Settings → Secrets and variables → Actions**:
 
 - `CLOUDFLARE_API_TOKEN` — token with permission to deploy Workers and edit Worker secrets
-- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID that owns `alin4k.alin4k.workers.dev`
+- `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID that owns `alin4k.rokhoualin.workers.dev`
 - `OFFICIAL_PROVIDER_URL`
 - `OFFICIAL_PROVIDER_USERNAME`
 - `OFFICIAL_PROVIDER_PASSWORD`

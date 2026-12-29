@@ -181,34 +181,37 @@ class SubscriptionManager(context: Context) {
 
     fun getThemeIndex(): Int = prefs.getInt("theme_index", 0)
 
-    fun parsePastedText(raw: String, customName: String): SubscriptionProfile {
-        val text = raw.trim()
-        val label = customName.ifBlank { "ALIN4K" }
-        val uri = runCatching { Uri.parse(text) }.getOrNull()
-
-        if (uri != null && text.contains("get.php", true) &&
-            !uri.getQueryParameter("username").isNullOrBlank() &&
-            !uri.getQueryParameter("password").isNullOrBlank()
-        ) {
-            val host = buildString {
-                append(uri.scheme ?: "http")
-                append("://")
-                append(uri.host ?: "")
-                if (uri.port != -1) append(":").append(uri.port)
-                val basePath = uri.path.orEmpty().substringBeforeLast('/', "").trimEnd('/')
-                if (basePath.isNotEmpty()) append(basePath)
+    /**
+     * Reads any pasted provider text and returns the matching ALIN4K profile:
+     * Xtream links (get.php, player_api.php, panel_api.php, live/movie/series URLs,
+     * xtream://user:pass@host), M3U / M3U8 links, JSON payloads, deep links and
+     * free provider messages with labelled credentials.
+     * Returns null when no subscription can be recognized (e.g. Stalker-only text).
+     */
+    fun parsePastedText(raw: String, customName: String, allowFreeText: Boolean = true): SubscriptionProfile? {
+        val parsed = UniversalSubscriptionParser.parse(raw, allowFreeText) ?: return null
+        val name = customName.ifBlank { parsed.name.ifBlank { "ALIN4K" } }.take(80)
+        return when (parsed.type) {
+            "xtream" -> {
+                if (parsed.server.isBlank() || parsed.username.isBlank() || parsed.password.isBlank()) null
+                else SubscriptionProfile(
+                    name = if (customName.isBlank() && !name.endsWith("Xtream", true)) "$name Xtream" else name,
+                    type = "Xtream",
+                    serverUrl = parsed.server,
+                    username = parsed.username,
+                    password = parsed.password
+                )
             }
-            return SubscriptionProfile(
-                name = "$label Xtream",
-                type = "Xtream",
-                serverUrl = host,
-                username = uri.getQueryParameter("username").orEmpty(),
-                password = uri.getQueryParameter("password").orEmpty()
-            )
+            "m3u", "m3u8" -> {
+                val url = parsed.playlistUrl.ifBlank { parsed.server }
+                if (url.isBlank()) null else SubscriptionProfile(name = if (customName.isBlank() && !name.endsWith("M3U", true)) "$name M3U" else name, type = "M3U", serverUrl = url)
+            }
+            else -> null
         }
-
-        return SubscriptionProfile(name = "$label M3U", type = "M3U", serverUrl = text)
     }
+
+    /** True when the text is a Stalker portal / MAC payload that ALIN4K cannot import yet. */
+    fun isStalkerPaste(raw: String): Boolean = UniversalSubscriptionParser.parse(raw)?.type == "stalker"
 
     suspend fun fetchContent(profile: SubscriptionProfile): ContentLoadResult =
         withContext(Dispatchers.IO) {

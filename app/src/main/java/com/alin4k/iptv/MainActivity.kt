@@ -1873,41 +1873,49 @@ private fun SettingsDialog(
     var username by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.username.orEmpty()) }
     var password by remember { mutableStateOf(currentSub?.takeUnless { it.isOfficial }?.password.orEmpty()) }
 
+    fun applySmartSubscription(raw: String, explicit: Boolean): Boolean {
+        val manager = SubscriptionManager(context)
+        val parsed = manager.parsePastedText(raw, "", allowFreeText = explicit)
+        if (parsed == null) {
+            if (explicit) {
+                val message = if (manager.isStalkerPaste(raw)) {
+                    "هذا الرابط خاص ببوابة Stalker/MAC، وALIN4K يدعم حالياً Xtream و M3U فقط."
+                } else {
+                    "لم يتم التعرف على اشتراك في هذا النص. تأكد من الرابط أو البيانات."
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+            return false
+        }
+        selectedType = parsed.type
+        if (parsed.serverUrl.isNotBlank()) serverUrl = parsed.serverUrl
+        if (parsed.username.isNotBlank()) username = parsed.username
+        if (parsed.password.isNotBlank()) password = parsed.password
+        if (subName.isBlank() || subName == "ALIN4K") subName = parsed.name
+        testMessage = null
+        isNewProfile = true
+        editingProfile = null
+        Toast.makeText(
+            context,
+            if (parsed.type == "Xtream") "تم اكتشاف اشتراك Xtream وملء الخانات." else "تم اكتشاف رابط M3U وملء الخانات.",
+            Toast.LENGTH_SHORT
+        ).show()
+        return true
+    }
+
     val hasCamera = remember {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
     }
     val qrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         val raw = result.contents?.trim().orEmpty()
         if (raw.isNotBlank()) {
-            runCatching {
-                if (raw.startsWith("{")) {
-                    val data = JSONObject(raw)
-                    selectedType = data.optString("type", "Xtream").takeIf { it in setOf("M3U", "Xtream") } ?: "Xtream"
-                    serverUrl = data.optString("serverUrl")
-                    username = data.optString("username")
-                    password = data.optString("password")
-                    subName = data.optString("name", "ALIN4K").ifBlank { "ALIN4K" }
-                } else {
-                    val parsed = android.net.Uri.parse(raw)
-                    val qrUser = parsed.getQueryParameter("username").orEmpty()
-                    val qrPass = parsed.getQueryParameter("password").orEmpty()
-                    if (qrUser.isNotBlank() && qrPass.isNotBlank()) {
-                        selectedType = "Xtream"
-                        username = qrUser
-                        password = qrPass
-                        serverUrl = buildString {
-                            append(parsed.scheme ?: "http").append("://").append(parsed.host ?: "")
-                            if (parsed.port != -1) append(":").append(parsed.port)
-                            val parent = parsed.path.orEmpty().substringBeforeLast('/', "").trimEnd('/')
-                            if (parent.isNotBlank()) append(parent)
-                        }
-                    } else {
-                        selectedType = "M3U"
-                        serverUrl = raw
-                        username = ""
-                        password = ""
-                    }
-                }
+            val parsed = SubscriptionManager(context).parsePastedText(raw, "", allowFreeText = true)
+            if (parsed != null) {
+                selectedType = parsed.type
+                serverUrl = parsed.serverUrl
+                username = parsed.username
+                password = parsed.password
+                if (parsed.name.isNotBlank()) subName = parsed.name.removeSuffix(" Xtream").removeSuffix(" M3U").ifBlank { "ALIN4K" }
                 // A scanned QR imports a new profile. Always take the user to
                 // PLAYLIST so the Save action validates and persists the decoded data.
                 isNewProfile = true
@@ -1915,8 +1923,13 @@ private fun SettingsDialog(
                 selectedSection = "PLAYLIST"
                 testMessage = null
                 Toast.makeText(context, "تمت قراءة QR. راجع البيانات ثم احفظ الاشتراك.", Toast.LENGTH_LONG).show()
-            }.onFailure {
-                Toast.makeText(context, "رمز QR غير معروف. استعمل QR خاصاً باشتراك ALIN4K أو رابط M3U/Xtream.", Toast.LENGTH_LONG).show()
+            } else {
+                val message = if (SubscriptionManager(context).isStalkerPaste(raw)) {
+                    "رمز QR خاص ببوابة Stalker/MAC، وALIN4K يدعم حالياً Xtream و M3U فقط."
+                } else {
+                    "رمز QR غير معروف. استعمل QR خاصاً باشتراك ALIN4K أو رابط M3U/Xtream."
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -2127,14 +2140,7 @@ private fun SettingsDialog(
                     IconButton(onClick = {
                         val pasted = clipboard.getText()?.text.orEmpty()
                         if (pasted.isNotBlank()) {
-                            val parsed = SubscriptionManager(context).parsePastedText(pasted, subName)
-                            selectedType = parsed.type
-                            subName = parsed.name
-                            serverUrl = parsed.serverUrl
-                            username = parsed.username
-                            password = parsed.password
-                            testMessage = null
-                            Toast.makeText(context, "Playlist détectée : ${parsed.type}", Toast.LENGTH_SHORT).show()
+                            applySmartSubscription(pasted, true)
                         } else {
                             Toast.makeText(context, "Le presse-papiers est vide", Toast.LENGTH_SHORT).show()
                         }
@@ -2645,8 +2651,13 @@ private fun SettingsDialog(
                         } else {
                             ClearInputField(subName, { subName = it }, "Nom de la playlist", activeDialogPalette)
                             ClearInputField(
-                                serverUrl, { serverUrl = it; testMessage = null },
-                                if (selectedType == "M3U") "URL M3U / M3U8" else "URL du serveur Xtream",
+                                serverUrl, { value ->
+                                    val pastedBlock = value.length - serverUrl.length > 20
+                                    serverUrl = value
+                                    testMessage = null
+                                    if (pastedBlock) applySmartSubscription(value, false)
+                                },
+                                "URL M3U / M3U8 ou lien Xtream (get.php, player_api.php, xtream://) — collez le message complet",
                                 activeDialogPalette
                             )
                         }
